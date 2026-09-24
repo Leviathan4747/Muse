@@ -2,7 +2,7 @@
 
 ## Technical Overview
 
-BrokeBeats is a local-first, browser-based music player built with HTML, CSS, and vanilla JavaScript. It runs through a small local web server at `http://127.0.0.1:8765` and combines free music catalogs with YouTube playback. Queue, playlist, search and library management all happen in the browser.
+BrokeBeats is a local-first, browser-based music player built with HTML, CSS, and vanilla JavaScript. It runs through a small local web server at `http://localhost:8765` and combines free music catalogs with YouTube playback. Queue, playlist, search and library management all happen in the browser.
 
 There is no backend or database. Settings, playlists, the queue and saved video matches are stored locally in the browser.
 
@@ -24,21 +24,24 @@ There is no backend or database. Settings, playlists, the queue and saved video 
 - Local audio files: drag files or whole folders onto the Import tab (MP3, M4A/AAC, FLAC, WAV, OGG) and they play right alongside YouTube tracks, with their own tags and cover art
 - Spotify playlist import, plus plain-text or CSV tracklist import
 - Theater view, a "now playing" panel, fullscreen video, and keyboard shortcuts
-- Dark and light themes (see `palette.html` for every color)
+- Dark and light themes (see `assets/palette.html` for every color)
 - Library backup and restore
 
 ## Setup
 
 ### 1. Get the files
 
-Put the BrokeBeats folder anywhere you like, for example `Documents\BrokeBeats`. It should contain at least:
+Put the BrokeBeats folder anywhere you like, for example `Documents\BrokeBeats`. It should look like this:
 
 ```text
 BrokeBeats
-├── brokebeats.html
-├── start.bat
-└── assets\
+├── brokebeats.html   the whole app: styles at the top, then the page, then the code
+├── start.bat         launcher
+├── README.md
+└── assets/           logo, icons and palette.html (every theme color)
 ```
+
+Inside `brokebeats.html`, the code starts with a numbered list of its sections, and every color is a token in the two `:root` blocks at the top of the styles.
 
 ### 2. Install the requirements
 
@@ -50,7 +53,7 @@ BrokeBeats
 Double-click `start.bat`. It starts the local server (only if it isn't already running) and opens BrokeBeats in Chrome at:
 
 ```text
-http://127.0.0.1:8765/brokebeats.html
+http://localhost:8765/brokebeats.html
 ```
 
 Don't open `brokebeats.html` directly as a file. YouTube playback needs the local server.
@@ -58,7 +61,7 @@ Don't open `brokebeats.html` directly as a file. YouTube playback needs the loca
 ### 4. Add a YouTube API key
 
 1. Create a project in Google Cloud and enable **YouTube Data API v3**.
-2. Create an API key. Under website restrictions, allow `http://127.0.0.1:8765/*`.
+2. Create an API key. Under website restrictions, allow `http://localhost:8765/*`.
 3. In BrokeBeats, open **Settings**, paste the key, and choose **Test key**.
 
 Finding the music video for a new song costs about 100 of the free 10,000 daily quota units, or about 200 when the first search finds no real video. Matches are saved, so replaying a song costs nothing.
@@ -66,7 +69,7 @@ Finding the music video for a new song costs about 100 of the free 10,000 daily 
 ## Optional: Spotify import
 
 1. Create an app in the Spotify Developer Dashboard.
-2. Add this exact redirect URI: `http://127.0.0.1:8765/brokebeats.html`. Spotify doesn't accept `localhost` addresses.
+2. Add this exact redirect URI: `http://127.0.0.1:8765/brokebeats.html`. Spotify doesn't accept `localhost` addresses, so sign-in returns through `127.0.0.1` for a moment and BrokeBeats hands you straight back to `localhost`.
 3. Paste the app's Client ID into **Settings → Spotify**.
 
 Spotify only lets apps read playlists in your own library. To import someone else's playlist, save it to your library in Spotify first.
@@ -89,17 +92,17 @@ How it stays safe:
 
 Removing a file (⋯ → Remove from local files) deletes BrokeBeats' copy only, never your original. Library backups include playlists but not the audio files themselves.
 
-## Moving from the old localhost address
+## Why localhost and not 127.0.0.1
 
-Earlier versions opened at `http://localhost:8765`. The browser stores data separately for `localhost` and `127.0.0.1`. The first time BrokeBeats opens at the new address, it collects your playlists, queue, settings and video matches from the old address automatically. After that, any old `localhost` shortcut redirects to `127.0.0.1`.
+BrokeBeats always runs at `http://localhost:8765`. YouTube refuses to play most official music videos inside pages served from `127.0.0.1` and shows "the uploader doesn't allow this video outside YouTube" (error 150), while the same videos play normally at `localhost`. The only thing that uses `127.0.0.1` is Spotify's sign-in return, which BrokeBeats forwards to `localhost` right away.
 
-If your YouTube key was restricted to `localhost`, add `http://127.0.0.1:8765/*` to it in Google Cloud.
+The browser stores data separately for each address. If you used a version that ran at `127.0.0.1`, BrokeBeats brings your playlists, queue, settings and video matches over to `localhost` the first time it opens there. Local audio files are too big to carry that way, so the Import tab shows a **Bring them over** button that moves them in one click (allow the pop-up if Chrome asks).
 
 ## Troubleshooting
 
-**YouTube error 153, or videos don't play.** Make sure the address starts with `http://127.0.0.1:8765/`. If it starts with `file:///`, close the window and use `start.bat`.
+**YouTube error 153, or videos don't play.** Make sure the address starts with `http://localhost:8765/`. If it starts with `file:///`, close the window and use `start.bat`.
 
-**"Your YouTube key doesn't allow this address."** Add `http://127.0.0.1:8765/*` to the key's website restrictions in Google Cloud → Credentials.
+**"Your YouTube key doesn't allow this address."** Add `http://localhost:8765/*` to the key's website restrictions in Google Cloud → Credentials.
 
 **`py` is not recognized.** Install Python 3 with "Add Python to PATH" checked. The launcher also tries `python`.
 

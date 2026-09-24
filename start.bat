@@ -1,5 +1,6 @@
 @echo off
-rem BrokeBeats launcher: serves this folder at http://127.0.0.1:8765 and opens it in Chrome.
+rem BrokeBeats launcher: serves this folder on port 8765 and opens http://localhost:8765 in Chrome.
+rem It must be "localhost": YouTube blocks most music videos on pages served from 127.0.0.1.
 rem Works from wherever the BrokeBeats folder lives.
 cd /d "%~dp0"
 set "PORT=8765"
@@ -13,5 +14,5 @@ if errorlevel 1 (
   ping 127.0.0.1 -n 2 >nul
 )
 
-start "" chrome.exe --app="http://127.0.0.1:%PORT%/brokebeats.html" --start-maximized
+start "" chrome.exe --app="http://localhost:%PORT%/brokebeats.html" --start-maximized
 exit
