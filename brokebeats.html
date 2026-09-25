@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <!-- Security policy: only the services BrokeBeats talks to are allowed. Local audio plays from blob: URLs. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com https://api.deezer.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://www.googleapis.com https://www.youtube.com https://musicbrainz.org https://www.wikidata.org https://accounts.spotify.com https://api.spotify.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com https://api.deezer.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://www.googleapis.com https://www.youtube.com https://musicbrainz.org https://www.wikidata.org; frame-src https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>BrokeBeats</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -608,6 +608,41 @@ code {
 
 .icon-btn.on {
   color: var(--accent);
+}
+
+/* collapsible list heading (Import → Your local files) */
+.list-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: -8px;
+  padding: 5px 10px 5px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.list-toggle:hover {
+  background: var(--hover);
+}
+
+.list-toggle .i {
+  width: 18px;
+  height: 18px;
+  color: var(--text-2);
+  transition: transform .15s;
+}
+
+.local-lib.closed .list-toggle .i {
+  transform: rotate(-90deg);
+}
+
+.local-lib.closed .local-tracks {
+  display: none;
 }
 
 .field {
@@ -2291,6 +2326,7 @@ dialog p {
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
   <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
@@ -2364,9 +2400,9 @@ dialog p {
       7. Small HTML helpers, navigation, sidebar, track lists and the view dispatcher.
       8. Views: search, artist, album (plus the MusicBrainz fallback pages).
       9. Views: playlist, queue, now playing, import, settings.
-     10. Spotify playlist import and text/CSV tracklist import.
+     10. Spotify link import (through brokebeats-server.py) and text/CSV tracklist import.
      11. Click actions, drag and drop, keyboard shortcuts.
-     12. Address hand-off (BrokeBeats lives at localhost; Spotify sign-in returns via 127.0.0.1) and app start-up.
+     12. Address hand-off (BrokeBeats lives at localhost; libraries from the old 127.0.0.1 address move over) and app start-up.
    Styles are in the <style> block above; every color is a token in its two :root blocks. */
 'use strict';
 
@@ -2463,10 +2499,9 @@ const S = {
   panel: store.get('panel', true),
   theme: store.get('theme', 'dark'),
   playlists: store.get('playlists', []),
-  settings: Object.assign({ ytKey: '', spClientId: '' }, store.get('settings', {})),
+  settings: Object.assign({ ytKey: '' }, store.get('settings', {})),
   yt: migrateYt(store.get('ytcache', {})),
   discoOrder: store.get('discoOrder', 'asc'),
-  sp: store.get('spotify', null),
   search: { q: '', type: 'all' },
   playing: false,
   ready: false,
@@ -5256,9 +5291,13 @@ function localSectionHTML() {
       <ul>${skipped.slice(0, 200).map(([n, why]) => `<li><span>${esc(n)}</span> <span class="dim">${esc(why)}</span></li>`).join('')}</ul>
     </details>`);
 
+  // The list can get long, so it folds away (remembered between visits).
+  const open = store.get('localListOpen', false);
   const library = when(tracks.length, () => `
-    <div class="row" style="justify-content:space-between;margin:22px 0 10px">
-      <h3 style="margin:0">Your local files · ${tracks.length} · ${size} MB</h3>
+    <div class="local-lib${open ? '' : ' closed'}">
+    <div class="row" style="justify-content:flex-start;gap:10px 28px;margin:22px 0 10px">
+      <h3 style="margin:0"><button class="list-toggle" data-action="local-toggle" aria-expanded="${open}"
+        title="${open ? 'Hide the list' : 'Show the list'}">${svg('chev')}Your local files · ${tracks.length} · ${size} MB</button></h3>
       <div class="row">
         <button class="btn solid sm" data-action="local-op" data-op="play">${svg('play', 'f')}Play all</button>
         <button class="btn ghost sm" data-action="local-op" data-op="shuffle">${svg('shuffle')}Shuffle</button>
@@ -5266,7 +5305,8 @@ function localSectionHTML() {
         <button class="btn ghost sm" data-action="local-op" data-op="pl">Add to playlist</button>
       </div>
     </div>
-    ${trackList(tracks, 'local', { art: true })}`);
+    <div class="local-tracks">${trackList(tracks, 'local', { art: true })}</div>
+    </div>`);
 
   return `
     <section class="sec">
@@ -6784,6 +6824,13 @@ function viewSearch(v) {
     S.search.q = q.value;
     runSearch();
   });
+  q.addEventListener('paste', e => {
+    const text = e.clipboardData?.getData('text') || '';
+    if (parseSpotifyLink(text)) {
+      e.preventDefault();
+      spImportLink(text);
+    }
+  });
   q.addEventListener('input', () => {
     clearTimeout(liveT);
     const val = q.value;
@@ -7553,9 +7600,12 @@ function viewPlaylist(v) {
   const n = p.tracks.length;
   // Four different covers make a mosaic; otherwise the first cover (or a placeholder).
   const arts = [...new Map(p.tracks.filter(t => t.art).map(t => [t.art, t])).values()].slice(0, 4);
-  const cover = arts.length >= 4
-    ? `<div class="hero-art mosaic">${arts.map(t => artHTML(t.art, t.album)).join('')}</div>`
-    : artHTML(arts[0]?.art || '', p.name, 'hero-art');
+  // An imported Spotify playlist keeps its own cover.
+  const cover = p.cover
+    ? artHTML(p.cover, p.name, 'hero-art')
+    : arts.length >= 4
+      ? `<div class="hero-art mosaic">${arts.map(t => artHTML(t.art, t.album)).join('')}</div>`
+      : artHTML(arts[0]?.art || '', p.name, 'hero-art');
   const total = p.tracks.reduce((s, t) => s + (t.dur || 0), 0);
   const menuButton = `<button class="icon-btn" data-action="pl" data-op="menu" aria-label="Playlist options">${svg('more')}</button>`;
   const body = n
@@ -7644,20 +7694,12 @@ function viewNow(v) {
 
 /* ================= import ================= */
 function spotifyImportHTML() {
-  if (!S.settings.spClientId) {
-    return `<p>Add a Spotify Client ID in Settings to connect.</p>
-      <button class="btn solid" data-action="nav" data-view="settings">Open Settings</button>`;
-  }
-  if (!S.sp) {
-    return `<button class="btn solid" data-action="sp-login">Connect Spotify</button>`;
-  }
   return `
     <div class="row">
-      <input class="input" id="spLink" placeholder="Paste a Spotify playlist link" style="max-width:460px">
-      <button class="btn solid" data-action="sp-link">Import link</button>
-      <button class="btn ghost" data-action="sp-logout">Disconnect</button>
-    </div>
-    <div id="spList"><div class="loading" style="margin-top:18px">Loading your playlists</div></div>`;
+      <input class="input" id="spLink" placeholder="Paste a Spotify playlist or album link" style="max-width:460px"
+        autocomplete="off" spellcheck="false">
+      <button class="btn solid" data-action="sp-link">Import</button>
+    </div>`;
 }
 
 function viewImport(v, tok) {
@@ -7667,8 +7709,9 @@ function viewImport(v, tok) {
     ${localSectionHTML()}
     <section class="sec">
       <h2>From Spotify</h2>
-      <p class="note">Spotify only lets apps read playlists in your own library. To bring over someone else’s
-        playlist, save it to your library in Spotify first (or copy its songs into one of your own playlists).</p>
+      <p class="note">Paste a link to any public playlist or album (Share → Copy link in Spotify). It becomes a
+        BrokeBeats playlist with the same name and songs. No Spotify account needed. You can also paste the link
+        straight into the search box.</p>
       ${spotifyImportHTML()}
     </section>
     <section class="sec">
@@ -7680,49 +7723,6 @@ function viewImport(v, tok) {
       <button class="btn solid" data-action="import-text">Create playlist</button>
     </section>`;
   wireDropZone();
-  if (S.settings.spClientId && S.sp) {
-    loadSpPlaylists(tok);
-  }
-}
-
-async function loadSpPlaylists(tok) {
-  const box = $('#spList');
-  try {
-    let url = '/me/playlists?limit=50';
-    const all = [];
-    while (url) {
-      const d = await sp(url);
-      all.push(...(d.items || []).filter(Boolean));
-      url = d.next;
-      if (!live(tok)) {
-        return;
-      }
-    }
-    if (!all.length) {
-      box.innerHTML = `<p class="muted" style="margin-top:18px">No playlists found in your Spotify library.</p>`;
-      return;
-    }
-    const tiles = all.map(p => {
-      const count = (p.items || p.tracks)?.total ?? '';
-      const owner = p.owner?.display_name ? ', ' + esc(p.owner.display_name) : '';
-      return `
-        <button class="tile" data-action="sp-import" data-id="${esc(p.id)}" data-name="${esc(p.name)}">
-          ${artHTML(p.images?.[1]?.url || p.images?.[0]?.url || '', p.name)}
-          <div class="t1">${esc(p.name)}</div>
-          <div class="t2">${count} tracks${owner}</div>
-        </button>`;
-    }).join('');
-    box.innerHTML = `<div class="sp-grid">${tiles}</div>`;
-  } catch (e) {
-    if (!box.isConnected) {
-      return;
-    }
-    box.innerHTML = `<p class="err" style="margin-top:18px">${esc(e.message)}</p>`;
-    if (e.status === 401) {
-      S.sp = null;
-      store.set('spotify', null);
-    }
-  }
 }
 
 /* ================= settings ================= */
@@ -7742,12 +7742,10 @@ const SHORTCUTS = [
 ];
 
 function viewSettings(v) {
-  const redirect = spRedirect();
   const cached = Object.keys(S.yt).length;
   const fileWarning = when(location.protocol === 'file:', () => `
-    <div class="callout" style="margin-top:20px"><p>This page is open as a file, so YouTube and Spotify won’t work.
+    <div class="callout" style="margin-top:20px"><p>This page is open as a file, so YouTube videos and Spotify links won’t work.
       Close this window and open BrokeBeats with <code>start.bat</code>. It runs the app at <code>http://localhost:8765</code>.</p></div>`);
-  const spotifyStatus = when(S.sp, `<span class="muted">Connected</span><button class="btn ghost" data-action="sp-logout">Disconnect</button>`);
   const shortcuts = SHORTCUTS.map(([keys, what]) => `<span>${keys}</span><span>${what}</span>`).join('\n');
 
   v.innerHTML = `${backBtn()}
@@ -7784,22 +7782,6 @@ function viewSettings(v) {
     </section>
 
     <section class="sec">
-      <h2>Spotify</h2>
-      <p class="note">Create an app at developer.spotify.com, add the redirect URI below to it exactly, and paste
-        its Client ID here. No client secret is needed.</p>
-      <label class="field"><span>Redirect URI</span>
-        <div class="row">
-          <input class="input" readonly value="${esc(redirect)}" style="max-width:460px">
-          <button class="btn ghost" data-action="copy" data-text="${esc(redirect)}">Copy</button>
-        </div>
-      </label>
-      <label class="field"><span>Client ID</span>
-        <input class="input" id="spCid" value="${esc(S.settings.spClientId)}" autocomplete="off" spellcheck="false">
-      </label>
-      <div class="row"><button class="btn solid" data-action="save-sp">Save Client ID</button>${spotifyStatus}</div>
-    </section>
-
-    <section class="sec">
       <h2>Library</h2>
       <p class="note">Playlists, the queue and video matches are stored in this browser. Export a backup to move
         them to another machine.</p>
@@ -7825,210 +7807,132 @@ function viewSettings(v) {
 
 
 /* ###################################################################
-   Spotify playlist import and text/CSV tracklist import.
+   Spotify link import (through brokebeats-server.py) and text/CSV tracklist import.
    ################################################################### */
 
-/* ================= Spotify (PKCE, no secret) ================= */
-const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+/* ================= Spotify links (no account needed) ================= */
+/* brokebeats-server.py reads Spotify's public embed page for the link and hands back the
+   name and tracklist (browsers can't read open.spotify.com from this page themselves). */
+const spLinkRx = /open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?(playlist|album)\/([A-Za-z0-9]{22})|spotify:(playlist|album):([A-Za-z0-9]{22})/;
 
-const randStr = n => {
-  const a = new Uint8Array(n);
-  crypto.getRandomValues(a);
-  return b64url(a).slice(0, n);
-};
-
-/* Spotify only accepts 127.0.0.1 return addresses; that page forwards the code to localhost. */
-const spRedirect = () => `${signinOrigin()}${location.pathname}`;
-
-async function spLogin() {
-  const cid = (S.settings.spClientId || '').trim();
-  if (!cid) {
-    toast('Add your Spotify Client ID in Settings first');
-    nav('settings');
-    return;
-  }
-  if (!crypto.subtle) {
-    toast('Spotify sign-in needs BrokeBeats opened with start.bat (http://localhost:8765)', 5000);
-    return;
-  }
-  const ver = randStr(64);
-  const state = randStr(16);
-  store.set('spVerifier', ver);
-  store.set('spState', state);
-  const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ver)));
-  location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({
-    client_id: cid,
-    response_type: 'code',
-    redirect_uri: spRedirect(),
-    code_challenge_method: 'S256',
-    code_challenge: challenge,
-    scope: 'playlist-read-private playlist-read-collaborative',
-    state
-  });
+function parseSpotifyLink(text) {
+  const m = String(text || '').match(spLinkRx);
+  return m ? { kind: m[1] || m[3], id: m[2] || m[4] } : null;
 }
 
-async function spHandleRedirect() {
-  const p = new URLSearchParams(location.search);
-  const code = p.get('code');
-  const err = p.get('error');
-  if (!code && !err) {
-    return false;
+let spLinkBusy = false;
+const HELPER_MIN = 2; // brokebeats-server.py version this page needs
+
+async function spImportLink(text) {
+  const link = parseSpotifyLink(text);
+  if (!link) {
+    toast('That doesn’t look like a Spotify playlist or album link');
+    return;
   }
-  history.replaceState(null, '', location.pathname);
-  if (err) {
-    toast('Spotify sign-in was cancelled');
-    return true;
+  if (spLinkBusy) {
+    return;
   }
-  if (p.get('state') !== store.get('spState')) {
-    toast('Spotify sign-in didn’t match this session. Try connecting again.', 5000);
-    return true;
-  }
+  spLinkBusy = true;
+  toast('Reading the playlist from Spotify…', 20000);
   try {
-    const r = await fetch('https://accounts.spotify.com/api/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        grant_type: 'authorization_code',
-        code,
-        redirect_uri: spRedirect(),
-        client_id: S.settings.spClientId,
-        code_verifier: store.get('spVerifier')
-      })
-    });
-    const j = await r.json();
-    if (!r.ok) {
-      throw new Error(j.error_description || j.error || r.status);
-    }
-    spSaveToken(j);
-    toast('Connected to Spotify');
-  }
-  catch (e) {
-    toast('Spotify sign-in failed: ' + e.message, 5000);
-  }
-  return true;
-}
-
-function spSaveToken(j) {
-  S.sp = {
-    access: j.access_token,
-    refresh: j.refresh_token || S.sp?.refresh,
-    exp: Date.now() + ((j.expires_in || 3600) - 60) * 1000
-  };
-  store.set('spotify', S.sp);
-}
-
-async function spToken() {
-  if (!S.sp) {
-    return null;
-  }
-  if (Date.now() < S.sp.exp) {
-    return S.sp.access;
-  }
-  if (!S.sp.refresh) {
-    return null;
-  }
-  const r = await fetch('https://accounts.spotify.com/api/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: S.sp.refresh, client_id: S.settings.spClientId })
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) {
-    S.sp = null;
-    store.set('spotify', null);
-    return null;
-  }
-  spSaveToken(j);
-  return S.sp.access;
-}
-
-async function sp(url, tries = 3) {
-  const tok = await spToken();
-  if (!tok) {
-    const e = new Error('Spotify session expired. Connect again.');
-    e.status = 401;
-    throw e;
-  }
-  const full = url.startsWith('http') ? url : 'https://api.spotify.com/v1' + url;
-  const r = await fetch(full, { headers: { Authorization: 'Bearer ' + tok } });
-  if (r.status === 429 && tries > 0) {
-    await sleep((+r.headers.get('Retry-After') || 2) * 1000);
-    return sp(url, tries - 1);
-  }
-  if (!r.ok) {
-    let m = r.statusText;
+    let r;
     try {
-      m = (await r.json()).error?.message || m;
+      r = await fetch(`/api/spotify?url=${enc(`https://open.spotify.com/${link.kind}/${link.id}`)}`, { cache: 'no-store' });
     }
-    catch { }
-    const e = new Error(m || `Spotify error ${r.status}`);
-    e.status = r.status;
-    throw e;
+    catch {
+      r = null;
+    }
+    const isJson = r && /json/.test(r.headers.get('content-type') || '');
+    const d = isJson ? await r.json().catch(() => ({})) : null;
+    // An older helper still running (only reads the first 100 songs) counts as missing.
+    if (!d || (r.ok && !(d.helper >= HELPER_MIN))) {
+      toast('BrokeBeats’ server needs a restart for this. Close BrokeBeats and the BrokeBeats Server window, then open it with start.bat again.', 10000);
+      return;
+    }
+    if (!r.ok) {
+      toast(d.error || 'Couldn’t import that link', 6000);
+      return;
+    }
+    if (!d.tracks?.length) {
+      toast('That playlist has no songs BrokeBeats can import');
+      return;
+    }
+    const tracks = d.tracks.map(x => mkTrack({
+      title: x.title,
+      artist: x.artist,
+      album: x.album || d.album || '',
+      dur: x.dur,
+      art: x.art || (d.type === 'album' ? d.cover || '' : ''),
+      source: 'spotify'
+    }));
+    const p = newPlaylist(d.name || 'Spotify import', tracks);
+    p.cover = d.cover || '';
+    save();
+    // d.partial: Spotify only let the helper read part of a long playlist.
+    const msg = d.partial
+      ? `Imported ${tracks.length}${d.total > tracks.length ? ' of ' + d.total : ''} songs into ${p.name}. Spotify only shared the first ${tracks.length} this time; import the link again later to try for the rest.`
+      : `Imported ${tracks.length} songs into ${p.name}.`;
+    toast(msg, d.partial ? 9000 : 3500);
+    nav('playlist', p.id);
+    fillFromDeezer(p.id);
   }
-  return r.json();
+  finally {
+    spLinkBusy = false;
+  }
 }
 
-function spTrack(it) {
-  const tr = it?.item || it?.track;
-  if (!tr || (tr.type && tr.type !== 'track') || !tr.name) {
-    return null;
-  }
-  const im = tr.album?.images || [];
-  return mkTrack({
-    title: tr.name,
-    artist: (tr.artists || []).map(a => a.name).join(', '),
-    album: tr.album?.name || '',
-    dur: tr.duration_ms,
-    art: (im[1] || im[0])?.url || '',
-    source: 'spotify'
-  });
-}
-
-async function spImport(id, name) {
-  toast('Importing from Spotify…', 20000);
-  try {
-    if (!name) {
+/* Songs that arrive without artwork (Spotify's short embed list has none) are looked up on
+   Deezer in the background, a few at a time. Titles and artists stay as Spotify had them. */
+async function fillFromDeezer(playlistId) {
+  const pl = () => S.playlists.find(x => x.id === playlistId);
+  const todo = (pl()?.tracks || []).filter(t => !t.art && t.title && t.artist);
+  let i = 0;
+  let changed = 0;
+  let lastPaint = Date.now();
+  const paint = (final = false) => {
+    if (!changed || (!final && Date.now() - lastPaint < 1500)) {
+      return;
+    }
+    lastPaint = Date.now();
+    save();
+    if (S.view === 'playlist' && S.arg === playlistId) {
+      renderView(true);
+    }
+  };
+  const worker = async () => {
+    while (i < todo.length && pl()) {
+      const t = todo[i++];
+      const artist = primaryArtist(t.artist);
+      const title = cleanTitle(t.title);
       try {
-        name = (await sp(`/playlists/${id}`)).name;
-      }
-      catch (e) {
-        if (e.status === 403 || e.status === 404) {
-          throw e;
-        }
-      }
-    }
-    const out = [];
-    let url = `/playlists/${id}/items?limit=50`;
-    const pageAll = async (u) => {
-      while (u) {
-        const d = await sp(u);
-        for (const it of d.items || []) {
-          const t = spTrack(it);
-          if (t) {
-            out.push(t);
+        const d = await dz(`search?q=${enc(`artist:"${artist}" track:"${title}"`)}&limit=5`);
+        const want = norm(title);
+        const who = norm(artist);
+        const hit = (d.data || []).find(x => norm(x.artist?.name).includes(who) && norm(cleanTitle(x.title)) === want)
+          || (d.data || []).find(x => norm(x.artist?.name).includes(who) && norm(x.title).includes(want));
+        if (hit) {
+          const m = dzTrack(hit);
+          const live = pl()?.tracks.find(x => x.id === t.id);
+          if (live) {
+            Object.assign(live, {
+              art: live.art || m.art,
+              album: live.album || m.album,
+              rgid: live.rgid || m.rgid,
+              artistId: live.artistId || m.artistId,
+              dzId: m.dzId,
+              rank: m.rank,
+              dur: live.dur || m.dur
+            });
+            changed++;
+            paint();
           }
         }
-        u = d.next;
       }
-    };
-    try {
-      await pageAll(url);
+      catch { }
     }
-    catch (e) {
-      if (e.status === 404) {
-        await pageAll(`/playlists/${id}/tracks?limit=100`);
-      }
-      else {
-        throw e;
-      }
-    }
-    const p = newPlaylist(name || 'Spotify import', out);
-    toast(`Imported ${out.length} tracks into ${p.name}`);
-    nav('playlist', p.id);
-  }
-  catch (e) {
-    toast(e.status === 403 || e.status === 404 ? 'Spotify won’t share that playlist. Save it to your library in Spotify, then pick it from the list.' : 'Import failed: ' + e.message, 6000);
-  }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  paint(true);
 }
 
 /* ================= text / CSV import ================= */
@@ -8120,6 +8024,13 @@ const A = {
   nav: el => nav(el.dataset.view, el.dataset.arg || null),
   back: () => back(),
   'local-bring': () => bringLocalFilesHome(),
+  'local-toggle': el => {
+    const box = el.closest('.local-lib');
+    const open = box.classList.toggle('closed') === false;
+    store.set('localListOpen', open);
+    el.setAttribute('aria-expanded', open);
+    el.title = open ? 'Hide the list' : 'Show the list';
+  },
   'stage-mode': () => {
     S.stageMode = S.stageMode === 'art' ? 'viz' : 'art';
     store.set('stageMode', S.stageMode);
@@ -8448,23 +8359,7 @@ const A = {
       toast(e.message, 5000);
     }
   },
-  'sp-login': () => spLogin(),
-  'sp-logout': () => {
-    S.sp = null;
-    store.set('spotify', null);
-    renderView(true);
-    toast('Disconnected from Spotify');
-  },
-  'sp-import': el => spImport(el.dataset.id, el.dataset.name),
-  'sp-link': () => {
-    const v = $('#spLink').value.trim();
-    const m = v.match(/playlist[\/:]([A-Za-z0-9]{10,})/);
-    if (!m) {
-      toast('That doesn’t look like a Spotify playlist link');
-      return;
-    }
-    spImport(m[1]);
-  },
+  'sp-link': () => spImportLink($('#spLink').value.trim()),
   'import-text': () => {
     const tracks = parseTracklist($('#txtBody').value);
     if (!tracks.length) {
@@ -8510,12 +8405,7 @@ const A = {
       toast('Saved matches cleared');
     }
   },
-  'save-sp': () => {
-    S.settings.spClientId = $('#spCid').value.trim();
-    save();
-    toast('Spotify Client ID saved');
-    renderView(true);
-  },
+
   copy: el => copyText(el.dataset.text, 'Copied'),
   'export-lib': () => {
     const blob = new Blob([JSON.stringify({
@@ -8788,25 +8678,22 @@ document.addEventListener('keydown', e => {
 
 
 /* ###################################################################
-   Address hand-off (BrokeBeats lives at localhost; Spotify sign-in returns via 127.0.0.1) and app start-up.
+   Address hand-off (BrokeBeats lives at localhost; libraries from the old 127.0.0.1 address move over) and app start-up.
    ################################################################### */
 
 /* ================= one address: localhost ================= */
 /* YouTube refuses to play most music videos inside a page served from 127.0.0.1
    (player error 150), but plays them from localhost. So BrokeBeats lives at
-   http://localhost:8765.
-   Spotify, on the other hand, only accepts sign-in return addresses written as
-   127.0.0.1. So Spotify sends you back to 127.0.0.1, and that page immediately
-   hands the sign-in code to localhost.
+   http://localhost:8765, and 127.0.0.1 only ever forwards there.
    The browser keeps separate storage for each address. Builds from September 2026
    ran at 127.0.0.1, so a library saved there is carried home once: settings,
    playlists and video matches travel in the address hash; local audio files are
    moved by a one-click transfer window from the Import tab. */
 const HOME_HOST = 'localhost';
-const SIGNIN_HOST = '127.0.0.1';
+const OLD_HOST = '127.0.0.1';
 const portPart = () => location.port ? ':' + location.port : '';
 const homeOrigin = () => `http://${HOME_HOST}${portPart()}`;
-const signinOrigin = () => `http://${SIGNIN_HOST}${portPart()}`;
+const oldOrigin = () => `http://${OLD_HOST}${portPart()}`;
 
 const b64u = {
   enc(bytes) {
@@ -8936,7 +8823,7 @@ async function sendLocalFilesHome() {
 
 /* Import tab button: opens the transfer window and stores what arrives. */
 function bringLocalFilesHome() {
-  const win = window.open(`${signinOrigin()}${location.pathname}#bbsendlocal`, 'bbsendlocal', 'width=460,height=200');
+  const win = window.open(`${oldOrigin()}${location.pathname}#bbsendlocal`, 'bbsendlocal', 'width=460,height=200');
   if (!win) {
     toast('Allow pop-ups for BrokeBeats, then try again');
     return;
@@ -8945,7 +8832,7 @@ function bringLocalFilesHome() {
   let added = 0;
   let saving = Promise.resolve(); // files are stored one after another, in arrival order
   const onMessage = e => {
-    if (e.origin !== signinOrigin() || e.source !== win || !e.data) {
+    if (e.origin !== oldOrigin() || e.source !== win || !e.data) {
       return;
     }
     saving = saving.then(() => handle(e.data)).catch(err => console.warn('Local file move failed', err));
@@ -8977,13 +8864,12 @@ async function settleAddress() {
     return false;
   }
 
-  if (location.hostname === SIGNIN_HOST) {
+  if (location.hostname === OLD_HOST) {
     if (location.hash === '#bbsendlocal') {
       await sendLocalFilesHome();
       return true;
     }
-    // Carry this address's library home once, then always forward
-    // (including Spotify's ?code=… sign-in return).
+    // Carry this address's library home once, then always forward.
     let payload = '';
     let localFiles = 0;
     if (!store.get('movedHome', false)) {
@@ -9023,7 +8909,7 @@ async function settleAddress() {
   // First visit at localhost: ask 127.0.0.1 once whether it has a newer library.
   if (!store.get('homeChecked', false)) {
     store.set('homeChecked', true);
-    location.replace(`${signinOrigin()}${location.pathname}${location.search}#bbask`);
+    location.replace(`${oldOrigin()}${location.pathname}${location.search}#bbask`);
     return true;
   }
   return false;
@@ -9036,6 +8922,14 @@ document.addEventListener('securitypolicyviolation', e => console.warn('Blocked 
 (async () => {
   if (await settleAddress()) {
     return;
+  }
+  // Leftovers from the Spotify sign-in, which link import replaced.
+  for (const k of ['spotify', 'spVerifier', 'spState']) {
+    localStorage.removeItem('mp.' + k);
+  }
+  if ('spClientId' in S.settings) {
+    delete S.settings.spClientId;
+    save();
   }
   await LocalLib.init();
   hydrateLocalArt();
@@ -9055,10 +8949,6 @@ document.addEventListener('securitypolicyviolation', e => console.warn('Blocked 
   if (location.protocol === 'file:') {
     setTimeout(() => toast('Playback setup: launch this app with start.bat so it runs at http://localhost:8765. '
       + 'YouTube blocks embedded playback from file:// pages.', 8500), 700);
-  }
-  if (await spHandleRedirect()) {
-    S.view = 'search';
-    nav('import');
   }
 })();
 </script>

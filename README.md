@@ -9,7 +9,7 @@ There is no backend or database. Settings, playlists, the queue and saved video 
 - **Deezer** (public API, no key needed) powers search, artist and album pages, artwork, artist photos, and popularity ranking.
 - **MusicBrainz** runs quietly in the background to label live albums, compilations and remixes correctly, and to fix reissue dates.
 - **YouTube** plays every track, preferring the official music video.
-- **Spotify** is optional and only used to import playlists.
+- **Spotify** playlist and album links can be pasted in to import them. No Spotify account or app is needed.
 
 ## Key Features
 
@@ -22,7 +22,8 @@ There is no backend or database. Settings, playlists, the queue and saved video 
 - Queue with shuffle, repeat, play next, drag to reorder, and quick add/remove
 - Playlists: create, rename, duplicate, drag tracks onto them, copy as text
 - Local audio files: drag files or whole folders onto the Import tab (MP3, M4A/AAC, FLAC, WAV, OGG) and they play right alongside YouTube tracks, with their own tags and cover art
-- Spotify playlist import, plus plain-text or CSV tracklist import
+- Spotify link import: paste a public playlist or album link on the Import tab or into the search box, and it becomes a BrokeBeats playlist with the same name, cover, songs and album art, however long the playlist is.
+- Plain-text or CSV tracklist import
 - Theater view, a "now playing" panel, fullscreen video, and keyboard shortcuts
 - A VLC-style spectrum visualizer for local files, with bars that follow the music and small caps that hold at each peak and then fall. It shows in the panel and theater view (double-click or **Fullscreen visualizer** for fullscreen), and a button on the stage switches to cover art. YouTube tracks show their video, since YouTube doesn't share its audio with the page.
 - Dark and light themes (see `assets/palette.html` for every color)
@@ -38,6 +39,7 @@ Put the BrokeBeats folder anywhere you like, for example `Documents\BrokeBeats`.
 BrokeBeats
 ├── brokebeats.html   the whole app: styles at the top, then the page, then the code
 ├── start.bat         launcher
+├── brokebeats-server.py  the local server start.bat runs (also reads Spotify links)
 ├── README.md
 └── assets/           logo, icons and palette.html (every theme color)
 ```
@@ -51,7 +53,7 @@ Inside `brokebeats.html`, the code starts with a numbered list of its sections, 
 
 ### 3. Start BrokeBeats
 
-Double-click `start.bat`. It starts the local server (only if it isn't already running) and opens BrokeBeats in Chrome at:
+Double-click `start.bat`. It starts the local server, `brokebeats-server.py`, in a small minimized window (only if it isn't already running), then opens BrokeBeats in Chrome at:
 
 ```text
 http://localhost:8765/brokebeats.html
@@ -67,13 +69,16 @@ Don't open `brokebeats.html` directly as a file. YouTube playback needs the loca
 
 Finding the music video for a new song costs about 100 of the free 10,000 daily quota units, or about 200 when the first search finds no real video. Matches are saved, so replaying a song costs nothing.
 
-## Optional: Spotify import
+## Importing from Spotify
 
-1. Create an app in the Spotify Developer Dashboard.
-2. Add this exact redirect URI: `http://127.0.0.1:8765/brokebeats.html`. Spotify doesn't accept `localhost` addresses, so sign-in returns through `127.0.0.1` for a moment and BrokeBeats hands you straight back to `localhost`.
-3. Paste the app's Client ID into **Settings → Spotify**.
+Copy a playlist or album link in Spotify (**Share → Copy link to playlist**), then paste it on the **Import** tab or straight into the search box. BrokeBeats creates a playlist with the same name, cover and songs. This works for any public playlist, including other people's and Spotify's own, with no Spotify account, app or key.
 
-Spotify only lets apps read playlists in your own library. To import someone else's playlist, save it to your library in Spotify first.
+How it works: `brokebeats-server.py` reads Spotify's public embed page for that link (the same page Spotify shows when a playlist is embedded on a website). That page only lists the first 100 songs, so for the rest the server pages through the playlist the way Spotify's own web player does, using the temporary guest pass the embed page hands out. Browsers don't let a web page read another site directly, which is why this happens in the server. It only runs on your computer (`127.0.0.1`), only contacts Spotify, and ignores requests from other websites.
+
+Limits:
+
+- Private playlists can't be read, because only public ones have an embed page. Make a playlist public in Spotify to import it.
+- The paging part isn't an official Spotify feature. If Spotify changes it, imports stop at the first 100 songs and BrokeBeats tells you so.
 
 ## Local audio files
 
@@ -89,13 +94,13 @@ How it stays safe:
 - Cover art is only accepted when it's a real JPEG, PNG, GIF or WebP image, and it's redrawn into a fresh small image, so nothing hidden in it survives.
 - Tag text is cleaned and always shown as plain text.
 - Dropping a file anywhere outside the box does nothing, so the browser can't leave the app to open it.
-- The page has a Content Security Policy that only allows the services BrokeBeats uses (YouTube, Deezer, MusicBrainz, Wikidata, Spotify, Google Fonts).
+- The page has a Content Security Policy that only allows the services BrokeBeats uses (YouTube, Deezer, MusicBrainz, Wikidata, Google Fonts). Spotify is only contacted by the local server.
 
 Removing a file (⋯ → Remove from local files) deletes BrokeBeats' copy only, never your original. Library backups include playlists but not the audio files themselves.
 
 ## Why localhost and not 127.0.0.1
 
-BrokeBeats always runs at `http://localhost:8765`. YouTube refuses to play most official music videos inside pages served from `127.0.0.1` and shows "the uploader doesn't allow this video outside YouTube" (error 150), while the same videos play normally at `localhost`. The only thing that uses `127.0.0.1` is Spotify's sign-in return, which BrokeBeats forwards to `localhost` right away.
+BrokeBeats always runs at `http://localhost:8765`. YouTube refuses to play most official music videos inside pages served from `127.0.0.1` and shows "the uploader doesn't allow this video outside YouTube" (error 150), while the same videos play normally at `localhost`.
 
 The browser stores data separately for each address. If you used a version that ran at `127.0.0.1`, BrokeBeats brings your playlists, queue, settings and video matches over to `localhost` the first time it opens there. Local audio files are too big to carry that way, so the Import tab shows a **Bring them over** button that moves them in one click (allow the pop-up if Chrome asks).
 
@@ -104,6 +109,8 @@ The browser stores data separately for each address. If you used a version that 
 **YouTube error 153, or videos don't play.** Make sure the address starts with `http://localhost:8765/`. If it starts with `file:///`, close the window and use `start.bat`.
 
 **"Your YouTube key doesn't allow this address."** Add `http://localhost:8765/*` to the key's website restrictions in Google Cloud → Credentials.
+
+**"Link import needs the BrokeBeats helper."** An older plain server is still running. Close the **BrokeBeats Server** window and open BrokeBeats with `start.bat` again. (`start.bat` normally replaces the old server by itself.)
 
 **`py` is not recognized.** Install Python 3 with "Add Python to PATH" checked. The launcher also tries `python`.
 
