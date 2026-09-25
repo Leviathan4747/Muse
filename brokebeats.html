@@ -2324,8 +2324,11 @@ dialog p {
   <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18.5 6v12L10 12zM5.5 6H8v12H5.5z"/></symbol>
   <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></symbol>
   <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 1 4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></symbol>
-  <symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
-  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4zM23 9l-6 6M17 9l6 6"/></symbol>
+  <!-- volume: one, two or three curves lit by level; unlit curves stay faint -->
+  <symbol id="i-vol1" viewBox="0 0 24 24"><path d="M9.5 5.5 5.5 9H2.5v6h3l4 3.5zM12.8 9.8a3.2 3.2 0 0 1 0 4.4"/><path d="M15.6 7.3a6.6 6.6 0 0 1 0 9.4M18.4 4.8a10.2 10.2 0 0 1 0 14.4" opacity=".28"/></symbol>
+  <symbol id="i-vol2" viewBox="0 0 24 24"><path d="M9.5 5.5 5.5 9H2.5v6h3l4 3.5zM12.8 9.8a3.2 3.2 0 0 1 0 4.4M15.6 7.3a6.6 6.6 0 0 1 0 9.4"/><path d="M18.4 4.8a10.2 10.2 0 0 1 0 14.4" opacity=".28"/></symbol>
+  <symbol id="i-vol3" viewBox="0 0 24 24"><path d="M9.5 5.5 5.5 9H2.5v6h3l4 3.5zM12.8 9.8a3.2 3.2 0 0 1 0 4.4M15.6 7.3a6.6 6.6 0 0 1 0 9.4M18.4 4.8a10.2 10.2 0 0 1 0 14.4"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M9.5 5.5 5.5 9H2.5v6h3l4 3.5zM15 9.5l5 5M20 9.5l-5 5"/></symbol>
   <symbol id="i-queue" viewBox="0 0 24 24"><path d="M3 6h18M3 12h11M3 18h7M16 15l5 3-5 3z"/></symbol>
   <symbol id="i-full" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.5-4.5"/></symbol>
@@ -2370,8 +2373,8 @@ dialog p {
       <button class="icon-btn" id="bPanel" data-action="toggle-panel" title="Now playing panel (P)" aria-label="Toggle now playing panel"><svg class="i"><use href="#i-panel"/></svg></button>
       <button class="icon-btn" id="bVideo" data-action="video" title="Theater (V)" aria-label="Theater view"><svg class="i"><use href="#i-theater"/></svg></button>
       <button class="icon-btn" id="bQueue" data-action="nav" data-view="queue" title="Queue (Q)" aria-label="Queue"><svg class="i"><use href="#i-queue"/></svg></button>
-      <button class="icon-btn" id="bMute" data-action="mute" title="Mute (M)" aria-label="Mute"><svg class="i"><use href="#i-vol"/></svg></button>
-      <input type="range" class="vol" id="vol" min="0" max="100" step="1" aria-label="Volume">
+      <button class="icon-btn" id="bMute" data-action="mute" title="Mute (M)" aria-label="Mute"><svg class="i"><use href="#i-vol3"/></svg></button>
+      <input type="range" class="vol" id="vol" min="0" max="100" step="5" aria-label="Volume">
       <button class="icon-btn" data-action="fullscreen" title="Fullscreen (F)" aria-label="Fullscreen"><svg class="i"><use href="#i-full"/></svg></button>
     </div>
   </footer>
@@ -6175,7 +6178,13 @@ function updateVolumeUI() {
   const v = $('#vol');
   v.value = S.muted ? 0 : S.volume;
   v.style.setProperty('--p', (S.muted ? 0 : S.volume) + '%');
-  $('#bMute').innerHTML = svg(S.muted || S.volume === 0 ? 'mute' : 'vol');
+  // 1-33% one curve, 34-66% two, 67-100% three.
+  const icon = S.muted || S.volume === 0 ? 'mute' : S.volume <= 33 ? 'vol1' : S.volume <= 66 ? 'vol2' : 'vol3';
+  const b = $('#bMute');
+  if (b.dataset.icon !== icon) {
+    b.dataset.icon = icon;
+    b.innerHTML = svg(icon);
+  }
 }
 
 let seeking = false;
@@ -6196,6 +6205,16 @@ seekEl.addEventListener('change', () => {
 });
 
 $('#vol').addEventListener('input', e => setVolume(+e.target.value));
+
+/* Mouse wheel over the slider or the speaker button: 5% per notch, landing on multiples of 5. */
+for (const el of [$('#vol'), $('#bMute')]) {
+  el.addEventListener('wheel', e => {
+    e.preventDefault();
+    const up = (e.deltaY || -e.deltaX) < 0;
+    const v = S.volume;
+    setVolume(up ? Math.floor(v / 5) * 5 + 5 : Math.ceil(v / 5) * 5 - 5);
+  }, { passive: false });
+}
 
 /* Seek bar and times, 4× a second. Only touches the page when a value changed,
    so an idle or paused player costs nothing. */
@@ -8655,11 +8674,11 @@ document.addEventListener('keydown', e => {
   }
   else if (k === 'ArrowUp' && $('#menu').hidden) {
     e.preventDefault();
-    setVolume(S.volume + 5);
+    setVolume(Math.floor(S.volume / 5) * 5 + 5);
   }
   else if (k === 'ArrowDown' && $('#menu').hidden) {
     e.preventDefault();
-    setVolume(S.volume - 5);
+    setVolume(Math.ceil(S.volume / 5) * 5 - 5);
   }
   else if (k === 'm' || k === 'M') {
     toggleMute();
