@@ -36,7 +36,13 @@
   --bar-top: #181a1d;          /* player bar gradient */
   --bar-bottom: #121416;
   --menu-bg: #1a1c1f;          /* menus + dialogs */
-  --stage-bg: #000000;         /* video area + letterbox (both themes) */
+  --stage-bg: #000000;         /* video area, letterbox, visualizer (light theme: soft gray, never black) */
+  /* visualizer bars on the stage: dark theme runs deep cherry to hot coral; light theme soft pink to red-orange */
+  --viz-low: #7a0718;
+  --viz-mid: #ff1835;
+  --viz-high: #ff7a4d;
+  --viz-peak: #ffb088;         /* the small falling caps */
+  --viz-rest: rgba(255,24,53,.3);  /* silent stubs */
   /* lines & fills (translucent over surfaces) */
   --edge: rgba(255,255,255,.075);
   --line: rgba(255,255,255,.08);
@@ -109,7 +115,12 @@
   --bar-top: #ffffff;
   --bar-bottom: #f7f7f8;
   --menu-bg: #ffffff;
-  --stage-bg: #000000;
+  --stage-bg: #eeeff2;
+  --viz-low: #ffb3bd;
+  --viz-mid: #f01a37;
+  --viz-high: #d8341f;
+  --viz-peak: #e0572e;
+  --viz-rest: rgba(233,22,50,.22);
   --edge: rgba(20,21,24,.09);
   --line: rgba(20,21,24,.10);
   --fill: rgba(20,21,24,.045);
@@ -1592,19 +1603,24 @@ details.more-matches summary:hover {
   border-radius: 12px;
 }
 
+/* The player is laid out at HD size (--yt-w × --yt-h) and scaled down to fit, because
+   YouTube picks the stream quality from the player's own size: a small player gets 360p. */
 #stage iframe {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  left: 0;
+  top: 0;
+  width: var(--yt-w,100%);
+  height: var(--yt-h,100%);
+  transform: scale(var(--yt-s,1));
+  transform-origin: 0 0;
   border: 0;
 }
 
 #stage.off {
   left: -10000px;
   top: 0;
-  width: 480px;
-  height: 270px;
+  width: 1280px;
+  height: 720px;
 }
 
 #stage:fullscreen {
@@ -1613,6 +1629,82 @@ details.more-matches summary:hover {
   width: 100vw!important;
   height: 100vh!important;
   border-radius: 0;
+}
+
+#stage:fullscreen iframe {
+  width: 100%;
+  height: 100%;
+  transform: none;
+}
+
+/* ---------- visualizer (local files, and the empty stage) ---------- */
+#vizStage {
+  position: fixed;
+  z-index: 40;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+#vizStage.off {
+  display: none;
+}
+
+#vizStage.viz {
+  background: var(--stage-bg);
+}
+
+#vizStage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#vizStage:not(.viz) canvas {
+  display: none;
+}
+
+#vizStage:fullscreen {
+  left: 0!important;
+  top: 0!important;
+  width: 100vw!important;
+  height: 100vh!important;
+  border-radius: 0;
+  background: var(--stage-bg);
+}
+
+.viz-toggle {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px 6px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--scrim);
+  color: var(--on-media);
+  font: 600 12px/1 var(--font);
+  letter-spacing: var(--ls-ui);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .15s;
+}
+
+.viz-toggle .i {
+  width: 15px;
+  height: 15px;
+}
+
+#vizStage:hover .viz-toggle,
+.viz-toggle:focus-visible {
+  opacity: 1;
+}
+
+.viz-toggle:hover {
+  background: rgba(var(--accent-rgb),.85);
 }
 
 /* ---------- player bar ---------- */
@@ -2204,6 +2296,7 @@ dialog p {
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
   <symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.5"/></symbol>
   <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></symbol>
+  <symbol id="i-eq" viewBox="0 0 24 24"><path d="M4 20v-5M9 20V8M14 20v-8M19 20V4"/></symbol>
   <symbol id="i-theater" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9.5 4.5 2.5-4.5 2.5z"/></symbol>
 </svg>
 
@@ -2243,6 +2336,7 @@ dialog p {
 </div>
 
 <div id="stage" class="off"><div id="ytPlayer"></div></div>
+<div id="vizStage" class="off"><canvas id="vizCanvas" aria-hidden="true"></canvas><button class="viz-toggle" id="vizToggle" data-action="stage-mode" hidden></button></div>
 
 <div id="menu" role="menu" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -2265,7 +2359,7 @@ dialog p {
       2. MusicBrainz client (rate limited to one request per second).
       3. Deezer catalog: search, ranking, discographies, legacy links, hover prefetch.
       4. YouTube Data API search, the video-match cache, and music-video ranking.
-      5. Local audio files: format checks, tag readers, storage, import, playback engine.
+      5. Local audio files: format checks, tag readers, storage, import, playback engine, visualizer.
       6. Player: YouTube embed, transport bar, video placement, theme, now-playing panel.
       7. Small HTML helpers, navigation, sidebar, track lists and the view dispatcher.
       8. Views: search, artist, album (plus the MusicBrainz fallback pages).
@@ -4151,7 +4245,7 @@ async function ytTrackFromId(id) {
 
 
 /* ###################################################################
-   Local audio files: format checks, tag readers, storage, import, playback engine.
+   Local audio files: format checks, tag readers, storage, import, playback engine, visualizer.
    ################################################################### */
 
 /* ================= local audio files ================= */
@@ -5327,6 +5421,261 @@ function seekTo(sec) {
 }
 
 
+/* ---------- visualizer ----------
+   A spectrum like VLC's: one bar per slice of the audio range, each with a small cap
+   that sticks at the bar's peak for a moment and then falls. It reads the real sound
+   of local files through Web Audio. YouTube's player keeps its audio private, so
+   YouTube tracks show their video instead.
+   The audio graph is only built once Chrome has let the AudioContext run: if it were
+   connected while suspended, the file would play silently. */
+const Viz = {
+  el: null,
+  canvas: null,
+  g: null,
+  actx: null,
+  analyser: null,
+  freq: null,
+  bars: new Float32Array(0),
+  peaks: new Float32Array(0),
+  hold: new Float32Array(0),
+  fall: new Float32Array(0),
+  bands: [],
+  colors: null,
+  raf: 0,
+  last: 0,
+  shown: false,
+  w: 0,
+  h: 0,
+  dpr: 1
+};
+
+S.stageMode = store.get('stageMode', 'viz');
+
+/* Hook Web Audio up to the local player (first play only). */
+async function vizConnectAudio() {
+  if (Viz.analyser || !window.AudioContext) {
+    return;
+  }
+  try {
+    Viz.actx = Viz.actx || new AudioContext();
+    if (Viz.actx.state !== 'running') {
+      await Viz.actx.resume();
+    }
+    if (Viz.actx.state !== 'running' || Viz.analyser) {
+      return; // try again on the next play
+    }
+    const a = Viz.actx.createAnalyser();
+    a.fftSize = 8192;
+    a.smoothingTimeConstant = 0.55;
+    a.minDecibels = -100;
+    a.maxDecibels = -10;
+    Viz.actx.createMediaElementSource(audioEl).connect(a);
+    a.connect(Viz.actx.destination);
+    Viz.analyser = a;
+    Viz.freq = new Float32Array(a.frequencyBinCount);
+    vizLayout();
+  }
+  catch (e) {
+    console.warn('Visualizer audio unavailable', e);
+  }
+}
+
+function vizColors() {
+  const cs = getComputedStyle(document.documentElement);
+  const v = n => cs.getPropertyValue(n).trim();
+  Viz.colors = {
+    low: v('--viz-low'),
+    mid: v('--viz-mid'),
+    high: v('--viz-high'),
+    peak: v('--viz-peak'),
+    rest: v('--viz-rest')
+  };
+}
+
+/* Bar count follows the width; bands are spaced evenly in pitch (log frequency). */
+function vizLayout() {
+  const c = Viz.canvas;
+  const r = Viz.el.getBoundingClientRect();
+  Viz.dpr = Math.min(2, window.devicePixelRatio || 1);
+  Viz.w = Math.max(1, Math.round(r.width * Viz.dpr));
+  Viz.h = Math.max(1, Math.round(r.height * Viz.dpr));
+  if (c.width !== Viz.w || c.height !== Viz.h) {
+    c.width = Viz.w;
+    c.height = Viz.h;
+  }
+  const n = Math.max(20, Math.min(110, Math.floor(r.width / 11)));
+  if (Viz.bars.length !== n) {
+    Viz.bars = new Float32Array(n);
+    Viz.peaks = new Float32Array(n);
+    Viz.hold = new Float32Array(n);
+    Viz.fall = new Float32Array(n);
+  }
+  Viz.bands = [];
+  const rate = Viz.actx?.sampleRate || 48000;
+  const bins = Viz.freq?.length || 4096;
+  const hz = rate / (bins * 2);
+  const lo = 40;
+  const hi = Math.min(16000, rate / 2);
+  for (let i = 0; i < n; i++) {
+    const f0 = lo * Math.pow(hi / lo, i / n);
+    const f1 = lo * Math.pow(hi / lo, (i + 1) / n);
+    const a = Math.min(bins - 1, Math.floor(f0 / hz));
+    const b = Math.min(bins - 1, Math.max(a, Math.ceil(f1 / hz) - 1));
+    // +3 dB per octave above 1 kHz (less below), so ordinary music reads level
+    // across the range instead of sloping down to the right like raw FFT data.
+    Viz.bands.push({ a, b, tilt: 3 * Math.log2(Math.sqrt(f0 * f1) / 1000) });
+  }
+  vizDraw();
+}
+
+const vizActive = () => Viz.shown && engine === 'local' && !audioEl.paused && !!Viz.analyser;
+
+/* One animation step: bars jump up to the level and sink back; caps hold, then fall. */
+function vizStep(now) {
+  Viz.raf = 0;
+  const dt = Math.min(0.1, Viz.last ? (now - Viz.last) / 1000 : 0.016);
+  Viz.last = now;
+  const live = vizActive();
+  if (live) {
+    Viz.analyser.getFloatFrequencyData(Viz.freq);
+  }
+  // Level shouldn't shrink when you turn the volume down.
+  const volFix = audioEl.muted ? 0 : -20 * Math.log10(Math.max(0.02, audioEl.volume));
+  const floor = -82;
+  const ceil = -18;
+  let moving = false;
+  for (let i = 0; i < Viz.bars.length; i++) {
+    let target = 0;
+    if (live && !audioEl.muted) {
+      const { a, b, tilt } = Viz.bands[i];
+      let m = -Infinity;
+      for (let k = a; k <= b; k++) {
+        if (Viz.freq[k] > m) {
+          m = Viz.freq[k];
+        }
+      }
+      target = Math.max(0, Math.min(1, (m + volFix + tilt - floor) / (ceil - floor)));
+    }
+    const bar = Viz.bars[i] = Math.max(target, Viz.bars[i] - dt * 1.9);
+    if (bar >= Viz.peaks[i]) {
+      Viz.peaks[i] = bar;
+      Viz.hold[i] = 0.32;
+      Viz.fall[i] = 0;
+    }
+    else if (Viz.hold[i] > 0) {
+      Viz.hold[i] -= dt;
+    }
+    else {
+      Viz.fall[i] += dt * 2.6;
+      Viz.peaks[i] = Math.max(bar, Viz.peaks[i] - Viz.fall[i] * dt);
+    }
+    if (bar > 0.001 || Viz.peaks[i] > 0.001) {
+      moving = true;
+    }
+  }
+  vizDraw();
+  if (Viz.shown && (live || moving)) {
+    Viz.raf = requestAnimationFrame(vizStep);
+  }
+  else {
+    Viz.last = 0;
+  }
+}
+
+function vizDraw() {
+  const g = Viz.g;
+  const { w, h, dpr } = Viz;
+  if (!Viz.colors) {
+    vizColors();
+  }
+  const C = Viz.colors;
+  g.clearRect(0, 0, w, h);
+  const n = Viz.bars.length;
+  const padX = Math.round(10 * dpr);
+  const padTop = Math.round(14 * dpr);
+  const gap = Math.max(1, Math.round(2 * dpr));
+  const bw = (w - padX * 2 - gap * (n - 1)) / n;
+  const usable = h - padTop - Math.round(4 * dpr);
+  const capH = Math.max(2, Math.round(2.5 * dpr));
+  const base = h - Math.round(4 * dpr);
+  const grad = g.createLinearGradient(0, base, 0, padTop);
+  grad.addColorStop(0, C.low);
+  grad.addColorStop(0.42, C.mid);
+  grad.addColorStop(0.9, C.high);
+  for (let i = 0; i < n; i++) {
+    const x = Math.round(padX + i * (bw + gap));
+    const bwi = Math.max(1, Math.round(padX + (i + 1) * (bw + gap) - gap) - x);
+    const bh = Math.round(Viz.bars[i] * (usable - capH * 2));
+    if (bh > 0) {
+      g.fillStyle = grad;
+      g.fillRect(x, base - bh, bwi, bh);
+    }
+    else {
+      g.fillStyle = C.rest;
+      g.fillRect(x, base - capH, bwi, capH);
+    }
+    if (Viz.peaks[i] > 0.004) {
+      const py = base - Math.round(Viz.peaks[i] * (usable - capH * 2)) - capH - gap;
+      g.fillStyle = C.peak;
+      g.fillRect(x, py, bwi, capH);
+    }
+  }
+}
+
+function vizKick() {
+  if (Viz.shown && !Viz.raf) {
+    Viz.raf = requestAnimationFrame(vizStep);
+  }
+}
+
+/* Called from placePlayer: covers `slot` with the visualizer (or just the toggle). */
+function vizPlace(slot, showViz, showToggle) {
+  const el = Viz.el;
+  if (!slot) {
+    el.className = 'off';
+    Viz.shown = false;
+    return;
+  }
+  const r = slot.getBoundingClientRect();
+  el.className = showViz ? 'viz' : '';
+  Object.assign(el.style, {
+    left: r.left + 'px',
+    top: r.top + 'px',
+    width: r.width + 'px',
+    height: r.height + 'px',
+    borderRadius: getComputedStyle(slot).borderRadius
+  });
+  const btn = $('#vizToggle');
+  btn.hidden = !showToggle;
+  if (showToggle) {
+    const viz = S.stageMode !== 'art';
+    btn.innerHTML = viz ? `${svg('disc')}Cover art` : `${svg('eq')}Visualizer`;
+    btn.title = viz ? 'Show the cover art instead' : 'Show the visualizer';
+  }
+  const was = Viz.shown;
+  Viz.shown = showViz;
+  if (showViz && (!was || Math.round(r.width * Viz.dpr) !== Viz.w || Math.round(r.height * Viz.dpr) !== Viz.h)) {
+    vizLayout();
+  }
+  vizKick();
+}
+
+{
+  Viz.el = $('#vizStage');
+  Viz.canvas = $('#vizCanvas');
+  Viz.g = Viz.canvas.getContext('2d');
+  new ResizeObserver(() => Viz.shown && vizLayout()).observe(Viz.el);
+  audioEl.addEventListener('playing', () => {
+    vizConnectAudio().then(vizKick);
+  });
+  Viz.el.addEventListener('dblclick', e => {
+    if (!e.target.closest('button') && Viz.el.classList.contains('viz')) {
+      toggleFullscreen(Viz.el);
+    }
+  });
+}
+
+
 /* ###################################################################
    Player: YouTube embed, transport bar, video placement, theme, now-playing panel.
    ################################################################### */
@@ -5855,26 +6204,29 @@ if ('mediaSession' in navigator) {
 /* ================= video stage placement ================= */
 function placePlayer() {
   const st = $('#stage');
+  const t = cur();
+  if (document.fullscreenElement === Viz.el) {
+    if (t && !isLocal(t)) {
+      document.exitFullscreen(); // placed again on fullscreenchange
+    }
+    return;
+  }
   if (document.fullscreenElement === st) {
     return;
   }
-  const t = cur();
   const loaded = !!t && S.loadedFor === t.id && !isLocal(t);
-  let slot = null;
-  let fit = false;
-  if (S.view === 'now' && loaded) {
-    slot = $('.now-stage');
-    fit = true;
-  }
-  else if (S.panel && loaded) {
-    const ps = $('#panelStage');
-    if (ps && ps.offsetWidth) {
-      slot = ps;
-    }
-  }
+  // The stage on screen: the theater view's, otherwise the right panel's.
+  const nowSlot = S.view === 'now' ? $('.now-stage') : null;
+  const ps = $('#panelStage');
+  const stageSlot = nowSlot || (S.panel && ps && ps.offsetWidth ? ps : null);
+  const slot = loaded ? stageSlot : null;
+  const fit = !!slot && slot === nowSlot;
   for (const el of $$('.now-stage,#panelStage')) {
     el.classList.toggle('live', el === slot);
   }
+  // Local files (and an empty stage) get the visualizer; local files can flip to cover art.
+  const vizHere = !t || (isLocal(t) && S.stageMode !== 'art');
+  vizPlace(!t || isLocal(t) ? stageSlot : null, vizHere, isLocal(t));
   if (!slot) {
     st.style.cssText = '';
     st.className = 'off';
@@ -5892,12 +6244,17 @@ function placePlayer() {
     }
   }
   st.className = 'on';
+  // Lay the player out at least 1920 wide in theater (1080p) and 1280 in the panel (720p).
+  const k = Math.max(1, (fit ? 1920 : 1280) / Math.max(1, w));
   Object.assign(st.style, {
     left: (r.left + (r.width - w) / 2) + 'px',
     top: (r.top + (r.height - h) / 2) + 'px',
     width: w + 'px',
     height: h + 'px'
   });
+  st.style.setProperty('--yt-w', Math.round(w * k) + 'px');
+  st.style.setProperty('--yt-h', Math.round(h * k) + 'px');
+  st.style.setProperty('--yt-s', 1 / k);
 }
 
 /* ================= theme ================= */
@@ -5905,6 +6262,10 @@ const mqDark = matchMedia('(prefers-color-scheme: dark)');
 
 function applyTheme() {
   document.documentElement.dataset.theme = S.theme === 'system' ? (mqDark.matches ? 'dark' : 'light') : S.theme;
+  Viz.colors = null;
+  if (Viz.shown) {
+    vizDraw();
+  }
 }
 
 mqDark.addEventListener?.('change', () => {
@@ -7259,8 +7620,9 @@ function viewNow(v) {
     return;
   }
   const upnext = S.queue.slice(S.index + 1, S.index + 8);
-  // Cover art shows until the video is on screen (local files keep it).
-  const poster = S.loadedFor !== t.id && t.art ? `background-image:url('${esc(bigArt(t.art))}')` : '';
+  // Cover art shows until the video is on screen; local files keep it (under the visualizer).
+  const poster = (isLocal(t) || S.loadedFor !== t.id) && t.art ? `background-image:url('${esc(bigArt(t.art))}')` : '';
+  const vizMode = isLocal(t) && S.stageMode !== 'art';
 
   v.innerHTML = `
     <div class="now">
@@ -7272,7 +7634,7 @@ function viewNow(v) {
         </div>
         <div class="row">
           <button class="btn ghost" data-action="add-current">${svg('plus')}Add to playlist</button>
-          ${when(!isLocal(t), () => `<button class="btn ghost" data-action="video-full">${svg('full')}Fullscreen video</button>`)}
+          ${when(!isLocal(t) || vizMode, () => `<button class="btn ghost" data-action="video-full">${svg('full')}${vizMode ? 'Fullscreen visualizer' : 'Fullscreen video'}</button>`)}
         </div>
         ${candsHTML(t, false)}
         ${when(upnext.length, () => `<section class="upnext"><h3>Up next</h3>${queueList(upnext, S.index + 1, false)}</section>`)}
@@ -7758,6 +8120,17 @@ const A = {
   nav: el => nav(el.dataset.view, el.dataset.arg || null),
   back: () => back(),
   'local-bring': () => bringLocalFilesHome(),
+  'stage-mode': () => {
+    S.stageMode = S.stageMode === 'art' ? 'viz' : 'art';
+    store.set('stageMode', S.stageMode);
+    if (document.fullscreenElement === Viz.el) {
+      document.exitFullscreen();
+    }
+    if (S.view === 'now') {
+      renderView(true);
+    }
+    placePlayer();
+  },
   play: () => togglePlay(),
   next: () => next(),
   prev: () => prev(),
@@ -7778,7 +8151,12 @@ const A = {
   },
   'video-full': () => {
     if (isLocal(cur())) {
-      toast('Local files have no video');
+      if (S.stageMode === 'art') {
+        toast('Local files have no video. Switch to the visualizer to go fullscreen');
+      }
+      else if (Viz.shown) {
+        toggleFullscreen(Viz.el);
+      }
       return;
     }
     if (S.loadedFor) {

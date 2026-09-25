@@ -24,6 +24,7 @@ There is no backend or database. Settings, playlists, the queue and saved video 
 - Local audio files: drag files or whole folders onto the Import tab (MP3, M4A/AAC, FLAC, WAV, OGG) and they play right alongside YouTube tracks, with their own tags and cover art
 - Spotify playlist import, plus plain-text or CSV tracklist import
 - Theater view, a "now playing" panel, fullscreen video, and keyboard shortcuts
+- A VLC-style spectrum visualizer for local files, with bars that follow the music and small caps that hold at each peak and then fall. It shows in the panel and theater view (double-click or **Fullscreen visualizer** for fullscreen), and a button on the stage switches to cover art. YouTube tracks show their video, since YouTube doesn't share its audio with the page.
 - Dark and light themes (see `assets/palette.html` for every color)
 - Library backup and restore
 
