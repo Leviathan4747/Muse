@@ -38,11 +38,14 @@
   --menu-bg: #1a1c1f;          /* menus + dialogs */
   --stage-bg: #000000;         /* video area, letterbox, visualizer (light theme: soft gray, never black) */
   /* visualizer bars on the stage: dark theme runs deep cherry to hot coral; light theme soft pink to red-orange */
-  --viz-low: #7a0718;
-  --viz-mid: #ff1835;
-  --viz-high: #ff7a4d;
-  --viz-peak: #ffb088;         /* the small falling caps */
-  --viz-rest: rgba(255,24,53,.3);  /* silent stubs */
+  --viz-bg: #000000;           /* behind the visualizer */
+  --viz-low: #8c0a1f;          /* bar colors by height: deep cherry at the floor… */
+  --viz-mid: #ff1f3d;          /* …cherry… */
+  --viz-high: #ff6a1a;         /* …orange… */
+  --viz-top: #ffb22e;          /* …amber at the loudest */
+  --viz-peak: #fff1dc;         /* the small falling caps */
+  --viz-peak-glow: rgba(255,178,46,.55);
+  --viz-rest: rgba(255,31,61,.3);  /* silent stubs */
   /* lines & fills (translucent over surfaces) */
   --edge: rgba(255,255,255,.075);
   --line: rgba(255,255,255,.08);
@@ -116,11 +119,14 @@
   --bar-bottom: #f7f7f8;
   --menu-bg: #ffffff;
   --stage-bg: #eeeff2;
-  --viz-low: #ffb3bd;
-  --viz-mid: #f01a37;
-  --viz-high: #d8341f;
-  --viz-peak: #e0572e;
-  --viz-rest: rgba(233,22,50,.22);
+  --viz-bg: #fde8ea;           /* soft cherry tint, so the bars read richer than on gray */
+  --viz-low: #c2082b;
+  --viz-mid: #ff0f35;
+  --viz-high: #ff5200;
+  --viz-top: #ff8c00;
+  --viz-peak: #a83800;         /* burnt orange caps */
+  --viz-peak-glow: rgba(168,56,0,.3);
+  --viz-rest: rgba(194,8,43,.3);
   --edge: rgba(20,21,24,.09);
   --line: rgba(20,21,24,.10);
   --fill: rgba(20,21,24,.045);
@@ -1685,7 +1691,7 @@ details.more-matches summary:hover {
 }
 
 #vizStage.viz {
-  background: var(--stage-bg);
+  background: var(--viz-bg);
 }
 
 #vizStage canvas {
@@ -1706,7 +1712,7 @@ details.more-matches summary:hover {
   width: 100vw!important;
   height: 100vh!important;
   border-radius: 0;
-  background: var(--stage-bg);
+  background: var(--viz-bg);
 }
 
 .viz-toggle {
@@ -5527,7 +5533,9 @@ function vizColors() {
     low: v('--viz-low'),
     mid: v('--viz-mid'),
     high: v('--viz-high'),
+    top: v('--viz-top'),
     peak: v('--viz-peak'),
+    glow: v('--viz-peak-glow'),
     rest: v('--viz-rest')
   };
 }
@@ -5636,12 +5644,15 @@ function vizDraw() {
   const gap = Math.max(1, Math.round(2 * dpr));
   const bw = (w - padX * 2 - gap * (n - 1)) / n;
   const usable = h - padTop - Math.round(4 * dpr);
-  const capH = Math.max(2, Math.round(2.5 * dpr));
+  const capH = Math.max(2, Math.round(3 * dpr));
   const base = h - Math.round(4 * dpr);
   const grad = g.createLinearGradient(0, base, 0, padTop);
+  // Colors follow height, so quiet bands stay red and loud ones run through orange to amber.
   grad.addColorStop(0, C.low);
-  grad.addColorStop(0.42, C.mid);
-  grad.addColorStop(0.9, C.high);
+  grad.addColorStop(0.28, C.mid);
+  grad.addColorStop(0.6, C.high);
+  grad.addColorStop(0.92, C.top);
+  const caps = [];
   for (let i = 0; i < n; i++) {
     const x = Math.round(padX + i * (bw + gap));
     const bwi = Math.max(1, Math.round(padX + (i + 1) * (bw + gap) - gap) - x);
@@ -5655,11 +5666,18 @@ function vizDraw() {
       g.fillRect(x, base - capH, bwi, capH);
     }
     if (Viz.peaks[i] > 0.004) {
-      const py = base - Math.round(Viz.peaks[i] * (usable - capH * 2)) - capH - gap;
-      g.fillStyle = C.peak;
-      g.fillRect(x, py, bwi, capH);
+      caps.push(x, base - Math.round(Viz.peaks[i] * (usable - capH * 2)) - capH - gap, bwi);
     }
   }
+  // Caps in a second pass, with a soft glow in the dark theme.
+  g.save();
+  g.fillStyle = C.peak;
+  g.shadowColor = C.glow;
+  g.shadowBlur = 6 * dpr;
+  for (let k = 0; k < caps.length; k += 3) {
+    g.fillRect(caps[k], caps[k + 1], caps[k + 2], capH);
+  }
+  g.restore();
 }
 
 function vizKick() {
