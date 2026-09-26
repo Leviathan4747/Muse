@@ -39,11 +39,11 @@ Put the Muse folder anywhere you like, for example `Documents\Muse`. It should l
 ```text
 Muse
 ├── muse.html   the whole app: styles at the top, then the page, then the code
-├── muse-start.bat         launcher
-├── muse-server.py  the local server muse-start.bat runs (reads Spotify links, saves downloads)
+├── start.bat         launcher
+├── server.py  the local server start.bat runs (reads Spotify links, saves downloads)
 ├── Music\           songs you download (created on the first download)
 ├── tools\           yt-dlp.exe and deno.exe, once you install the downloader from Settings
-├── muse-README.md
+├── README.md
 └── assets/           Muse logos and icons in violet, cherry, and aqua and palette.html (every theme color)
 ```
 
@@ -56,7 +56,7 @@ Inside `muse.html`, the code starts with a numbered list of its sections, and ev
 
 ### 3. Start Muse
 
-Double-click `muse-start.bat`. It starts the local server, `muse-server.py`, in a small minimized window (only if it isn't already running), then opens Muse in Chrome at:
+Double-click `start.bat`. It starts the local server, `server.py`, in a small minimized window (only if it isn't already running), then opens Muse in Chrome at:
 
 ```text
 http://localhost:8765/muse.html
@@ -76,7 +76,7 @@ Finding the music video for a new song costs about 100 of the free 10,000 daily 
 
 Copy a playlist or album link in Spotify (**Share → Copy link to playlist**), then paste it on the **Import** tab or straight into the search box. Muse creates a playlist with the same name, cover and songs. This works for any public playlist, including other people's and Spotify's own, with no Spotify account, app or key.
 
-How it works: `muse-server.py` reads Spotify's public embed page for that link (the same page Spotify shows when a playlist is embedded on a website). That page only lists the first 100 songs, so for the rest the server pages through the playlist the way Spotify's own web player does, using the temporary guest pass the embed page hands out. Browsers don't let a web page read another site directly, which is why this happens in the server. It only runs on your computer (`127.0.0.1`), only contacts Spotify, and ignores requests from other websites.
+How it works: `server.py` reads Spotify's public embed page for that link (the same page Spotify shows when a playlist is embedded on a website). That page only lists the first 100 songs, so for the rest the server pages through the playlist the way Spotify's own web player does, using the temporary guest pass the embed page hands out. Browsers don't let a web page read another site directly, which is why this happens in the server. It only runs on your computer (`127.0.0.1`), only contacts Spotify, and ignores requests from other websites.
 
 Limits:
 
@@ -131,11 +131,11 @@ The browser stores data separately for each address. If you used a version that 
 
 ## Troubleshooting
 
-**YouTube error 153, or videos don't play.** Make sure the address starts with `http://localhost:8765/`. If it starts with `file:///`, close the window and use `muse-start.bat`.
+**YouTube error 153, or videos don't play.** Make sure the address starts with `http://localhost:8765/`. If it starts with `file:///`, close the window and use `start.bat`.
 
 **"Your YouTube key doesn't allow this address."** Add `http://localhost:8765/*` to the key's website restrictions in Google Cloud → Credentials.
 
-**"Link import needs the Muse helper."** An older plain server is still running. Close the **Muse Server** window and open Muse with `muse-start.bat` again. (`muse-start.bat` normally replaces the old server by itself.)
+**"Link import needs the Muse helper."** An older plain server is still running. Close the **Muse Server** window and open Muse with `start.bat` again. (`start.bat` normally replaces the old server by itself.)
 
 **`py` is not recognized.** Install Python 3 with "Add Python to PATH" checked. The launcher also tries `python`.
 
@@ -143,7 +143,7 @@ The browser stores data separately for each address. If you used a version that 
 
 ## Muse rebrand and upgrading
 
-Close the old server. Copy these files and the assets folder into your existing app folder (you may rename that folder Muse), keeping its Music and tools folders. Run **muse-start.bat**. Keep the same browser profile and localhost:8765 address to retain playlists, settings, video matches, and imported audio. Existing Cherry/Aqua selections remain selected; a fresh installation defaults to Muse Violet. Settings → Appearance switches all three palettes in light, dark, or system mode.
+Close the old server. Copy these files and the assets folder into your existing app folder (you may rename that folder Muse), keeping its Music and tools folders. Run **start.bat**. Keep the same browser profile and localhost:8765 address to retain playlists, settings, video matches, and imported audio. Existing Cherry/Aqua selections remain selected; a fresh installation defaults to Muse Violet. Settings → Appearance switches all three palettes in light, dark, or system mode.
 
 Old bookmarks to brokebeats.html redirect to muse.html. The established browser storage keys and internal audio database are intentionally retained so the rebrand does not lose your data. The server reads the old brokebeats-downloads.json when the new muse-downloads.json does not yet exist; subsequent download-index saves use the new name. Existing backup JSON files still import normally. New backup filenames start with muse-backup.
 
@@ -154,3 +154,17 @@ The supplied logo is in assets/muse-logo-violet.png. Cherry and Aqua colorways a
 ## Validation
 
 JavaScript syntax and 18 theme initialization/switching cases were checked, including the legacy Forest alias and unknown-accent fallback. All packaged web assets and the old bookmark redirect were served successfully. The old download index was loaded and saved under the new Muse filename. Full Chrome rendering, Windows launcher execution, and live third-party playback were not available in the build environment.
+
+## Refined visualizer gradients
+
+Aqua rises from teal/cyan through mint green into yellow-lime at high levels. Muse Violet rises from purple through magenta into warm amber. Light mode uses deeper versions of these colors so the spectrum stays visible on its pale background. Falling peak caps have a contrasting color and a matching glow. Cherry now rises from deep cherry through coral-orange into warm gold, with peach-white peak caps in dark mode and deep rose caps in light mode.
+
+Color remains tied to height on the stage: quiet bands stay in the low colors, and louder bands reach the contrasting upper colors. Audio analysis, bar response, peak-hold timing, and the gradient stops (0%, 28%, 60%, 92%) are unchanged. The full 55-token reference for each of the six palettes remains in assets/palette.html.
+
+The release filenames are muse.html, server.py, start.bat, and README.md. Start the app with start.bat; keep your existing Music and tools folders.
+
+All three palettes use the same subtle peak-cap glow: 6 CSS pixels of blur, with 55% source opacity in dark mode and 28% in light mode. The glow belongs to the small falling caps above the spectrum bars; the bar gradients stay crisp. Peak timing and audio response are unchanged.
+
+## Theme-tinted peak caps
+
+Dark mode caps are almost white with a theme tint: Cherry peach-white #FFF0EA, Aqua ice-aqua #EAFFFA, and Muse Violet lavender-white #F3EDFF. Their soft glows follow the same hue. Light mode uses deeper caps for separation from the pale stage: Cherry deep rose #9B3048, Aqua deep teal #086B70, and Muse Violet deep purple #61349A. The cap glow remains subtle (6px; 55% dark / 28% light). Spectrum gradients and animation are unchanged.

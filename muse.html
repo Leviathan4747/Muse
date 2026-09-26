@@ -54,15 +54,15 @@ catch { }
   --bar-bottom: #121416;
   --menu-bg: #1a1c1f;          /* menus + dialogs */
   --stage-bg: #000000;         /* video area, letterbox, visualizer (light theme: soft gray, never black) */
-  /* visualizer bars on the stage: dark theme runs deep cherry to hot coral; light theme soft pink to red-orange */
+  /* visualizer bars on the stage: dark theme runs cherry through coral-orange to gold; light mode uses deeper equivalents */
   --viz-bg: #000000;           /* behind the visualizer */
-  --viz-low: #8c0a1f;          /* bar colors by height: deep cherry at the floor… */
-  --viz-mid: #ff1f3d;          /* …cherry… */
-  --viz-high: #ff6a1a;         /* …orange… */
-  --viz-top: #ffb22e;          /* …amber at the loudest */
-  --viz-peak: #fff1dc;         /* the small falling caps */
-  --viz-peak-glow: rgba(255,178,46,.55);
-  --viz-rest: rgba(255,31,61,.3);  /* silent stubs */
+  --viz-low: #850d32;          /* bar colors by height: deep cherry at the floor… */
+  --viz-mid: #ff3653;          /* …cherry… */
+  --viz-high: #ff883e;         /* …orange… */
+  --viz-top: #ffe084;          /* …amber at the loudest */
+  --viz-peak: #fff0ea;
+  --viz-peak-glow: rgba(255,150,125,.55);
+  --viz-rest: rgba(255,54,83,.34);  /* silent stubs */
   /* lines & fills (translucent over surfaces) */
   --edge: rgba(255,255,255,.075);
   --line: rgba(255,255,255,.08);
@@ -137,13 +137,13 @@ catch { }
   --menu-bg: #ffffff;
   --stage-bg: #eeeff2;
   --viz-bg: #fde8ea;           /* soft cherry tint, so the bars read richer than on gray */
-  --viz-low: #c2082b;
-  --viz-mid: #ff0f35;
-  --viz-high: #ff5200;
-  --viz-top: #ff8c00;
-  --viz-peak: #a83800;         /* burnt orange caps */
-  --viz-peak-glow: rgba(168,56,0,.3);
-  --viz-rest: rgba(194,8,43,.3);
+  --viz-low: #981432;
+  --viz-mid: #d82c43;
+  --viz-high: #db631b;
+  --viz-top: #aa7900;
+  --viz-peak: #9b3048;
+  --viz-peak-glow: rgba(155,48,72,.28);
+  --viz-rest: rgba(216,44,67,.32);
   --edge: rgba(20,21,24,.09);
   --line: rgba(20,21,24,.10);
   --fill: rgba(20,21,24,.045);
@@ -193,14 +193,14 @@ catch { }
    the same green lifted slightly to #137e86 so it reads on charcoal.
    ============================================================ */
 :root[data-accent="aqua"]:not([data-theme="light"]) {
-  /* visualizer bars: deep teal-green at the floor up to a soft sea green at the loudest */
-  --viz-low: #063437;
-  --viz-mid: #0b6c72;
-  --viz-high: #1c939c;
-  --viz-top: #49a6ab;
-  --viz-peak: #cfe8e8;         /* the small falling caps */
-  --viz-peak-glow: rgba(73,166,171,.45);
-  --viz-rest: rgba(19,126,134,.3);  /* silent stubs */
+  /* visualizer bars: teal / cyan lows, mint mids, yellow-lime peaks */
+  --viz-low: #07505c;
+  --viz-mid: #00b6ca;
+  --viz-high: #65e6a5;
+  --viz-top: #e5f568;
+  --viz-peak: #eafffa;
+  --viz-peak-glow: rgba(120,230,209,.55);
+  --viz-rest: rgba(0,182,202,.34);  /* silent stubs */
   /* accent: the light theme's deep teal green, lifted just enough to read on charcoal */
   --accent: #137e86;
   --accent-hi: #158b93;
@@ -217,13 +217,13 @@ catch { }
 
 :root[data-theme="light"][data-accent="aqua"] {
   --viz-bg: #e2f5f4;           /* soft aqua tint (light theme: never black) */
-  --viz-low: #0b6c72;
-  --viz-mid: #108f93;
-  --viz-high: #14b3b0;
-  --viz-top: #3fcfca;
-  --viz-peak: #064246;         /* dark teal caps */
-  --viz-peak-glow: rgba(6,66,70,.3);
-  --viz-rest: rgba(11,108,114,.3);
+  --viz-low: #095563;
+  --viz-mid: #008baf;
+  --viz-high: #32995f;
+  --viz-top: #748600;
+  --viz-peak: #086b70;
+  --viz-peak-glow: rgba(8,107,112,.28);
+  --viz-rest: rgba(0,139,175,.32);
   --accent: #0b6c72;
   --accent-hi: #0e848b;
   --accent-rgb: 11,108,114;
@@ -237,7 +237,7 @@ catch { }
   --glow: rgba(11,108,114,.05);
 }
 
-/* Muse Violet: the supplied logo's electric violet, with lavender highlights.
+/* Muse Violet: the supplied logo's electric violet; the spectrum rises through magenta to warm amber.
    This shares the app's neutral surfaces and respects light/dark/system mode. */
 :root[data-accent="violet"]:not([data-theme="light"]) {
   --accent: #5943ed;
@@ -252,13 +252,13 @@ catch { }
   --danger: #ffb86b;
   --glow: rgba(89,67,237,.12);
   --viz-bg: #090617;
-  --viz-low: #2c167b;
-  --viz-mid: #5943ed;
-  --viz-high: #9678ff;
-  --viz-top: #d5baff;
-  --viz-peak: #f5eeff;
-  --viz-peak-glow: rgba(213,186,255,.55);
-  --viz-rest: rgba(150,120,255,.38);
+  --viz-low: #35208b;
+  --viz-mid: #7450ff;
+  --viz-high: #ec63ce;
+  --viz-top: #ffca85;
+  --viz-peak: #f3edff;
+  --viz-peak-glow: rgba(182,154,255,.55);
+  --viz-rest: rgba(116,80,255,.38);
 }
 :root[data-theme="light"][data-accent="violet"] {
   --accent: #5037df;
@@ -273,13 +273,13 @@ catch { }
   --danger: #965000;
   --glow: rgba(80,55,223,.07);
   --viz-bg: #eee8ff;
-  --viz-low: #352078;
-  --viz-mid: #5037df;
-  --viz-high: #7654e5;
-  --viz-top: #a267d5;
-  --viz-peak: #382069;
-  --viz-peak-glow: rgba(56,32,105,.24);
-  --viz-rest: rgba(80,55,223,.32);
+  --viz-low: #432496;
+  --viz-mid: #743bde;
+  --viz-high: #c62d99;
+  --viz-top: #bc5b18;
+  --viz-peak: #61349a;
+  --viz-peak-glow: rgba(97,52,154,.28);
+  --viz-rest: rgba(116,59,222,.32);
 }
 
 * {
@@ -2704,7 +2704,7 @@ dialog p {
       7. Small HTML helpers, navigation, sidebar, track lists and the view dispatcher.
       8. Views: search, artist, album (plus the MusicBrainz fallback pages).
       9. Views: playlist, queue, now playing, import, settings.
-     10. Spotify link import (through muse-server.py) and text/CSV tracklist import.
+     10. Spotify link import (through server.py) and text/CSV tracklist import.
      11. Click actions, drag and drop, keyboard shortcuts.
      12. Address hand-off (Muse lives at localhost; libraries from the old 127.0.0.1 address move over) and app start-up.
    Styles are in the <style> block above; every color is a token in its :root blocks (Cherry dark and
@@ -6125,7 +6125,7 @@ function vizDraw() {
   const base = h - Math.round(4 * dpr);
   const grad = g.createLinearGradient(0, base, 0, padTop);
   // Colors follow height: quiet bands stay the deep color and loud ones run to the brightest
-  // (cherry: red to amber; aqua: teal to sea green; violet: indigo to lavender).
+  // (cherry: red through coral-orange to gold; aqua: cyan through mint to lime; violet: purple through magenta to amber).
   grad.addColorStop(0, C.low);
   grad.addColorStop(0.28, C.mid);
   grad.addColorStop(0.6, C.high);
@@ -6147,7 +6147,7 @@ function vizDraw() {
       caps.push(x, base - Math.round(Viz.peaks[i] * (usable - capH * 2)) - capH - gap, bwi);
     }
   }
-  // Caps in a second pass, with a soft glow in the dark theme.
+  // All palettes use a 6 CSS-pixel cap glow: .55 alpha in dark mode, .28 in light mode.
   g.save();
   g.fillStyle = C.peak;
   g.shadowColor = C.glow;
@@ -6213,11 +6213,11 @@ function vizPlace(slot, showViz, showToggle) {
 
 
 /* ---------- downloads: songs saved in the Music folder ----------
-   muse-server.py saves a song's audio (M4A, straight from YouTube) into the
+   server.py saves a song's audio (M4A, straight from YouTube) into the
    Music folder with yt-dlp and lists it in Music/muse-downloads.json. A saved
    song plays from that file like a local file: it starts instantly and gets the
    visualizer. The "Watch the video" button switches back to YouTube for that play. */
-const DL_MIN = 5; // muse-server.py version that downloads several songs at once
+const DL_MIN = 5; // server.py version that downloads several songs at once
 const DL = {
   helper: 0,
   ready: false,
@@ -6245,7 +6245,7 @@ async function dlApi(path, body) {
     : { cache: 'no-store' });
   const d = /json/.test(r.headers.get('content-type') || '') ? await r.json().catch(() => null) : null;
   if (!r.ok || !d) {
-    throw new Error(d?.error || 'Muse’ server needs a restart for downloads. Close Muse and the Muse Server window, then open it with muse-start.bat again.');
+    throw new Error(d?.error || 'Muse’ server needs a restart for downloads. Close Muse and the Muse Server window, then open it with start.bat again.');
   }
   return d;
 }
@@ -6362,7 +6362,7 @@ async function dlTracks(tracks, { auto = false } = {}) {
   if (DL.helper < DL_MIN || !DL.ready) {
     if (!auto) {
       toast(DL.helper < DL_MIN
-        ? 'Muse’ server needs a restart for downloads. Close Muse and the Muse Server window, then open it with muse-start.bat again.'
+        ? 'Muse’ server needs a restart for downloads. Close Muse and the Muse Server window, then open it with start.bat again.'
         : 'Install the downloader first. It only takes a minute.', 7000);
       if (DL.helper >= DL_MIN) {
         nav('settings');
@@ -6525,7 +6525,7 @@ function refreshDlMarks() {
 function dlStatusHTML() {
   if (DL.helper < DL_MIN) {
     return `<div class="callout"><p>Downloads need the newer Muse server. Close Muse and the
-      <b>Muse Server</b> window, then open Muse with <code>muse-start.bat</code> again.</p></div>`;
+      <b>Muse Server</b> window, then open Muse with <code>start.bat</code> again.</p></div>`;
   }
   const inst = DL.install || {};
   if (inst.running) {
@@ -6620,7 +6620,7 @@ window.onYouTubeIframeAPIReady = () => {
   // provide that identity and YouTube returns player error 153.
   if (location.protocol !== 'http:' && location.protocol !== 'https:') {
     S.ready = false;
-    console.warn('Muse playback disabled: launch with muse-start.bat so the app opens at http://localhost:8765.');
+    console.warn('Muse playback disabled: launch with start.bat so the app opens at http://localhost:8765.');
     return;
   }
   const vars = {
@@ -6746,7 +6746,7 @@ function onYtError(e) {
     updateTransport();
     const local = location.protocol === 'file:';
     toast(local
-      ? 'YouTube playback needs the local HTTP launcher. Close this window and open muse-start.bat.'
+      ? 'YouTube playback needs the local HTTP launcher. Close this window and open start.bat.'
       : 'YouTube blocked playback (error 153). Reload once; if it continues, make sure the address starts with http://localhost:8765/.', 9000);
     console.error('YouTube player error 153: missing HTTP Referer / client identity', { href: location.href, protocol: location.protocol });
     return;
@@ -7761,7 +7761,7 @@ const searchEmptyHTML = `
 function searchWarning() {
   if (location.protocol === 'file:') {
     return callout(`Videos won’t play from a file opened directly. Close this window and open Muse
-      with <code>muse-start.bat</code>. It runs the app at <code>http://localhost:8765</code>.`);
+      with <code>start.bat</code>. It runs the app at <code>http://localhost:8765</code>.`);
   }
   if (!S.settings.ytKey) {
     return callout(`Playback needs a YouTube Data API key.
@@ -8715,7 +8715,7 @@ function viewSettings(v) {
   const cached = Object.keys(S.yt).length;
   const fileWarning = when(location.protocol === 'file:', () => `
     <div class="callout" style="margin-top:20px"><p>This page is open as a file, so YouTube videos and Spotify links won’t work.
-      Close this window and open Muse with <code>muse-start.bat</code>. It runs the app at <code>http://localhost:8765</code>.</p></div>`);
+      Close this window and open Muse with <code>start.bat</code>. It runs the app at <code>http://localhost:8765</code>.</p></div>`);
   const shortcuts = SHORTCUTS.map(([keys, what]) => `<span>${keys}</span><span>${what}</span>`).join('\n');
 
   v.innerHTML = `${backBtn()}
@@ -8830,11 +8830,11 @@ function viewSettings(v) {
 
 
 /* ###################################################################
-   Spotify link import (through muse-server.py) and text/CSV tracklist import.
+   Spotify link import (through server.py) and text/CSV tracklist import.
    ################################################################### */
 
 /* ================= Spotify links (no account needed) ================= */
-/* muse-server.py reads Spotify's public embed page for the link and hands back the
+/* server.py reads Spotify's public embed page for the link and hands back the
    name and tracklist (browsers can't read open.spotify.com from this page themselves). */
 const spLinkRx = /open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?(playlist|album)\/([A-Za-z0-9]{22})|spotify:(playlist|album):([A-Za-z0-9]{22})/;
 
@@ -8844,7 +8844,7 @@ function parseSpotifyLink(text) {
 }
 
 let spLinkBusy = false;
-const HELPER_MIN = 2; // muse-server.py version this page needs
+const HELPER_MIN = 2; // server.py version this page needs
 
 async function spImportLink(text) {
   const link = parseSpotifyLink(text);
@@ -8869,7 +8869,7 @@ async function spImportLink(text) {
     const d = isJson ? await r.json().catch(() => ({})) : null;
     // An older helper still running (only reads the first 100 songs) counts as missing.
     if (!d || (r.ok && !(d.helper >= HELPER_MIN))) {
-      toast('Muse’ server needs a restart for this. Close Muse and the Muse Server window, then open it with muse-start.bat again.', 10000);
+      toast('Muse’ server needs a restart for this. Close Muse and the Muse Server window, then open it with start.bat again.', 10000);
       return;
     }
     if (!r.ok) {
@@ -9456,7 +9456,7 @@ const A = {
       if (r.ok) {
         S.settings.ytKey = key;
         save();
-        toast(location.protocol === 'file:' ? 'API key works. For playback, close this file and launch muse-start.bat.' : 'API key works and playback environment is ready');
+        toast(location.protocol === 'file:' ? 'API key works. For playback, close this file and launch start.bat.' : 'API key works and playback environment is ready');
       }
       else {
         toast(/referr?er/i.test(j.error?.message || '') ? `This key doesn’t allow ${location.origin}. Add ${location.origin}/* to its website restrictions in Google Cloud.` : 'YouTube says: ' + (j.error?.message || r.status), 7000);
@@ -10017,7 +10017,7 @@ document.addEventListener('securitypolicyviolation', e => console.warn('Blocked 
   s.src = 'https://www.youtube.com/iframe_api';
   document.head.append(s);
   if (location.protocol === 'file:') {
-    setTimeout(() => toast('Playback setup: launch this app with muse-start.bat so it runs at http://localhost:8765. '
+    setTimeout(() => toast('Playback setup: launch this app with start.bat so it runs at http://localhost:8765. '
       + 'YouTube blocks embedded playback from file:// pages.', 8500), 700);
   }
 })();
