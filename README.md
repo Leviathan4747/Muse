@@ -70,12 +70,16 @@ Local files work with playlists, the queue, and the visualizer. Use the stage to
 
 Open **Settings → Downloads → Install downloader**. This installs yt-dlp and Deno in the app’s `tools` folder. Use **Update downloader** if downloads stop working.
 
-Choose **Download** on a song, album, or playlist. Audio is saved as M4A in `Music`; progress appears in **Settings → Downloads** and the sidebar.
+Choose **Download** on a song, album, or playlist. Audio is saved as M4A in `Music`, named `Artist - Title.m4a`; progress appears in **Settings → Downloads** and the sidebar.
+
+- If a different recording already has that name, the new file gets ` (2)`. The same recording saved for two songs (say, on an album and a compilation) is kept once and shared.
+- A song downloads under a temporary name (`<video id>.downloading.m4a`) and is renamed when it finishes, so an interrupted download never looks complete.
+- Files from older versions, named `Artist - Title [video id].m4a`, are renamed automatically the next time the server starts.
 
 - Songs played three times can download automatically. Turn this off in Settings if preferred.
 - Choose 1–4 simultaneous downloads in Settings; the default is three.
 - Large queues may pause to avoid rate limits, then resume automatically.
-- The matcher uses title, artist, and duration to favor the requested recording over covers or alternate versions.
+- The matcher uses title, artist, and duration to favor the requested recording over covers or alternate versions. It never saves an upload whose title is a different song; if nothing matches, the song is marked as failed instead.
 
 ### Play or remove
 

@@ -28,20 +28,18 @@ try {
     : ['cherry', 'aqua', 'violet'].includes(storedAccent) ? storedAccent : 'violet';
   root.dataset.accent = accent;
   document.getElementById('favicon').href = `assets/muse-icon-${accent}.png`;
-}
-catch { }
+} catch { }
 </script>
 <style>
-/* Muse — styles
-   Charcoal & Cherry. Every color is a token defined in the two :root blocks at the top
-   (dark first, then light). The Aqua accent (Charcoal & Aqua) overrides only the accent
-   tokens, in the two blocks after those. See assets/palette.html for swatches. */
-
 /* ============================================================
-   Muse — Charcoal & Cherry
-   One stylesheet, driven by the tokens below. Every color that
-   differs between dark and light lives in a token, so both
-   themes stay readable. Palette reference: assets/palette.html
+   Muse — styles
+   One stylesheet, driven by the color tokens below. The first two
+   :root blocks hold the full dark and light palettes (charcoal
+   neutrals with the Cherry accent). Each other accent, Aqua and
+   Muse Violet (the default), overrides only the accent, error and
+   visualizer tokens, in its own dark and light blocks. Every color
+   that differs between themes lives in a token, so all six
+   combinations stay readable. Swatches: assets/palette.html
    ============================================================ */
 :root {
   /* surfaces */
@@ -457,9 +455,8 @@ svg.i.f {
   font-size: 20px;
   letter-spacing: -.04em;
   display: flex;
+  color: var(--text);
 }
-
-.brand-name { color: var(--text); }
 
 .nav {
   display: flex;
@@ -2756,16 +2753,14 @@ const store = {
     try {
       const v = localStorage.getItem('mp.' + k);
       return v == null ? d : JSON.parse(v);
-    }
-    catch {
+    } catch {
       return d;
     }
   },
   set(k, v) {
     try {
       localStorage.setItem('mp.' + k, JSON.stringify(v, (key, val) => key.startsWith('_') ? undefined : val));
-    }
-    catch (e) {
+    } catch (e) {
       console.warn('storage', e);
     }
   }
@@ -2781,8 +2776,7 @@ function migrateYt(raw) {
     const e = raw[k];
     if (Array.isArray(e)) {
       out[k] = { c: e, t: 0, v: 1 };
-    }
-    else if (e && Array.isArray(e.c)) {
+    } else if (e && Array.isArray(e.c)) {
       out[k] = e;
     }
   }
@@ -2803,7 +2797,7 @@ const S = {
   muted: store.get('muted', false),
   panel: store.get('panel', true),
   theme: store.get('theme', 'dark'),
-  accent: store.get('accent', 'violet') === 'forest' ? 'aqua' : store.get('accent', 'violet'),  // Forest was retired
+  accent: String(store.get('accent', 'violet')).replace(/^forest$/, 'aqua'), // Forest was retired; it became Aqua
   playlists: store.get('playlists', []),
   settings: Object.assign({ ytKey: '' }, store.get('settings', {})),
   yt: migrateYt(store.get('ytcache', {})),
@@ -2820,25 +2814,30 @@ if (S.index >= S.queue.length) {
 }
 
 const cur = () => S.queue[S.index] || null;
-let saveT;
+let saveT = 0;
 
+function saveNow() {
+  clearTimeout(saveT);
+  saveT = 0;
+  store.set('queue', S.queue);
+  store.set('index', S.index);
+  store.set('shuffle', S.shuffle);
+  store.set('unshuffled', S.unshuffled);
+  store.set('repeat', S.repeat);
+  store.set('volume', S.volume);
+  store.set('muted', S.muted);
+  store.set('panel', S.panel);
+  store.set('theme', S.theme);
+  store.set('accent', S.accent);
+  store.set('playlists', S.playlists);
+  store.set('settings', S.settings);
+  store.set('discoOrder', S.discoOrder);
+}
+
+/* Changes are written a moment later, so a burst of them is saved once. */
 function save() {
   clearTimeout(saveT);
-  saveT = setTimeout(() => {
-    store.set('queue', S.queue);
-    store.set('index', S.index);
-    store.set('shuffle', S.shuffle);
-    store.set('unshuffled', S.unshuffled);
-    store.set('repeat', S.repeat);
-    store.set('volume', S.volume);
-    store.set('muted', S.muted);
-    store.set('panel', S.panel);
-    store.set('theme', S.theme);
-    store.set('accent', S.accent);
-    store.set('playlists', S.playlists);
-    store.set('settings', S.settings);
-    store.set('discoOrder', S.discoOrder);
-  }, 150);
+  saveT = setTimeout(saveNow, 150);
 }
 
 /* ================= tracks ================= */
@@ -2956,8 +2955,7 @@ async function resolveArtistImage(a) {
       const url = `https://commons.wikimedia.org/wiki/Special:Redirect/file/${encodeURIComponent(file)}?width=640`;
       return cacheArtistImage(id, url);
     }
-  }
-  catch (e) {
+  } catch (e) {
     console.debug('Artist image lookup failed', e);
   }
   return cacheArtistImage(id, '');
@@ -3006,7 +3004,7 @@ document.addEventListener('error', e => {
 }, true);
 
 /* Square artwork with a themed placeholder behind it (shown when there's no image or it fails). */
-function artHTML(src, key, cls = '', eager = false) {
+function artHTML(src, cls = '', eager = false) {
   const img = src
     ? `<img ${eager ? '' : 'loading="lazy"'} decoding="async" alt="" src="${esc(src)}" data-fail="hide">`
     : '';
@@ -3070,8 +3068,7 @@ function openMenu(anchor, items) {
   if (anchor instanceof Event) {
     x = anchor.clientX;
     y = anchor.clientY;
-  }
-  else {
+  } else {
     const r = anchor.getBoundingClientRect();
     x = r.left;
     y = r.bottom + 4;
@@ -3185,8 +3182,7 @@ function toggleShuffle() {
   S.shuffle = !S.shuffle;
   if (S.shuffle) {
     applyShuffle();
-  }
-  else if (S.unshuffled) {
+  } else if (S.unshuffled) {
     const id = cur()?.id;
     S.queue = S.unshuffled;
     S.unshuffled = null;
@@ -3276,8 +3272,7 @@ function toggleTrackQueue(x) {
     const title = S.queue[qi]?.title || x.t.title;
     removeFromQueue(qi);
     toast(`Removed “${title}” from queue`, 1800);
-  }
-  else {
+  } else {
     addToQueue([x.t]);
   }
   // Queue view re-renders itself because rows can disappear. Other views only
@@ -3316,18 +3311,15 @@ function removeFromQueue(i) {
   }
   if (i < S.index) {
     S.index--;
-  }
-  else if (i === S.index) {
+  } else if (i === S.index) {
     if (!S.queue.length) {
       S.index = -1;
       stopPlayback();
-    }
-    else {
+    } else {
       S.index = Math.min(i, S.queue.length - 1);
       if (S.playing) {
         playIndex(S.index);
-      }
-      else {
+      } else {
         S.loadedFor = null;
       }
     }
@@ -3399,8 +3391,7 @@ async function mb(path, tries = 3) {
   mbPending.set(path, job);
   try {
     return await job;
-  }
-  finally {
+  } finally {
     mbPending.delete(path);
   }
 }
@@ -3446,8 +3437,7 @@ function dzOnce(path) {
       delete window[cb];
       if (j && j.error) {
         finish(false, Object.assign(new Error(j.error.message || 'Deezer error'), { code: j.error.code }));
-      }
-      else {
+      } else {
         finish(true, j);
       }
     };
@@ -3474,8 +3464,7 @@ async function dz(path, tries = 2) {
           dzMem.delete(dzMem.keys().next().value);
         }
         return j;
-      }
-      catch (e) {
+      } catch (e) {
         // 800 = Deezer has no data for this id
         if (n >= tries || e.code === 800) {
           throw e;
@@ -3487,8 +3476,7 @@ async function dz(path, tries = 2) {
   dzPending.set(path, job);
   try {
     return await job;
-  }
-  finally {
+  } finally {
     dzPending.delete(path);
   }
 }
@@ -3693,8 +3681,7 @@ async function mbKindsFor(artist) {
     }
     store.set('mbKinds2', mbKindCache);
     return m;
-  }
-  catch (e) {
+  } catch (e) {
     console.debug('MusicBrainz release types unavailable', e);
     return null;
   }
@@ -3978,8 +3965,7 @@ async function mbFallbackArtist(r) {
     const d = await mb(`artist?query=${enc(`artist:"${luc(r.q.trim())}"`)}&limit=3`);
     const a = (d.artists || []).find(x => norm(x.name) === nq && (x.score || 0) >= 95);
     return a ? { id: a.id, name: a.name, sub: [a.disambiguation, a.country].filter(Boolean).join(', ') } : null;
-  }
-  catch {
+  } catch {
     return null;
   }
 }
@@ -4057,8 +4043,7 @@ async function upgradeLegacy(kind, id) {
     if (kind === 'artist') {
       const d = await dz(`search/artist?q=${enc(name)}&limit=8`);
       hit = rankArtists((d.data || []).filter(a => norm(a.name) === norm(name)), name)[0];
-    }
-    else if (t.album) {
+    } else if (t.album) {
       const d = await dz(`search/album?q=${enc(`${name} ${t.album}`)}&limit=15`);
       hit = (d.data || []).find(a => norm(a.artist?.name) === norm(name) && baseTitle(a.title) === baseTitle(t.album));
     }
@@ -4067,8 +4052,7 @@ async function upgradeLegacy(kind, id) {
       store.set('legacyIds', legacyIds);
       return legacyIds[id];
     }
-  }
-  catch { }
+  } catch { }
   return '';
 }
 
@@ -4083,12 +4067,10 @@ async function artistByName(name) {
     const hit = rankArtists(list.filter(a => norm(a.name) === norm(name)), name)[0] || rankArtists(list, name)[0];
     if (hit) {
       nav('artist', String(hit.id));
-    }
-    else {
+    } else {
       toast(`Couldn’t find ${name} in the catalog`);
     }
-  }
-  catch (e) {
+  } catch (e) {
     toast(e.message);
   }
 }
@@ -4219,8 +4201,7 @@ async function ytSearch(q, max = 8, music = true, withStats = false) {
         };
         return out.filter(playable);
       }
-    }
-    catch { }
+    } catch { }
   }
   return out;
 }
@@ -4313,19 +4294,32 @@ function saveYt() {
     try {
       localStorage.setItem('mp.ytcache', JSON.stringify(S.yt, (k, v) => k.startsWith('_') ? undefined : v));
       return;
-    }
-    catch (e) {
+    } catch (e) {
       trimYt(Math.floor(Object.keys(S.yt).length * .6));
     }
   }
 }
 
-let ytSaveT;
+let ytSaveT = 0;
 
 function saveYtSoon() {
   clearTimeout(ytSaveT);
-  ytSaveT = setTimeout(saveYt, 400);
+  ytSaveT = setTimeout(() => {
+    ytSaveT = 0;
+    saveYt();
+  }, 400);
 }
+
+/* Closing Muse right after a change still keeps it. */
+addEventListener('pagehide', () => {
+  if (saveT) {
+    saveNow();
+  }
+  if (ytSaveT) {
+    clearTimeout(ytSaveT);
+    saveYt();
+  }
+});
 
 function ytPut(k, c, extra = {}) {
   S.yt[k] = Object.assign({}, S.yt[k] || {}, { c, t: Date.now(), v: YTV }, extra);
@@ -4472,11 +4466,9 @@ function rankCands(list, t) {
     if (tdur && c.durSec) {
       if (c.durSec < tdur * .6) {
         s -= 40;
-      }
-      else if (c.durSec > tdur * 1.9 + 90) {
+      } else if (c.durSec > tdur * 1.9 + 90) {
         s -= 45;
-      }
-      else {
+      } else {
         s += 4;
       }
     }
@@ -4521,8 +4513,7 @@ async function resolveTrack(t, { force = false } = {}) {
       return e.c;
     }
     return ytPut(k, ranked.slice(0, 10), { pin: undefined }).c;
-  }
-  catch (err) {
+  } catch (err) {
     // Quota used up: keep the old match
     if (e?.c?.length) {
       return rankCands(e.c, t);
@@ -4580,8 +4571,7 @@ async function ytTrackFromId(id) {
       t.title = x.title;
       t.artist = x.artist;
     }
-  }
-  catch { }
+  } catch { }
   return t;
 }
 
@@ -4839,16 +4829,14 @@ function parseID3(b) {
     }
     if (map[id] && !out[map[id]]) {
       out[map[id]] = decText(body.subarray(1), body[0]).split('\u0000')[0];
-    }
-    else if ((id === 'APIC' || id === 'PIC') && !out.pic) {
+    } else if ((id === 'APIC' || id === 'PIC') && !out.pic) {
       const enc = body[0];
       let q = 1;
       let mime;
       if (id === 'PIC') {
         mime = tdLatin.decode(body.subarray(1, 4));
         q = 4;
-      }
-      else {
+      } else {
         const e = strEnd(body, 1, 0);
         mime = tdLatin.decode(body.subarray(1, e));
         q = e + 1;
@@ -4889,25 +4877,19 @@ function parseVorbisComments(b, o = 0) {
     const v = s.slice(eq + 1);
     if (k === 'TITLE' && !out.title) {
       out.title = v;
-    }
-    else if (k === 'ARTIST' && !out.artist) {
+    } else if (k === 'ARTIST' && !out.artist) {
       out.artist = v;
-    }
-    else if (k === 'ALBUM' && !out.album) {
+    } else if (k === 'ALBUM' && !out.album) {
       out.album = v;
-    }
-    else if (k === 'ALBUMARTIST' && !out.albumArtist) {
+    } else if (k === 'ALBUMARTIST' && !out.albumArtist) {
       out.albumArtist = v;
-    }
-    else if (k === 'TRACKNUMBER' && !out.track) {
+    } else if (k === 'TRACKNUMBER' && !out.track) {
       out.track = v;
-    }
-    else if (k === 'METADATA_BLOCK_PICTURE' && !out.pic && v.length < 12e6) {
+    } else if (k === 'METADATA_BLOCK_PICTURE' && !out.pic && v.length < 12e6) {
       try {
         const raw = Uint8Array.from(atob(v), c => c.charCodeAt(0));
         out.pic = flacPicture(raw);
-      }
-      catch { }
+      } catch { }
     }
   }
   return out;
@@ -5013,8 +4995,7 @@ async function parseMP4(file) {
     if (size === 1 && h.length >= 16) {
       size = Number(dv.getBigUint64(8));
       hl = 16;
-    }
-    else if (size === 0) {
+    } else if (size === 0) {
       size = file.size - off;
     }
     return { size, type, hl };
@@ -5080,11 +5061,9 @@ async function parseMP4(file) {
       const val = m.subarray(d + 16, Math.min(d + dsize, o + size));
       if (keys[key] && !out[keys[key]]) {
         out[keys[key]] = td8.decode(val);
-      }
-      else if (key === 'trkn' && val.length >= 4) {
+      } else if (key === 'trkn' && val.length >= 4) {
         out.track = String(val[2] << 8 | val[3]);
-      }
-      else if (key === 'covr' && !out.pic) {
+      } else if (key === 'covr' && !out.pic) {
         out.pic = val.slice();
       }
     }
@@ -5109,11 +5088,9 @@ function parseWAV(b) {
         const v = td8.decode(b.subarray(p + 8, Math.min(p + 8 + l, b.length))).split('\u0000')[0];
         if (k === 'INAM') {
           out.title = v;
-        }
-        else if (k === 'IART') {
+        } else if (k === 'IART') {
           out.artist = v;
-        }
-        else if (k === 'IPRD') {
+        } else if (k === 'IPRD') {
           out.album = v;
         }
         p += 8 + l + (l & 1);
@@ -5169,8 +5146,7 @@ async function readTags(file, fmt) {
       }
       return out;
     }
-  }
-  catch (e) {
+  } catch (e) {
     console.debug('Tag read failed', file.name, e);
   }
   return {};
@@ -5200,8 +5176,7 @@ async function makeThumb(bytes) {
     cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
     bmp.close?.();
     return await new Promise(r => cv.toBlob(r, 'image/jpeg', .86));
-  }
-  catch {
+  } catch {
     return null;
   }
 }
@@ -5279,8 +5254,7 @@ const LocalLib = {
           this.art.set(m.id, URL.createObjectURL(m.thumb));
         }
       }
-    }
-    catch (e) {
+    } catch (e) {
       console.warn('Local library unavailable', e);
     }
   },
@@ -5417,11 +5391,9 @@ function artistSortKey(artist, album = '') {
   let key;
   if (tokens.length === 1 || hadNumber) {
     key = tokens[0];
-  }
-  else if (SORT_KNOWN_PERSONS.has(low2) || SORT_KNOWN_PERSONS.has(low)) {
+  } else if (SORT_KNOWN_PERSONS.has(low2) || SORT_KNOWN_PERSONS.has(low)) {
     key = tokens[tokens.length - 1];
-  }
-  else if (SORT_FIRST_NAMES.has(tokens[0].toLowerCase())
+  } else if (SORT_FIRST_NAMES.has(tokens[0].toLowerCase())
     && !tokens.slice(1, -1).some(t => SORT_CONNECTORS.has(t.toLowerCase()))) {
     // A person: file under the surname, ignoring a trailing "Band", "Experience" and so on.
     const t = tokens.slice();
@@ -5429,8 +5401,7 @@ function artistSortKey(artist, album = '') {
       t.pop();
     }
     key = t[t.length - 1];
-  }
-  else {
+  } else {
     key = tokens[0];
   }
   return sortFold(key);
@@ -5521,92 +5492,93 @@ async function importLocalFiles(files) {
   const skipped = [];
   try {
     await navigator.storage?.persist?.();
-  }
-  catch { }
-  for (let i = 0; i < files.length; i++) {
-    const f = files[i];
-    const label = safeText(f.name, 120);
-    status(`Checking ${i + 1} of ${files.length}: ${label}`);
-    const ext = localExt(f.name);
-    if (['opus', 'webm', 'weba'].includes(ext)) {
-      skipped.push([label, `${ext === 'opus' ? 'Opus' : 'WebM'} isn’t supported. Use MP3, M4A, FLAC, WAV or OGG`]);
-      continue;
-    }
-    // Skip non-audio quietly when it's the usual folder clutter (cover art, text files, playlists).
-    if (!LOCAL_EXT[ext]) {
-      if (!f.name.startsWith('.') && !/\.(jpe?g|png|gif|webp|txt|nfo|cue|log|m3u8?|pls|db|ini|sfv|md5)$/i.test(f.name)) {
-        skipped.push([label, 'not an audio file']);
+  } catch { }
+  // A file that trips something unexpected must not leave the import stuck as "still importing".
+  try {
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      const label = safeText(f.name, 120);
+      status(`Checking ${i + 1} of ${files.length}: ${label}`);
+      const ext = localExt(f.name);
+      if (['opus', 'webm', 'weba'].includes(ext)) {
+        skipped.push([label, `${ext === 'opus' ? 'Opus' : 'WebM'} isn’t supported. Use MP3, M4A, FLAC, WAV or OGG`]);
+        continue;
       }
-      continue;
-    }
-    if (!f.size) {
-      skipped.push([label, 'empty file']);
-      continue;
-    }
-    if (f.size > LOCAL_MAX_BYTES) {
-      skipped.push([label, 'larger than 1 GB']);
-      continue;
-    }
-    const key = `${f.name}|${f.size}|${f.lastModified}`;
-    if (known.has(key)) {
-      skipped.push([label, 'already in your library']);
-      continue;
-    }
-    let fmt;
-    try {
-      fmt = sniffAudio(new Uint8Array(await f.slice(0, 65536).arrayBuffer()));
-    }
-    catch {
-      fmt = null;
-    }
-    if (!fmt) {
-      skipped.push([label, `the contents aren’t a recognized audio format`]);
-      continue;
-    }
-    if (fmt === 'aiff' || fmt === 'asf') {
-      skipped.push([label, `${LOCAL_NAME[fmt]} can’t play in Chrome. Convert it to FLAC or MP3`]);
-      continue;
-    }
-    if (fmt === 'opus' || fmt === 'webm') {
-      skipped.push([label, `${LOCAL_NAME[fmt]} isn’t supported. Use MP3, M4A, FLAC, WAV or OGG`]);
-      continue;
-    }
-    const dur = await probeAudio(f);
-    if (dur === null) {
-      skipped.push([label, `Chrome couldn’t decode this ${LOCAL_NAME[fmt]} file`]);
-      continue;
-    }
-    const tags = await readTags(f, fmt);
-    const guess = namePieces(f);
-    const thumb = await makeThumb(tags.pic);
-    const meta = {
-      id: 'loc_' + uid(),
-      key,
-      name: label,
-      size: f.size,
-      fmt,
-      added: Date.now(),
-      title: safeText(tags.title) || guess.title || 'Untitled',
-      artist: safeText(tags.artist || tags.albumArtist) || guess.artist,
-      album: safeText(tags.album),
-      track: safeText(tags.track, 12).split('/')[0],
-      dur: Math.round((dur || 0) * 1000),
-      thumb
-    };
-    const type = LOCAL_MIME[fmt]?.split(';')[0] || 'application/octet-stream';
-    try {
-      await LocalLib.add(meta, new Blob([f], { type }));
-      known.add(key);
-      added.push(meta);
-    }
-    catch (e) {
-      skipped.push([label, e?.name === 'QuotaExceededError' ? 'the browser is out of storage space' : 'couldn’t be saved']);
-      if (e?.name === 'QuotaExceededError') {
-        break;
+      // Skip non-audio quietly when it's the usual folder clutter (cover art, text files, playlists).
+      if (!LOCAL_EXT[ext]) {
+        if (!f.name.startsWith('.') && !/\.(jpe?g|png|gif|webp|txt|nfo|cue|log|m3u8?|pls|db|ini|sfv|md5)$/i.test(f.name)) {
+          skipped.push([label, 'not an audio file']);
+        }
+        continue;
+      }
+      if (!f.size) {
+        skipped.push([label, 'empty file']);
+        continue;
+      }
+      if (f.size > LOCAL_MAX_BYTES) {
+        skipped.push([label, 'larger than 1 GB']);
+        continue;
+      }
+      const key = `${f.name}|${f.size}|${f.lastModified}`;
+      if (known.has(key)) {
+        skipped.push([label, 'already in your library']);
+        continue;
+      }
+      let fmt;
+      try {
+        fmt = sniffAudio(new Uint8Array(await f.slice(0, 65536).arrayBuffer()));
+      } catch {
+        fmt = null;
+      }
+      if (!fmt) {
+        skipped.push([label, `the contents aren’t a recognized audio format`]);
+        continue;
+      }
+      if (fmt === 'aiff' || fmt === 'asf') {
+        skipped.push([label, `${LOCAL_NAME[fmt]} can’t play in Chrome. Convert it to FLAC or MP3`]);
+        continue;
+      }
+      if (fmt === 'opus' || fmt === 'webm') {
+        skipped.push([label, `${LOCAL_NAME[fmt]} isn’t supported. Use MP3, M4A, FLAC, WAV or OGG`]);
+        continue;
+      }
+      const dur = await probeAudio(f);
+      if (dur === null) {
+        skipped.push([label, `Chrome couldn’t decode this ${LOCAL_NAME[fmt]} file`]);
+        continue;
+      }
+      const tags = await readTags(f, fmt);
+      const guess = namePieces(f);
+      const thumb = await makeThumb(tags.pic);
+      const meta = {
+        id: 'loc_' + uid(),
+        key,
+        name: label,
+        size: f.size,
+        fmt,
+        added: Date.now(),
+        title: safeText(tags.title) || guess.title || 'Untitled',
+        artist: safeText(tags.artist || tags.albumArtist) || guess.artist,
+        album: safeText(tags.album),
+        track: safeText(tags.track, 12).split('/')[0],
+        dur: Math.round((dur || 0) * 1000),
+        thumb
+      };
+      const type = LOCAL_MIME[fmt]?.split(';')[0] || 'application/octet-stream';
+      try {
+        await LocalLib.add(meta, new Blob([f], { type }));
+        known.add(key);
+        added.push(meta);
+      } catch (e) {
+        skipped.push([label, e?.name === 'QuotaExceededError' ? 'the browser is out of storage space' : 'couldn’t be saved']);
+        if (e?.name === 'QuotaExceededError') {
+          break;
+        }
       }
     }
+  } finally {
+    localImporting = false;
   }
-  localImporting = false;
   status('');
   S.lastLocalSkipped = skipped;
   const plural = n => n === 1 ? '' : 's';
@@ -5816,14 +5788,12 @@ async function loadLocal(t, autoplay = true) {
   engine = 'local';
   try {
     player?.pauseVideo?.();
-  }
-  catch { }
+  } catch { }
   const tok = playToken;
   let blob = null;
   try {
     blob = await LocalLib.getAudio(t.localId);
-  }
-  catch { }
+  } catch { }
   if (tok !== playToken) {
     return;
   }
@@ -5917,8 +5887,7 @@ function stopLocal() {
   engine = 'yt';
   try {
     audioEl.pause();
-  }
-  catch { }
+  } catch { }
 }
 
 /* One set of controls for both engines. */
@@ -5935,10 +5904,8 @@ function seekTo(sec) {
   if (engine === 'local') {
     try {
       audioEl.currentTime = Math.max(0, sec);
-    }
-    catch { }
-  }
-  else {
+    } catch { }
+  } else {
     player?.seekTo?.(Math.max(0, sec), true);
   }
 }
@@ -5997,8 +5964,7 @@ async function vizConnectAudio() {
     Viz.analyser = a;
     Viz.freq = new Float32Array(a.frequencyBinCount);
     vizLayout();
-  }
-  catch (e) {
+  } catch (e) {
     console.warn('Visualizer audio unavailable', e);
   }
 }
@@ -6086,11 +6052,9 @@ function vizStep(now) {
       Viz.peaks[i] = bar;
       Viz.hold[i] = 0.32;
       Viz.fall[i] = 0;
-    }
-    else if (Viz.hold[i] > 0) {
+    } else if (Viz.hold[i] > 0) {
       Viz.hold[i] -= dt;
-    }
-    else {
+    } else {
       Viz.fall[i] += dt * 2.6;
       Viz.peaks[i] = Math.max(bar, Viz.peaks[i] - Viz.fall[i] * dt);
     }
@@ -6101,8 +6065,7 @@ function vizStep(now) {
   vizDraw();
   if (Viz.shown && (live || moving)) {
     Viz.raf = requestAnimationFrame(vizStep);
-  }
-  else {
+  } else {
     Viz.last = 0;
   }
 }
@@ -6138,8 +6101,7 @@ function vizDraw() {
     if (bh > 0) {
       g.fillStyle = grad;
       g.fillRect(x, base - bh, bwi, bh);
-    }
-    else {
+    } else {
       g.fillStyle = C.rest;
       g.fillRect(x, base - capH, bwi, capH);
     }
@@ -6245,7 +6207,7 @@ async function dlApi(path, body) {
     : { cache: 'no-store' });
   const d = /json/.test(r.headers.get('content-type') || '') ? await r.json().catch(() => null) : null;
   if (!r.ok || !d) {
-    throw new Error(d?.error || 'Muse’ server needs a restart for downloads. Close Muse and the Muse Server window, then open it with start.bat again.');
+    throw new Error(d?.error || 'The Muse server needs a restart for downloads. Close Muse and the Muse Server window, then open it with start.bat again.');
   }
   return d;
 }
@@ -6258,8 +6220,7 @@ async function dlRefresh() {
   let d;
   try {
     d = await dlApi('/api/dl');
-  }
-  catch {
+  } catch {
     DL.helper = 0;
     dlPaintStatus();
     return;
@@ -6362,7 +6323,7 @@ async function dlTracks(tracks, { auto = false } = {}) {
   if (DL.helper < DL_MIN || !DL.ready) {
     if (!auto) {
       toast(DL.helper < DL_MIN
-        ? 'Muse’ server needs a restart for downloads. Close Muse and the Muse Server window, then open it with start.bat again.'
+        ? 'The Muse server needs a restart for downloads. Close Muse and the Muse Server window, then open it with start.bat again.'
         : 'Install the downloader first. It only takes a minute.', 7000);
       if (DL.helper >= DL_MIN) {
         nav('settings');
@@ -6378,8 +6339,7 @@ async function dlTracks(tracks, { auto = false } = {}) {
         : 'Already downloading', 5000);
     }
     dlRefresh();
-  }
-  catch (e) {
+  } catch (e) {
     if (!auto) {
       toast(e.message, 7000);
     }
@@ -6394,8 +6354,7 @@ async function dlRemove(tracks) {
   try {
     await dlApi('/api/dl/remove', { keys });
     toast(`Removed ${keys.length} saved song${keys.length === 1 ? '' : 's'} from the Music folder`);
-  }
-  catch (e) {
+  } catch (e) {
     toast(e.message, 6000);
   }
   dlRefresh();
@@ -6426,8 +6385,7 @@ function loadDownloaded(t, dl, autoplay = true, at = 0) {
   engine = 'local';
   try {
     player?.pauseVideo?.();
-  }
-  catch { }
+  } catch { }
   if (localUrl) {
     URL.revokeObjectURL(localUrl);
     localUrl = '';
@@ -6671,8 +6629,7 @@ function stopPlayback() {
   S.loadedFor = null;
   try {
     player?.stopVideo();
-  }
-  catch { }
+  } catch { }
   stopLocal();
   updateTransport();
   placePlayer();
@@ -6715,12 +6672,10 @@ function onYtState(e) {
     }
     updateTransport();
     updateMediaSession();
-  }
-  else if (e.data === YT.PlayerState.PAUSED) {
+  } else if (e.data === YT.PlayerState.PAUSED) {
     S.playing = false;
     updateTransport();
-  }
-  else if (e.data === YT.PlayerState.ENDED) {
+  } else if (e.data === YT.PlayerState.ENDED) {
     S.playing = false;
     onEnded();
   }
@@ -6793,8 +6748,7 @@ function onYtError(e) {
         if (S.view === 'now') {
           renderView(true);
         }
-      }
-      else {
+      } else {
         failStreak++;
         setLoading(false);
         S.playing = false;
@@ -6925,18 +6879,15 @@ function next(auto = false) {
   if (n >= S.queue.length) {
     if (S.repeat === 'all') {
       n = 0;
-    }
-    else {
+    } else {
       if (auto) {
         S.playing = false;
         try {
           player?.stopVideo();
-        }
-        catch { }
+        } catch { }
         S.loadedFor = null;
         updateTransport();
-      }
-      else {
+      } else {
         toast('End of queue', 1400);
       }
       return;
@@ -6956,11 +6907,9 @@ function prev() {
   }
   if (S.index > 0) {
     playIndex(S.index - 1);
-  }
-  else if (S.repeat === 'all') {
+  } else if (S.repeat === 'all') {
     playIndex(S.queue.length - 1);
-  }
-  else if (S.loadedFor) {
+  } else if (S.loadedFor) {
     seekTo(0);
   }
 }
@@ -7027,8 +6976,7 @@ function cycleRepeat() {
 function toggleFullscreen(el = document.documentElement) {
   if (document.fullscreenElement) {
     document.exitFullscreen();
-  }
-  else {
+  } else {
     el.requestFullscreen?.().catch(() => { });
   }
 }
@@ -7147,8 +7095,7 @@ function updateMediaSession() {
       album: t.album || '',
       artwork: t.art ? [{ src: bigArt(t.art), sizes: '500x500' }] : []
     });
-  }
-  catch { }
+  } catch { }
 }
 
 if ('mediaSession' in navigator) {
@@ -7161,8 +7108,7 @@ if ('mediaSession' in navigator) {
   for (const k in h) {
     try {
       navigator.mediaSession.setActionHandler(k, h[k]);
-    }
-    catch { }
+    } catch { }
   }
 }
 
@@ -7226,26 +7172,24 @@ function placePlayer() {
 const mqDark = matchMedia('(prefers-color-scheme: dark)');
 
 /* Accent colors (Settings → Appearance): Muse Violet, Cherry red or Aqua green. Each has its own
-   logo and browser tab icon; the colors themselves are the CSS tokens at the top. */
-const ACCENTS = {
-  violet: { icon: 'assets/muse-icon-violet.png', favicon: 'assets/muse-icon-violet.png' },
-  cherry: { icon: 'assets/muse-icon-cherry.png', favicon: 'assets/muse-icon-cherry.png' },
-  aqua: { icon: 'assets/muse-icon-aqua.png', favicon: 'assets/muse-icon-aqua.png' }
-};
-const accentName = () => ACCENTS[S.accent] ? S.accent : 'violet';
+   logo (assets/muse-icon-<accent>.png, also the browser tab icon); the colors themselves are the
+   CSS tokens at the top. */
+const ACCENTS = ['violet', 'cherry', 'aqua'];
+const accentName = () => ACCENTS.includes(S.accent) ? S.accent : 'violet';
+const accentIcon = () => `assets/muse-icon-${accentName()}.png`;
 
 function applyTheme() {
   const root = document.documentElement;
-  const accent = ACCENTS[accentName()];
+  const icon = accentIcon();
   root.dataset.theme = S.theme === 'system' ? (mqDark.matches ? 'dark' : 'light') : S.theme;
   root.dataset.accent = accentName();
   const tabIcon = $('#favicon');
-  if (tabIcon && tabIcon.getAttribute('href') !== accent.favicon) {
-    tabIcon.setAttribute('href', accent.favicon);
+  if (tabIcon && tabIcon.getAttribute('href') !== icon) {
+    tabIcon.setAttribute('href', icon);
   }
   for (const img of $$('.brand-icon')) {
-    if (img.getAttribute('src') !== accent.icon) {
-      img.src = accent.icon;
+    if (img.getAttribute('src') !== icon) {
+      img.src = icon;
     }
   }
   Viz.colors = null;
@@ -7500,7 +7444,7 @@ function renderSide() {
 
   $('#side').innerHTML = `
     <div class="brand">
-      <img class="brand-icon" src="${ACCENTS[accentName()].icon}" alt="" aria-hidden="true">
+      <img class="brand-icon" src="${accentIcon()}" alt="" aria-hidden="true">
       <span class="brand-name">Muse</span>
     </div>
     <nav class="nav" aria-label="Main">${navButtons}</nav>
@@ -7551,7 +7495,7 @@ function trackRow(t, i, { lid, ctx, art, start, isCur }) {
         <button class="rowplay" data-action="row-play" aria-label="Play ${esc(t.title)}">${svg('play', 'f')}</button>
         ${queueToggle(t, queued)}
       </div>
-      ${when(art, () => `<div class="c-art">${artHTML(t.art, t.album || t.title)}</div>`)}
+      ${when(art, () => `<div class="c-art">${artHTML(t.art)}</div>`)}
       <div class="c-main">
         <div class="tt">${esc(t.title)}</div>
         <div class="ta">${artistCell(t)}</div>
@@ -7685,20 +7629,19 @@ function rowMenu(anchor, x) {
 /* ================= views ================= */
 let viewToken = 0;
 
-/* Built on first use: the view functions live in files that load after this one. */
-let VIEWS = null;
+/* Each page's drawing function (defined further down). */
+const VIEWS = {
+  search: viewSearch,
+  now: viewNow,
+  queue: viewQueue,
+  playlist: viewPlaylist,
+  artist: viewArtist,
+  album: viewAlbum,
+  import: viewImport,
+  settings: viewSettings
+};
 
 function renderView(keepScroll = false) {
-  VIEWS ||= {
-    search: viewSearch,
-    now: viewNow,
-    queue: viewQueue,
-    playlist: viewPlaylist,
-    artist: viewArtist,
-    album: viewAlbum,
-    import: viewImport,
-    settings: viewSettings
-  };
   const v = $('#view');
   const top = v.scrollTop;
   LISTS.clear();
@@ -7725,7 +7668,7 @@ function albumTile(g) {
   const artist = credit(g['artist-credit']);
   return `
     <button class="tile" data-action="nav" data-view="album" data-arg="${g.id}">
-      ${artHTML(caa(g.id), g.title)}
+      ${artHTML(caa(g.id))}
       <div class="t1">${esc(g.title)}</div>
       <div class="t2">${esc([yr, artist || kind].filter(Boolean).join(', '))}</div>
     </button>`;
@@ -7976,7 +7919,7 @@ function albumTileDz(a, sub, eager) {
   return `
     <button class="tile" data-action="nav" data-view="album" data-arg="${a.id}"
       data-pf="${pfAlbum(a.id)}" data-pfimg="${esc(dzImg(a.cover_big))}">
-      ${artHTML(dzImg(a.cover_medium), a.title, '', eager)}
+      ${artHTML(dzImg(a.cover_medium), '', eager)}
       <div class="t1">${esc(a.title)}</div>
       <div class="t2">${esc(sub)}</div>
     </button>`;
@@ -8035,7 +7978,7 @@ function topCardHTML(top) {
   if (top.kind === 'album') {
     return topCard({
       nav: `data-action="nav" data-view="album" data-arg="${x.id}" data-pf="${pfAlbum(x.id)}"`,
-      image: artHTML(dzImg(x.cover_big) || dzImg(x.cover_medium), x.title, '', true),
+      image: artHTML(dzImg(x.cover_big) || dzImg(x.cover_medium), '', true),
       name: x.title,
       pill: 'Album',
       sub: `<span>${esc(x.artist?.name || '')}</span>`,
@@ -8046,7 +7989,7 @@ function topCardHTML(top) {
   TOP_TRACK = t;
   return topCard({
     nav: `data-action="top-track"`,
-    image: artHTML(bigArt(t.art), t.album || t.title, '', true),
+    image: artHTML(bigArt(t.art), '', true),
     name: t.title,
     pill: 'Song',
     sub: `<span>${esc(t.artist)}</span>`,
@@ -8522,7 +8465,7 @@ async function viewAlbumMB(v, tok) {
 
     v.innerHTML = `${backBtn()}
       <div class="hero">
-        ${artHTML(caa(rgid, 500), rel.title, 'hero-art')}
+        ${artHTML(caa(rgid, 500), 'hero-art')}
         <div class="hero-meta">
           <span class="muted">Album</span>
           <h1>${esc(rel.title)}</h1>
@@ -8571,10 +8514,10 @@ function viewPlaylist(v) {
   const arts = [...new Map(p.tracks.filter(t => t.art).map(t => [t.art, t])).values()].slice(0, 4);
   // An imported Spotify playlist keeps its own cover.
   const cover = p.cover
-    ? artHTML(p.cover, p.name, 'hero-art')
+    ? artHTML(p.cover, 'hero-art')
     : arts.length >= 4
-      ? `<div class="hero-art mosaic">${arts.map(t => artHTML(t.art, t.album)).join('')}</div>`
-      : artHTML(arts[0]?.art || '', p.name, 'hero-art');
+      ? `<div class="hero-art mosaic">${arts.map(t => artHTML(t.art)).join('')}</div>`
+      : artHTML(arts[0]?.art || '', 'hero-art');
   const total = p.tracks.reduce((s, t) => s + (t.dur || 0), 0);
   const menuButton = `<button class="icon-btn" data-action="pl" data-op="menu" aria-label="Playlist options">${svg('more')}</button>`;
   const body = n
@@ -8861,15 +8804,14 @@ async function spImportLink(text) {
     let r;
     try {
       r = await fetch(`/api/spotify?url=${enc(`https://open.spotify.com/${link.kind}/${link.id}`)}`, { cache: 'no-store' });
-    }
-    catch {
+    } catch {
       r = null;
     }
     const isJson = r && /json/.test(r.headers.get('content-type') || '');
     const d = isJson ? await r.json().catch(() => ({})) : null;
     // An older helper still running (only reads the first 100 songs) counts as missing.
     if (!d || (r.ok && !(d.helper >= HELPER_MIN))) {
-      toast('Muse’ server needs a restart for this. Close Muse and the Muse Server window, then open it with start.bat again.', 10000);
+      toast('The Muse server needs a restart for this. Close Muse and the Muse Server window, then open it with start.bat again.', 10000);
       return;
     }
     if (!r.ok) {
@@ -8898,8 +8840,7 @@ async function spImportLink(text) {
     toast(msg, d.partial ? 9000 : 3500);
     nav('playlist', p.id);
     fillFromDeezer(p.id);
-  }
-  finally {
+  } finally {
     spLinkBusy = false;
   }
 }
@@ -8950,8 +8891,7 @@ async function fillFromDeezer(playlistId) {
             paint();
           }
         }
-      }
-      catch { }
+      } catch { }
     }
   };
   await Promise.all([worker(), worker(), worker()]);
@@ -8970,23 +8910,18 @@ function csvRow(line) {
         if (line[i + 1] === '"') {
           cur += '"';
           i++;
-        }
-        else {
+        } else {
           q = false;
         }
-      }
-      else {
+      } else {
         cur += c;
       }
-    }
-    else if (c === '"') {
+    } else if (c === '"') {
       q = true;
-    }
-    else if (c === ',') {
+    } else if (c === ',') {
       out.push(cur);
       cur = '';
-    }
-    else {
+    } else {
       cur += c;
     }
   }
@@ -9043,6 +8978,21 @@ function parseTracklist(text) {
    ################################################################### */
 
 /* ================= actions ================= */
+/* The Play / Shuffle / Add to queue / Download / Add to playlist buttons above a list of songs. */
+function listOp(op, tracks, el) {
+  if (op === 'play') {
+    playList(tracks, 0, { shuffle: false });
+  } else if (op === 'shuffle') {
+    playList(tracks, Math.floor(Math.random() * tracks.length), { shuffle: true });
+  } else if (op === 'queue') {
+    addToQueue(tracks);
+  } else if (op === 'dl') {
+    dlTracks(tracks);
+  } else {
+    openMenu(el, playlistMenuItems(() => tracks));
+  }
+}
+
 const A = {
   nav: el => nav(el.dataset.view, el.dataset.arg || null),
   back: () => back(),
@@ -9063,8 +9013,7 @@ const A = {
   'dl-install': async () => {
     try {
       await dlApi('/api/dl/install', {});
-    }
-    catch (e) {
+    } catch (e) {
       toast(e.message, 6000);
     }
     dlRefresh();
@@ -9106,11 +9055,9 @@ const A = {
   video: () => {
     if (S.view !== 'now') {
       nav('now');
-    }
-    else if (S.hist.length) {
+    } else if (S.hist.length) {
       back();
-    }
-    else {
+    } else {
       nav('search');
     }
   },
@@ -9118,16 +9065,14 @@ const A = {
     if (playsLocal(cur())) {
       if (S.stageMode === 'art') {
         toast('Local files have no video. Switch to the visualizer to go fullscreen');
-      }
-      else if (Viz.shown) {
+      } else if (Viz.shown) {
         toggleFullscreen(Viz.el);
       }
       return;
     }
     if (S.loadedFor) {
       toggleFullscreen($('#stage'));
-    }
-    else {
+    } else {
       toast('Start playing to watch fullscreen');
     }
   },
@@ -9180,21 +9125,8 @@ const A = {
   'artist-name': el => artistByName(el.dataset.name),
   'local-op': el => {
     const tr = localFiltered(); // while searching, the buttons act on the matches
-    if (!tr.length) {
-      return;
-    }
-    const op = el.dataset.op;
-    if (op === 'play') {
-      playList(tr, 0, { shuffle: false });
-    }
-    else if (op === 'shuffle') {
-      playList(tr, Math.floor(Math.random() * tr.length), { shuffle: true });
-    }
-    else if (op === 'queue') {
-      addToQueue(tr);
-    }
-    else {
-      openMenu(el, playlistMenuItems(() => tr));
+    if (tr.length) {
+      listOp(el.dataset.op, tr, el);
     }
   },
   'top-track': () => {
@@ -9208,12 +9140,10 @@ const A = {
       const tr = (d.data || []).map(t => dzTrack(t));
       if (tr.length) {
         playList(tr, 0, { shuffle: false });
-      }
-      else {
+      } else {
         toast('No songs listed for this artist');
       }
-    }
-    catch (e) {
+    } catch (e) {
       toast(e.message);
     }
   },
@@ -9225,8 +9155,7 @@ const A = {
       if (list.length) {
         playList(list, 0, { shuffle: false });
       }
-    }
-    catch (e) {
+    } catch (e) {
       toast(e.message);
     }
   },
@@ -9236,16 +9165,7 @@ const A = {
       toast('Top songs are still loading');
       return;
     }
-    const op = el.dataset.op;
-    if (op === 'play') {
-      playList(tr, 0, { shuffle: false });
-    }
-    else if (op === 'shuffle') {
-      playList(tr, Math.floor(Math.random() * tr.length), { shuffle: true });
-    }
-    else {
-      addToQueue(tr);
-    }
+    listOp(el.dataset.op, tr, el);
   },
   'disco-order': el => {
     S.discoOrder = el.dataset.order;
@@ -9257,68 +9177,30 @@ const A = {
     S.search.q = $('#q')?.value ?? S.search.q;
     if (S.view !== 'search') {
       nav('search');
-    }
-    else {
+    } else {
       renderView();
     }
   },
   'yt-link': el => {
     const t = $('#results')?._yt;
-    if (!t) {
-      return;
-    }
-    const op = el.dataset.op;
-    if (op === 'play') {
-      playList([t], 0, { shuffle: false });
-    }
-    else if (op === 'queue') {
-      addToQueue([t]);
-    }
-    else {
-      openMenu(el, playlistMenuItems(() => [t]));
+    if (t) {
+      listOp(el.dataset.op, [t], el);
     }
   },
   alb: el => {
     const tr = $('#view')._albumTracks || [];
-    const op = el.dataset.op;
-    if (!tr.length) {
-      return;
-    }
-    if (op === 'play') {
-      playList(tr, 0, { shuffle: false });
-    }
-    else if (op === 'shuffle') {
-      playList(tr, Math.floor(Math.random() * tr.length), { shuffle: true });
-    }
-    else if (op === 'queue') {
-      addToQueue(tr);
-    }
-    else if (op === 'dl') {
-      dlTracks(tr);
-    }
-    else {
-      openMenu(el, playlistMenuItems(() => tr));
+    if (tr.length) {
+      listOp(el.dataset.op, tr, el);
     }
   },
-  pl: async (el) => {
+  pl: el => {
     const p = getPl(S.arg);
     if (!p) {
       return;
     }
-    const op = el.dataset.op;
-    if (op === 'play') {
-      playList(p.tracks, 0, { shuffle: false });
-    }
-    else if (op === 'shuffle') {
-      playList(p.tracks, Math.floor(Math.random() * p.tracks.length), { shuffle: true });
-    }
-    else if (op === 'queue') {
-      addToQueue(p.tracks);
-    }
-    else if (op === 'dl') {
-      dlTracks(p.tracks);
-    }
-    else {
+    if (el.dataset.op !== 'menu') {
+      listOp(el.dataset.op, p.tracks, el);
+    } else {
       const savedHere = p.tracks.filter(t => dlFor(t));
       openMenu(el, [
         ...(savedHere.length ? [{
@@ -9423,8 +9305,7 @@ const A = {
       ++playToken;
       loadVideo(res[0].id);
       renderView(true);
-    }
-    catch (e) {
+    } catch (e) {
       toast(e.message, 5000);
     }
   },
@@ -9457,12 +9338,10 @@ const A = {
         S.settings.ytKey = key;
         save();
         toast(location.protocol === 'file:' ? 'API key works. For playback, close this file and launch start.bat.' : 'API key works and playback environment is ready');
-      }
-      else {
+      } else {
         toast(/referr?er/i.test(j.error?.message || '') ? `This key doesn’t allow ${location.origin}. Add ${location.origin}/* to its website restrictions in Google Cloud.` : 'YouTube says: ' + (j.error?.message || r.status), 7000);
       }
-    }
-    catch (e) {
+    } catch (e) {
       toast('Couldn’t reach YouTube: ' + e.message, 5000);
     }
   },
@@ -9477,13 +9356,14 @@ const A = {
 
   copy: el => copyText(el.dataset.text, 'Copied'),
   'export-lib': () => {
-    const blob = new Blob([JSON.stringify({
-        app: 'muse',
-        version: 1,
-        exported: new Date().toISOString(),
-        playlists: S.playlists,
-        ytcache: S.yt
-      }, null, 2)], { type: 'application/json' });
+    const backup = {
+      app: 'muse',
+      version: 1,
+      exported: new Date().toISOString(),
+      playlists: S.playlists,
+      ytcache: S.yt
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `muse-backup-${new Date().toISOString().slice(0, 10)}.json`;
@@ -9497,8 +9377,7 @@ async function copyText(s, msg) {
   try {
     await navigator.clipboard.writeText(s);
     toast(msg);
-  }
-  catch {
+  } catch {
     toast('Couldn’t copy to the clipboard');
   }
 }
@@ -9530,8 +9409,7 @@ $('#fileIn').addEventListener('change', async (e) => {
     save();
     renderSide();
     toast(`Restored ${pls.length} playlist${pls.length === 1 ? '' : 's'}`);
-  }
-  catch (err) {
+  } catch (err) {
     toast('That file isn’t a valid backup: ' + err.message, 5000);
   }
 });
@@ -9619,8 +9497,7 @@ document.addEventListener('dragover', e => {
   if (d.pl) {
     d.pl.classList.add('drop');
     e.dataTransfer.dropEffect = 'copy';
-  }
-  else {
+  } else {
     d.row.classList.add(d.after ? 'drop-after' : 'drop-before');
     e.dataTransfer.dropEffect = 'move';
   }
@@ -9652,8 +9529,7 @@ document.addEventListener('drop', e => {
     moveItem(p.tracks, from, to);
     save();
     renderView(true);
-  }
-  else {
+  } else {
     const s = drag.L.start || 0;
     const id = cur()?.id;
     moveItem(S.queue, from + s, to + s);
@@ -9695,45 +9571,33 @@ document.addEventListener('keydown', e => {
   if (k === ' ') {
     e.preventDefault();
     togglePlay();
-  }
-  else if (k === 'ArrowRight') {
+  } else if (k === 'ArrowRight') {
     e.preventDefault();
     e.shiftKey ? next() : seekBy(5);
-  }
-  else if (k === 'ArrowLeft') {
+  } else if (k === 'ArrowLeft') {
     e.preventDefault();
     e.shiftKey ? prev() : seekBy(-5);
-  }
-  else if (k === 'ArrowUp' && $('#menu').hidden) {
+  } else if (k === 'ArrowUp' && $('#menu').hidden) {
     e.preventDefault();
     setVolume(Math.floor(S.volume / 5) * 5 + 5);
-  }
-  else if (k === 'ArrowDown' && $('#menu').hidden) {
+  } else if (k === 'ArrowDown' && $('#menu').hidden) {
     e.preventDefault();
     setVolume(Math.ceil(S.volume / 5) * 5 - 5);
-  }
-  else if (k === 'm' || k === 'M') {
+  } else if (k === 'm' || k === 'M') {
     toggleMute();
-  }
-  else if (k === 'f' || k === 'F') {
+  } else if (k === 'f' || k === 'F') {
     toggleFullscreen();
-  }
-  else if (k === 's' || k === 'S') {
+  } else if (k === 's' || k === 'S') {
     toggleShuffle();
-  }
-  else if (k === 'r' || k === 'R') {
+  } else if (k === 'r' || k === 'R') {
     cycleRepeat();
-  }
-  else if (k === 'v' || k === 'V') {
+  } else if (k === 'v' || k === 'V') {
     A.video();
-  }
-  else if (k === 'q' || k === 'Q') {
+  } else if (k === 'q' || k === 'Q') {
     nav('queue');
-  }
-  else if (k === 'p' || k === 'P') {
+  } else if (k === 'p' || k === 'P') {
     A['toggle-panel']();
-  }
-  else if (k === '/') {
+  } else if (k === '/') {
     e.preventDefault();
     if (S.view !== 'search') {
       nav('search');

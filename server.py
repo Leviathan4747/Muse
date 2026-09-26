@@ -48,7 +48,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-HELPER_VERSION = 5  # muse.html asks for at least this; bump when the helper changes
+HELPER_VERSION = 6  # muse.html asks for at least this; bump when the helper changes
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
 ROOT = Path(__file__).resolve().parent
 ALLOWED_HOSTS = {f"localhost:{PORT}", f"127.0.0.1:{PORT}"}
@@ -274,7 +274,9 @@ def fetch_spotify(link):
 #   tools/yt-dlp.exe  - the downloader itself (one file, everything built in)
 #   tools/deno.exe    - the JavaScript engine yt-dlp needs to read YouTube pages
 # Nothing is installed anywhere else. Songs are saved as M4A (YouTube's own AAC audio,
-# no re-encoding, no ffmpeg needed) and listed in Music/muse-downloads.json.
+# no re-encoding, no ffmpeg needed), named "Artist - Title.m4a", and listed in
+# Music/muse-downloads.json. A song downloads under a temporary name ("<video id>.downloading.m4a")
+# and gets its real name only once it's complete, so a cut-off download never looks finished.
 
 MUSIC = ROOT / "Music"
 TOOLS = ROOT / "tools"
@@ -289,6 +291,7 @@ NO_WINDOW = {"creationflags": 0x08000000} if WINDOWS else {}  # run without flas
 INDEX = MUSIC / "muse-downloads.json"
 LEGACY_INDEX = MUSIC / "brokebeats-downloads.json"
 YT_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
+OLD_NAME = re.compile(r"^(.+) \[[A-Za-z0-9_-]{11}\](\.\w+)$")  # "Artist - Title [videoId].m4a", before Muse
 LIVE_WORDS = ("live", "live at", "live from", "live in", "in concert", "concert", "unplugged", "tour",
               "session", "sessions", "bbc", "mtv", "festival", "performance", "rehearsal")
 AVOID = tuple(re.escape(w) for w in LIVE_WORDS) + tuple(re.escape(w) for w in (
@@ -315,7 +318,8 @@ class RateLimited(Exception):
 
 
 def _norm(s):
-    s = unicodedata.normalize("NFKD", str(s or "")).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"['’‘`]", "", str(s or ""))  # "Don’t" and "Don't" both become "dont"
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", " ", s).strip()
 
 
@@ -334,6 +338,15 @@ def _safe_name(s, limit=80):
     s = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", str(s or "")).strip(" .")
     s = re.sub(r"\s+", " ", s)
     return (s[:limit].rstrip(" .") or "Untitled")
+
+
+def _free_path(base, ext):
+    """MUSIC/base.ext, or "base (2).ext", "base (3).ext"… if that name is taken."""
+    path, n = MUSIC / f"{base}{ext}", 1
+    while path.exists():
+        n += 1
+        path = MUSIC / f"{base} ({n}){ext}"
+    return path
 
 
 class Downloads:
@@ -357,7 +370,8 @@ class Downloads:
     # ---------- saved songs ----------
     def _load(self):
         try:
-            # Existing downloads remain available on upgrade; future saves use Muse's name.
+            # Downloads saved before the rebrand are listed in the old index; the next save
+            # writes Muse's.
             source_index = INDEX if INDEX.exists() else LEGACY_INDEX
             data = json.loads(source_index.read_text("utf-8"))
             for it in data.get("items", []):
@@ -366,6 +380,32 @@ class Downloads:
                     self.items[it["key"]] = it
         except (OSError, ValueError, AttributeError):
             pass
+        for leftover in MUSIC.glob("*.downloading.*"):  # cut off when Muse last closed
+            try:
+                leftover.unlink()
+            except OSError:
+                pass
+        if self._rename_old_files():
+            self._save()
+
+    def _rename_old_files(self):
+        """Drops the video id that older versions put in file names:
+        "Artist - Title [xwTPvcPYaOo].m4a" becomes "Artist - Title.m4a". True if any changed."""
+        renamed = {}  # old file name -> new one (two songs can share one file)
+        for it in self.items.values():
+            old = it["file"]
+            m = OLD_NAME.match(old)
+            if not m or old in renamed:
+                continue
+            new = _free_path(m.group(1), m.group(2))
+            try:
+                (MUSIC / old).rename(new)
+            except OSError:
+                continue  # open in another program: try again next time
+            renamed[old] = new.name
+        for it in self.items.values():
+            it["file"] = renamed.get(it["file"], it["file"])
+        return bool(renamed)
 
     def _save(self):
         MUSIC.mkdir(exist_ok=True)
@@ -508,13 +548,15 @@ class Downloads:
             for k in keys:
                 it = self.items.pop(str(k), None)
                 if it:
+                    removed += 1
+                    if any(other["file"] == it["file"] for other in self.items.values()):
+                        continue  # the same recording is also saved for another song
                     f = MUSIC / it["file"]
                     try:
                         if f.parent == MUSIC:
                             f.unlink()
                     except OSError:
                         pass
-                    removed += 1
             if removed:
                 self._save()
         return removed
@@ -613,8 +655,10 @@ class Downloads:
         return [e for e in (res.get("entries") or []) if isinstance(e, dict) and YT_ID.match(str(e.get("id") or ""))]
 
     def _score(self, e, job, official):
-        """How likely this upload is the song's studio recording (higher is better)."""
+        """How likely this upload is the song's studio recording (higher is better),
+        or None when it's clearly a different song."""
         want_t = _norm(_clean_title(job["title"]))
+        core = _norm(re.sub(r"\s*[\(\[][^\)\]]*[\)\]]", "", _clean_title(job["title"]))) or want_t
         want_a = _norm(_first_artist(job["artist"]))
         asked = _norm(job["title"] + " " + job["album"])  # words the listener actually asked for
         name = _norm(e.get("title"))
@@ -628,8 +672,12 @@ class Downloads:
             score += 30
         elif want_t and want_t in name:
             score += 18
-        else:
-            score -= 40
+        elif want_t and set(core.split()) <= set(name.split()):
+            score += 8  # every word of the title (leaving out any subtitle in brackets), in another order
+        elif want_t:
+            # A different song, however official: the same artist's other track at a similar
+            # length once outscored the right one ("Over & Over" saved as "The Chain").
+            return None
         # Right artist, from their official channel?
         if chan.endswith(" - Topic") and want_a and _norm(chan[:-8]) == want_a:
             score += 45  # auto-generated "Artist - Topic" channels carry the official releases
@@ -658,6 +706,11 @@ class Downloads:
             score += 4
         return score
 
+    def _scored(self, entries, job, official):
+        """(score, video id) for each search result that is this song."""
+        pairs = [(self._score(e, job, official), e["id"]) for e in entries]
+        return [(score, vid) for score, vid in pairs if score is not None]
+
     def _pick_video(self, job):
         """The best source for a clean, official studio recording:
         1. YouTube Music's "Songs" search, which only lists official releases;
@@ -669,7 +722,7 @@ class Downloads:
         scored, problem = [], ""
         try:
             music = self._search("https://music.youtube.com/search?q=" + urllib.parse.quote(q) + "#songs")
-            scored += [(self._score(e, job, True), e["id"]) for e in music[:10]]
+            scored += self._scored(music[:10], job, True)
         except RateLimited:
             raise  # YouTube wants a break: the song waits (see _run_job)
         except Exception as e:
@@ -678,7 +731,7 @@ class Downloads:
         if best[0] < 70:
             try:
                 plain = self._search(f"ytsearch10:{artist} - {title} audio")
-                scored += [(self._score(e, job, False), e["id"]) for e in plain]
+                scored += self._scored(plain, job, False)
             except RateLimited:
                 raise
             except Exception as e:
@@ -711,13 +764,23 @@ class Downloads:
                 self.changed.notify_all()
 
     def _save_audio(self, job, vid):
-        base = _safe_name(f"{_first_artist(job['artist'])} - {job['title']}" if job["artist"] else job["title"])
-        stem = f"{base} [{vid}]"
-        out = MUSIC / (stem.replace("%", "%%") + ".%(ext)s")
+        # The same recording saved earlier for another song (the same track on two albums)
+        # is shared rather than downloaded twice.
+        with self.lock:
+            same = next((it for it in self.items.values()
+                         if it.get("ytId") == vid and (MUSIC / it["file"]).is_file()), None)
+        if same:
+            self._record(job, vid, MUSIC / same["file"], same.get("dur") or 0)
+            return
+        # Downloads under a temporary name; renamed to "Artist - Title.m4a" once complete.
+        stem = f"{vid}.downloading"
+        for leftover in (MUSIC / f"{stem}.m4a", MUSIC / f"{stem}.mp4"):
+            leftover.unlink(missing_ok=True)
+        out = MUSIC / (stem + ".%(ext)s")
         # The saved path is printed as JSON (%(...)j): plain ASCII with \u escapes. yt-dlp
         # prints in Windows' old text encoding, which mangles names like "Beyoncé".
         cmd = [str(YTDLP), "--no-warnings", "--ignore-config", "--socket-timeout", "20", "--no-playlist",
-               "-f", "bestaudio[ext=m4a]/bestaudio[acodec^=mp4a]", "--fixup", "never", "--no-overwrites",
+               "-f", "bestaudio[ext=m4a]/bestaudio[acodec^=mp4a]", "--fixup", "never",
                "--no-part", "-o", str(out), "--newline", "--progress",
                "--progress-template", "download:BBPROG %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s",
                "--print", "after_move:BBFILE %(filepath)j", "--print", "after_move:BBDUR %(duration)s"]
@@ -757,9 +820,19 @@ class Downloads:
             # The file under the name we asked for, in case yt-dlp's note about it went missing.
             path = next((p for p in (MUSIC / f"{stem}.m4a", MUSIC / f"{stem}.mp4") if p.is_file()), None)
         if not ok or not path:
+            for partial_file in (MUSIC / f"{stem}.m4a", MUSIC / f"{stem}.mp4"):
+                partial_file.unlink(missing_ok=True)  # never keep half a song
             last = [l for l in log if l.startswith("ERROR")] or [l for l in log if l]
             error = last[-1] if last else "The download didn't produce a file."
             raise RateLimited(error) if RATE_LIMITED.search("\n".join(log)) else RuntimeError(error)
+        base = _safe_name(f"{_first_artist(job['artist'])} - {job['title']}" if job["artist"] else job["title"])
+        with self.lock:  # so two songs finishing together never pick the same name
+            final = _free_path(base, path.suffix)
+            path.rename(final)
+        self._record(job, vid, final, dur)
+
+    def _record(self, job, vid, path, dur):
+        """Lists a saved song in the index."""
         entry = {
             "key": job["key"], "ytId": vid, "videoId": job["ytId"], "file": path.name,
             "title": job["title"], "artist": job["artist"], "album": job["album"], "art": job["art"],
@@ -842,7 +915,7 @@ class Handler(SimpleHTTPRequestHandler):
         if not self.host_ok():
             return
         url = urlparse(self.path)
-        # POSTs change things, so they need Muse' own Origin and a JSON body
+        # POSTs change things, so they need Muse's own Origin and a JSON body
         # (which other websites can't send here without the browser blocking them).
         if not self.same_site(strict=True) or "application/json" not in self.headers.get("Content-Type", ""):
             self.send_json(403, {"error": "Not allowed from other sites."})
