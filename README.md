@@ -72,6 +72,12 @@ Open **Settings → Downloads → Install downloader**. This installs yt-dlp and
 
 Choose **Download** on a song, album, or playlist. Audio is saved as M4A in `Music`, named `Artist - Title.m4a`; progress appears in **Settings → Downloads** and the sidebar.
 
+**Playlist folders:** songs downloaded from a playlist (its **Download** button, or a song's download button on the playlist page) go in a folder named after the playlist, like `Music/Road Trip/`. Songs downloaded any other way (search, albums, auto-saves) go straight into `Music`.
+
+- A song in several playlists gets a copy in each playlist's folder, so every folder holds the whole playlist. Only the first copy is downloaded; the others are copied from it.
+- Renaming a playlist renames its folder. Deleting a playlist leaves its folder and songs in place.
+- Songs saved before playlist folders existed are sorted once, the first time Muse opens: each song in a playlist moves into that playlist's folder (and is copied into any others). Songs in no playlist stay in `Music`.
+
 - If a different recording already has that name, the new file gets ` (2)`. The same recording saved for two songs (say, on an album and a compilation) is kept once and shared.
 - A song downloads under a temporary name (`<video id>.downloading.m4a`) and is renamed when it finishes, so an interrupted download never looks complete.
 - Files from older versions, named `Artist - Title [video id].m4a`, are renamed automatically the next time the server starts.
@@ -85,7 +91,7 @@ Choose **Download** on a song, album, or playlist. Audio is saved as M4A in `Mus
 
 Saved copies play by default and support the visualizer. Choose **Watch the video instead** in the now-playing panel to switch to YouTube, or **Play the saved copy** to switch back. The default is adjustable in Settings.
 
-Use **⋯ → Remove download** for one song or **Remove saved songs** for a playlist. This deletes downloaded files without removing playlist entries.
+Use **⋯ → Remove download** to delete every saved copy of one song, or **Remove saved songs** in a playlist's ⋯ menu to empty that playlist's folder (copies in other folders stay). Neither removes songs from playlists.
 
 Only download music you are allowed to keep.
 

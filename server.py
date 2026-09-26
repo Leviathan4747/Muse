@@ -48,7 +48,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-HELPER_VERSION = 6  # muse.html asks for at least this; bump when the helper changes
+HELPER_VERSION = 7  # muse.html asks for at least this; bump when the helper changes
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
 ROOT = Path(__file__).resolve().parent
 ALLOWED_HOSTS = {f"localhost:{PORT}", f"127.0.0.1:{PORT}"}
@@ -275,7 +275,9 @@ def fetch_spotify(link):
 #   tools/deno.exe    - the JavaScript engine yt-dlp needs to read YouTube pages
 # Nothing is installed anywhere else. Songs are saved as M4A (YouTube's own AAC audio,
 # no re-encoding, no ffmpeg needed), named "Artist - Title.m4a", and listed in
-# Music/muse-downloads.json. A song downloads under a temporary name ("<video id>.downloading.m4a")
+# Music/muse-downloads.json. Songs downloaded from a playlist go in a folder named after it
+# (Music/Road Trip/...); everything else goes straight into Music. A song in several playlists
+# has a copy in each playlist's folder, so every folder holds its whole playlist. A song downloads under a temporary name ("<video id>.downloading.m4a")
 # and gets its real name only once it's complete, so a cut-off download never looks finished.
 
 MUSIC = ROOT / "Music"
@@ -291,6 +293,7 @@ NO_WINDOW = {"creationflags": 0x08000000} if WINDOWS else {}  # run without flas
 INDEX = MUSIC / "muse-downloads.json"
 LEGACY_INDEX = MUSIC / "brokebeats-downloads.json"
 YT_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
+PLAYLIST_ID = re.compile(r"^[A-Za-z0-9_-]{1,100}$")  # the app's playlist ids
 OLD_NAME = re.compile(r"^(.+) \[[A-Za-z0-9_-]{11}\](\.\w+)$")  # "Artist - Title [videoId].m4a", before Muse
 LIVE_WORDS = ("live", "live at", "live from", "live in", "in concert", "concert", "unplugged", "tour",
               "session", "sessions", "bbc", "mtv", "festival", "performance", "rehearsal")
@@ -334,26 +337,44 @@ def _first_artist(s):
     return re.split(r"\s*(?:,|;|&|\sfeat\.?\s|\sft\.?\s|\sfeaturing\s|\sx\s)\s*", str(s or ""), flags=re.I)[0].strip()
 
 
+WINDOWS_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
+
+
 def _safe_name(s, limit=80):
+    """A file or folder name Windows accepts, made from a song or playlist name."""
     s = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", str(s or "")).strip(" .")
     s = re.sub(r"\s+", " ", s)
-    return (s[:limit].rstrip(" .") or "Untitled")
+    s = s[:limit].rstrip(" .") or "Untitled"
+    return s + " _" if s.upper() in WINDOWS_RESERVED else s
 
 
-def _free_path(base, ext):
-    """MUSIC/base.ext, or "base (2).ext", "base (3).ext"… if that name is taken."""
-    path, n = MUSIC / f"{base}{ext}", 1
+def _free_path(folder, base, ext):
+    """folder/base.ext, or "base (2).ext", "base (3).ext"… if that name is taken."""
+    path, n = folder / f"{base}{ext}", 1
     while path.exists():
         n += 1
-        path = MUSIC / f"{base} ({n}){ext}"
+        path = folder / f"{base} ({n}){ext}"
     return path
+
+
+def _rel(path):
+    """A path inside Music as the index writes it: "Road Trip/Artist - Title.m4a"."""
+    return path.relative_to(MUSIC).as_posix()
+
+
+def _in_music(rel):
+    """The file for an index path, if it really is inside the Music folder (else None)."""
+    f = (MUSIC / str(rel or "")).resolve()
+    return f if MUSIC.resolve() in f.parents else None
 
 
 class Downloads:
     def __init__(self):
         self.lock = threading.RLock()
         self.changed = threading.Condition(self.lock)  # wakes workers that are waiting
-        self.items = {}      # track key -> saved song
+        self.items = {}      # track key -> saved song; its "copies" map playlist id ("" = none) -> file
+        self.folders = {}    # playlist id -> its folder's name inside Music
+        self.organized = True  # False: saved before playlist folders, not yet sorted into them
         self.queue = []      # jobs, oldest first
         self.next_id = 1
         self.install = {"running": False, "message": "", "ok": None}
@@ -374,44 +395,153 @@ class Downloads:
             # writes Muse's.
             source_index = INDEX if INDEX.exists() else LEGACY_INDEX
             data = json.loads(source_index.read_text("utf-8"))
+            self.folders = {str(k): str(v) for k, v in (data.get("folders") or {}).items()}
             for it in data.get("items", []):
-                f = MUSIC / str(it.get("file", ""))
-                if it.get("key") and f.is_file() and f.parent == MUSIC:
+                # Before playlist folders an entry had one "file", straight in Music.
+                copies = it.get("copies") or ({"": it["file"]} if it.get("file") else {})
+                copies = {str(pl): rel for pl, rel in copies.items() if (f := _in_music(rel)) and f.is_file()}
+                if it.get("key") and copies:
+                    it["copies"] = copies
+                    it["file"] = it.get("file") if it.get("file") in copies.values() else next(iter(copies.values()))
                     self.items[it["key"]] = it
-        except (OSError, ValueError, AttributeError):
+            self.organized = bool(data.get("organized")) or not self.items
+        except (OSError, ValueError, AttributeError, TypeError):
             pass
-        for leftover in MUSIC.glob("*.downloading.*"):  # cut off when Muse last closed
-            try:
-                leftover.unlink()
-            except OSError:
-                pass
+        for pattern in ("*.downloading.*", "*.copying.*"):  # cut off when Muse last closed
+            for leftover in MUSIC.rglob(pattern):
+                try:
+                    leftover.unlink()
+                except OSError:
+                    pass
         if self._rename_old_files():
             self._save()
 
     def _rename_old_files(self):
         """Drops the video id that older versions put in file names:
         "Artist - Title [xwTPvcPYaOo].m4a" becomes "Artist - Title.m4a". True if any changed."""
-        renamed = {}  # old file name -> new one (two songs can share one file)
+        renamed = {}  # old index path -> new one (two songs can share one file)
         for it in self.items.values():
-            old = it["file"]
-            m = OLD_NAME.match(old)
-            if not m or old in renamed:
-                continue
-            new = _free_path(m.group(1), m.group(2))
-            try:
-                (MUSIC / old).rename(new)
-            except OSError:
-                continue  # open in another program: try again next time
-            renamed[old] = new.name
+            for old in it["copies"].values():
+                m = OLD_NAME.match(old)
+                if not m or old in renamed:
+                    continue
+                new = _free_path(MUSIC, m.group(1), m.group(2))
+                try:
+                    (MUSIC / old).rename(new)
+                except OSError:
+                    continue  # open in another program: try again next time
+                renamed[old] = _rel(new)
         for it in self.items.values():
+            it["copies"] = {pl: renamed.get(rel, rel) for pl, rel in it["copies"].items()}
             it["file"] = renamed.get(it["file"], it["file"])
         return bool(renamed)
 
     def _save(self):
         MUSIC.mkdir(exist_ok=True)
         tmp = INDEX.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"version": 1, "items": list(self.items.values())}, ensure_ascii=False, indent=1), "utf-8")
+        data = {"version": 2, "organized": self.organized, "folders": self.folders, "items": list(self.items.values())}
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), "utf-8")
         os.replace(tmp, INDEX)
+
+    # ---------- playlist folders ----------
+    def _folder(self, pl, name):
+        """The folder inside Music for playlist id `pl` ("" = straight into Music), named after
+        the playlist the first time it's needed. Call with self.lock held."""
+        if not pl:
+            return ""
+        if pl not in self.folders:
+            base = _safe_name(name or "Playlist", 60)
+            taken = {f.lower() for f in self.folders.values()}
+            folder, n = base, 1
+            while folder.lower() in taken:  # two playlists with the same name
+                n += 1
+                folder = f"{base} ({n})"
+            self.folders[pl] = folder
+        return self.folders[pl]
+
+    def rename_folder(self, pl, name):
+        """Follows a playlist rename. False if the folder couldn't be renamed (a song in it is
+        playing, or it's open in File Explorer); it keeps its old name then."""
+        with self.lock:
+            old = self.folders.get(pl)
+            if not old:
+                return True
+            base = _safe_name(name or "Playlist", 60)
+            taken = {f.lower() for p, f in self.folders.items() if p != pl}
+            new, n = base, 1
+            while new.lower() in taken or (new.lower() != old.lower() and (MUSIC / new).exists()):
+                n += 1
+                new = f"{base} ({n})"
+            if new == old:
+                return True
+            try:
+                if (MUSIC / old).is_dir():
+                    (MUSIC / old).rename(MUSIC / new)
+            except OSError:
+                return False
+            self.folders[pl] = new
+            for it in self.items.values():
+                it["copies"] = {p: new + rel[len(old):] if rel.startswith(old + "/") else rel
+                                for p, rel in it["copies"].items()}
+                it["file"] = new + it["file"][len(old):] if it["file"].startswith(old + "/") else it["file"]
+            self._save()
+            return True
+
+    def organize(self, playlists):
+        """Sorts songs saved before playlist folders existed into them, once: a song in one or
+        more playlists moves into the first one's folder and is copied into the others'. Songs
+        in no playlist stay in Music. `playlists` is [{"id", "name", "keys": [track keys]}]."""
+        with self.lock:
+            if self.organized:
+                return 0
+            names, lists_of = {}, {}
+            for p in playlists:
+                pid = str(p.get("id") or "")
+                if not PLAYLIST_ID.match(pid):
+                    continue
+                names[pid] = str(p.get("name") or "")
+                for key in p.get("keys") or []:
+                    lists_of.setdefault(str(key), [])
+                    if pid not in lists_of[str(key)]:
+                        lists_of[str(key)].append(pid)
+            loose = {}  # file straight in Music -> the saved songs using it
+            for it in self.items.values():
+                if it["copies"].get(""):
+                    loose.setdefault(it["copies"][""], []).append(it)
+            sorted_n = 0
+            for rel, its in loose.items():
+                wanted = [(it, pid) for it in its for pid in lists_of.get(it["key"], [])]
+                if not wanted:
+                    continue
+                keep_loose = any(not lists_of.get(it["key"]) for it in its)  # still used outside playlists
+                src, placed, first = MUSIC / rel, {}, None
+                for it, pid in wanted:
+                    if pid not in placed:
+                        folder = MUSIC / self._folder(pid, names[pid])
+                        dest = _free_path(folder, Path(rel).stem, Path(rel).suffix)
+                        try:
+                            folder.mkdir(exist_ok=True)
+                            if first is None and not keep_loose:
+                                src.rename(dest)  # the first playlist's folder gets the file itself…
+                            else:
+                                shutil.copyfile(first or src, dest)  # …the others get copies
+                            placed[pid] = dest
+                            first = first or dest
+                        except OSError:
+                            placed[pid] = None  # open in another program: left out this time
+                    if placed[pid]:
+                        it["copies"][pid] = _rel(placed[pid])
+                if first and not keep_loose:  # the loose file moved into a playlist folder
+                    for it in its:
+                        it["copies"].pop("", None)
+                        it["copies"] = it["copies"] or {next(p for p, d in placed.items() if d == first): _rel(first)}
+                for it in its:
+                    if it["file"] not in it["copies"].values():
+                        it["file"] = next(iter(it["copies"].values()))
+                sorted_n += len(its)
+            self.organized = True
+            self._save()
+            return sorted_n
 
     # ---------- the two tools ----------
     def ready(self):
@@ -483,17 +613,27 @@ class Downloads:
                               errors="replace", timeout=timeout, **NO_WINDOW)
 
     # ---------- queue ----------
-    def add(self, songs):
+    def add(self, songs, playlist=None):
+        """Queues songs. With `playlist` ({"id", "name"}) they're saved in that playlist's folder,
+        copied there if they're already saved somewhere else."""
         added = 0
+        pl = str((playlist or {}).get("id") or "") if isinstance(playlist, dict) else ""
+        if pl and not PLAYLIST_ID.match(pl):
+            pl = ""
         with self.lock:
-            queued = {j["key"] for j in self.queue if j["state"] in ("queued", "working")}
+            if pl:
+                self._folder(pl, str(playlist.get("name") or ""))
+            queued = {(j["key"], j["pl"]) for j in self.queue if j["state"] in ("queued", "working")}
             for s in songs[:MAX_QUEUE]:
                 if not isinstance(s, dict):
                     continue
                 key = str(s.get("key") or "")[:300]
                 title = str(s.get("title") or "")[:300]
-                if not key or not title or key in self.items or key in queued:
+                saved = self.items.get(key)
+                if not key or not title or (key, pl) in queued:
                     continue
+                if saved and (pl in saved["copies"] or not pl):
+                    continue  # already where it was asked for (a song outside a playlist can be anywhere)
                 yt = str(s.get("ytId") or "")
                 try:
                     dur = int(float(s.get("dur") or 0))
@@ -504,10 +644,11 @@ class Downloads:
                     "artist": str(s.get("artist") or "")[:300], "album": str(s.get("album") or "")[:300],
                     "art": str(s.get("art") or "")[:1000] if str(s.get("art") or "").startswith("https://") else "",
                     "dur": dur, "ytId": yt if YT_ID.match(yt) else "", "auto": bool(s.get("auto")),
+                    "pl": pl, "copy": bool(saved),  # a copy of a saved song: no download needed
                     "state": "queued", "progress": 0.0, "error": "",
                 })
                 self.next_id += 1
-                queued.add(key)
+                queued.add((key, pl))
                 added += 1
             if len(self.queue) > MAX_QUEUE:  # forget old finished jobs
                 self.queue = [j for j in self.queue if j["state"] in ("queued", "working")] + \
@@ -542,21 +683,37 @@ class Downloads:
         with self.lock:
             self.queue = [j for j in self.queue if j["state"] in ("queued", "working")]
 
-    def remove(self, keys):
+    def remove(self, keys, pl=None):
+        """Deletes saved songs: every copy, or with `pl` only the copy in that playlist's folder.
+        A file another saved song still uses is kept."""
         removed = 0
         with self.lock:
+            gone = set()
             for k in keys:
-                it = self.items.pop(str(k), None)
-                if it:
-                    removed += 1
-                    if any(other["file"] == it["file"] for other in self.items.values()):
-                        continue  # the same recording is also saved for another song
-                    f = MUSIC / it["file"]
-                    try:
-                        if f.parent == MUSIC:
-                            f.unlink()
-                    except OSError:
-                        pass
+                it = self.items.get(str(k))
+                if not it:
+                    continue
+                drop = dict(it["copies"]) if pl is None else {p: r for p, r in it["copies"].items() if p == pl}
+                if not drop:
+                    continue
+                removed += 1
+                for p in drop:
+                    del it["copies"][p]
+                if it["copies"]:
+                    it["file"] = it["file"] if it["file"] in it["copies"].values() else next(iter(it["copies"].values()))
+                else:
+                    del self.items[str(k)]
+                gone.update(drop.values())
+            still_used = {rel for it in self.items.values() for rel in it["copies"].values()}
+            for rel in gone - still_used:
+                f = _in_music(rel)
+                try:
+                    if f:
+                        f.unlink()
+                        if f.parent != MUSIC.resolve() and not any(f.parent.iterdir()):
+                            f.parent.rmdir()  # a playlist folder that's now empty
+                except OSError:
+                    pass
             if removed:
                 self._save()
         return removed
@@ -571,8 +728,10 @@ class Downloads:
                 "install": dict(self.install),
                 "folder": str(MUSIC),
                 "items": list(self.items.values()),
+                "folders": dict(self.folders),
+                "organized": self.organized,
                 "queue": [dict(j) for j in self.queue],
-                "size": sum(int(i.get("size") or 0) for i in self.items.values()),
+                "size": sum(int(i.get("size") or 0) * len(set(i["copies"].values())) for i in self.items.values()),
                 "parallel": self.parallel,
                 # A pause before the next song starts: until when (Unix time) and why.
                 "hold": {"until": self.hold_until, "why": self.hold_why}
@@ -603,10 +762,16 @@ class Downloads:
         (nothing is waiting, or "at once" was turned down)."""
         with self.lock:
             while True:
-                job = next((j for j in self.queue if j["state"] == "queued"), None)
+                # Copies of songs already saved need nothing from YouTube, so they go first
+                # and never wait for a pause.
+                job = next((j for j in self.queue if j["state"] == "queued" and j["copy"]), None) \
+                    or next((j for j in self.queue if j["state"] == "queued"), None)
                 if job is None or len(self.workers) > self.parallel:
                     self.workers.remove(me)
                     return None
+                if job["copy"]:
+                    job["state"] = "working"
+                    return job
                 now = time.time()
                 while self.started and now - self.started[0] >= 3600:
                     self.started.popleft()
@@ -744,6 +909,12 @@ class Downloads:
         return job["ytId"] or best[1]
 
     def _download(self, job):
+        # Already saved (in Music or another playlist's folder): copy it, no YouTube needed.
+        with self.lock:
+            saved = self.items.get(job["key"])
+        if saved and (MUSIC / saved["file"]).is_file():
+            self._place(job, saved.get("ytId", ""), MUSIC / saved["file"], saved.get("dur") or 0, move=False)
+            return
         if not self.ready():
             raise RuntimeError("The downloader isn't installed yet (Settings → Downloads).")
         MUSIC.mkdir(exist_ok=True)
@@ -770,7 +941,7 @@ class Downloads:
             same = next((it for it in self.items.values()
                          if it.get("ytId") == vid and (MUSIC / it["file"]).is_file()), None)
         if same:
-            self._record(job, vid, MUSIC / same["file"], same.get("dur") or 0)
+            self._place(job, vid, MUSIC / same["file"], same.get("dur") or 0, move=False)
             return
         # Downloads under a temporary name; renamed to "Artist - Title.m4a" once complete.
         stem = f"{vid}.downloading"
@@ -825,22 +996,31 @@ class Downloads:
             last = [l for l in log if l.startswith("ERROR")] or [l for l in log if l]
             error = last[-1] if last else "The download didn't produce a file."
             raise RateLimited(error) if RATE_LIMITED.search("\n".join(log)) else RuntimeError(error)
+        self._place(job, vid, path, dur, move=True)
+
+    def _place(self, job, vid, src, dur, move):
+        """Puts a song's audio where the job asked (its playlist's folder, or Music itself) as
+        "Artist - Title.m4a", then lists it. `move` takes a fresh download there; otherwise the
+        saved file is copied, or shared when it's already in that very folder."""
         base = _safe_name(f"{_first_artist(job['artist'])} - {job['title']}" if job["artist"] else job["title"])
         with self.lock:  # so two songs finishing together never pick the same name
-            final = _free_path(base, path.suffix)
-            path.rename(final)
-        self._record(job, vid, final, dur)
-
-    def _record(self, job, vid, path, dur):
-        """Lists a saved song in the index."""
-        entry = {
-            "key": job["key"], "ytId": vid, "videoId": job["ytId"], "file": path.name,
-            "title": job["title"], "artist": job["artist"], "album": job["album"], "art": job["art"],
-            "dur": job["dur"] or dur,
-            "size": path.stat().st_size, "added": int(time.time()), "auto": job["auto"],
-        }
-        with self.lock:
-            self.items[job["key"]] = entry
+            folder = MUSIC / self.folders.get(job["pl"], "") if job["pl"] else MUSIC
+            if not move and src.parent == folder:
+                dest = src
+            else:
+                folder.mkdir(exist_ok=True)
+                dest = _free_path(folder, base, src.suffix)
+                if move:
+                    src.rename(dest)
+                else:
+                    shutil.copyfile(src, dest)
+            it = self.items.get(job["key"]) or {
+                "key": job["key"], "ytId": vid, "videoId": job["ytId"], "file": _rel(dest), "copies": {},
+                "title": job["title"], "artist": job["artist"], "album": job["album"], "art": job["art"],
+                "dur": job["dur"] or dur, "size": dest.stat().st_size, "added": int(time.time()), "auto": job["auto"],
+            }
+            it["copies"][job["pl"]] = _rel(dest)
+            self.items[job["key"]] = it
             self._save()
 
 
@@ -938,13 +1118,21 @@ class Handler(SimpleHTTPRequestHandler):
                 return
             if "parallel" in body:
                 DOWNLOADS.set_parallel(body["parallel"])
-            self.send_json(200, {"added": DOWNLOADS.add(items)})
+            playlist = body.get("playlist") if isinstance(body.get("playlist"), dict) else None
+            self.send_json(200, {"added": DOWNLOADS.add(items, playlist)})
         elif url.path == "/api/dl/config":
             DOWNLOADS.set_parallel(body.get("parallel"))
             self.send_json(200, {"ok": True, "parallel": DOWNLOADS.parallel})
         elif url.path == "/api/dl/remove":
             keys = body.get("keys") if isinstance(body.get("keys"), list) else []
-            self.send_json(200, {"removed": DOWNLOADS.remove(keys)})
+            pl = str(body["pl"]) if body.get("pl") else None  # only that playlist's folder
+            self.send_json(200, {"removed": DOWNLOADS.remove(keys, pl)})
+        elif url.path == "/api/dl/folder":
+            ok = DOWNLOADS.rename_folder(str(body.get("pl") or ""), str(body.get("name") or ""))
+            self.send_json(200, {"ok": ok})
+        elif url.path == "/api/dl/organize":
+            playlists = body.get("playlists") if isinstance(body.get("playlists"), list) else []
+            self.send_json(200, {"sorted": DOWNLOADS.organize([p for p in playlists if isinstance(p, dict)])})
         elif url.path == "/api/dl/cancel":
             ids = body.get("ids")
             DOWNLOADS.cancel(set(int(x) for x in ids if isinstance(x, int)) if isinstance(ids, list) else None)
@@ -961,9 +1149,9 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json(404, {"error": "Unknown helper request."})
 
     def send_media(self, path):
-        """Saved songs, with byte ranges so the player can seek."""
-        f = (MUSIC / unquote(path[len("/Music/"):])).resolve()
-        if f.parent != MUSIC.resolve() or not f.is_file():
+        """Saved songs (also inside playlist folders), with byte ranges so the player can seek."""
+        f = _in_music(unquote(path[len("/Music/"):]))
+        if not f or not f.is_file():
             self.send_error(404, "Not found")
             return
         size = f.stat().st_size

@@ -6178,8 +6178,11 @@ function vizPlace(slot, showViz, showToggle) {
    server.py saves a song's audio (M4A, straight from YouTube) into the
    Music folder with yt-dlp and lists it in Music/muse-downloads.json. A saved
    song plays from that file like a local file: it starts instantly and gets the
-   visualizer. The "Watch the video" button switches back to YouTube for that play. */
-const DL_MIN = 5; // server.py version that downloads several songs at once
+   visualizer. The "Watch the video" button switches back to YouTube for that play.
+   Songs downloaded from a playlist go in a folder named after it (Music/Road Trip/…),
+   with a copy in each playlist's folder when a song is in several; a saved song's
+   "copies" map playlist id ("" = straight in Music) -> file. */
+const DL_MIN = 7; // server.py version with playlist folders
 const DL = {
   helper: 0,
   ready: false,
@@ -6188,6 +6191,8 @@ const DL = {
   install: {},
   folder: '',
   items: new Map(),  // track key -> saved song
+  folders: {},       // playlist id -> its folder's name in Music
+  organized: true,   // false: songs saved before playlist folders still need sorting into them
   byVid: new Map(),  // YouTube id -> saved song
   queue: [],
   hold: null,        // { until, why }: downloads paused for YouTube's hourly limit
@@ -6196,6 +6201,7 @@ const DL = {
   busy: false,
   seen: null,        // finished job ids already reported
   pending: new Set(), // track keys queued or downloading
+  pendingIn: new Set(), // "track key|playlist id" for those going into a playlist's folder
   poll: 0
 };
 
@@ -6236,7 +6242,9 @@ async function dlRefresh() {
     folder: d.folder || '',
     queue: d.queue || [],
     hold: d.hold || null,
-    size: d.size || 0
+    size: d.size || 0,
+    folders: d.folders || {},
+    organized: d.organized !== false
   });
   DL.items = new Map((d.items || []).map(i => [i.key, i]));
   DL.byVid = new Map();
@@ -6250,15 +6258,22 @@ async function dlRefresh() {
   }
   DL.busy = !!DL.install.running || DL.queue.some(dlActive);
   DL.pending = new Set(DL.queue.filter(dlActive).map(j => j.key));
+  DL.pendingIn = new Set(DL.queue.filter(dlActive).map(j => `${j.key}|${j.pl || ''}`));
   refreshDlMarks();
-  const sig = [...DL.items.keys()].join('\n');
+  const sig = [...DL.items.values()].map(i => i.key + ':' + Object.keys(i.copies || {}).join(',')).join('\n');
   if (sig !== DL.sig) {
     DL.sig = sig;
-    if (S.view === 'playlist' || S.view === 'album') {
-      const b = $('[data-op="dl"]');
-      b && (b.outerHTML = dlButtonHTML(b.dataset.action, S.view === 'playlist' ? getPl(S.arg)?.tracks || [] : $('#view')._albumTracks || []));
+    const b = $('[data-op="dl"]');
+    if (b && S.view === 'playlist') {
+      const p = getPl(S.arg);
+      b.outerHTML = dlButtonHTML('pl', p?.tracks || [], p);
+    } else if (b && S.view === 'album') {
+      b.outerHTML = dlButtonHTML('alb', $('#view')._albumTracks || []);
     }
     renderPanel(true);
+  }
+  if (!DL.organized) {
+    dlOrganize();
   }
   // A batch just finished: say how the songs you asked for went (auto saves stay quiet).
   const finished = DL.queue.filter(j => !dlActive(j));
@@ -6292,7 +6307,18 @@ function dlFor(t) {
   return DL.items.get(trackKey(t)) || (t.ytId && DL.byVid.get(t.ytId)) || null;
 }
 
-const dlPending = t => DL.pending.has(trackKey(t));
+/* Saved where this list keeps it: in the playlist's own folder, or anywhere when there's no playlist. */
+function dlSavedIn(t, playlist = null) {
+  const saved = dlFor(t);
+  return saved && (!playlist || saved.copies?.[playlist.id]) ? saved : null;
+}
+
+const dlPending = (t, playlist = null) => playlist
+  ? DL.pendingIn.has(`${trackKey(t)}|${playlist.id}`)
+  : DL.pending.has(trackKey(t));
+
+/* The playlist a list of songs belongs to (its downloads go in that playlist's folder), if any. */
+const listPlaylist = L => L?.ctx === 'playlist' ? getPl(L.pid) : null;
 
 /* How many songs download at once (Settings → Downloads). */
 const dlParallel = () => Math.min(4, Math.max(1, Math.round(+S.settings.dlParallel || 3)));
@@ -6312,8 +6338,10 @@ function dlPayload(t, auto) {
   };
 }
 
-async function dlTracks(tracks, { auto = false } = {}) {
-  const list = tracks.filter(t => t && t.title && !isLocal(t) && !dlFor(t) && !dlPending(t));
+/* Downloads songs: into the playlist's folder when `playlist` is given (a song saved elsewhere is
+   copied there), otherwise straight into the Music folder. */
+async function dlTracks(tracks, { auto = false, playlist = null } = {}) {
+  const list = tracks.filter(t => t && t.title && !isLocal(t) && !dlSavedIn(t, playlist) && !dlPending(t, playlist));
   if (!list.length) {
     if (!auto) {
       toast(tracks.length > 1 ? 'Those songs are already saved or downloading' : 'Already saved or downloading');
@@ -6332,10 +6360,15 @@ async function dlTracks(tracks, { auto = false } = {}) {
     return;
   }
   try {
-    const d = await dlApi('/api/dl/add', { items: list.map(t => dlPayload(t, auto)), parallel: dlParallel() });
+    const d = await dlApi('/api/dl/add', {
+      items: list.map(t => dlPayload(t, auto)),
+      parallel: dlParallel(),
+      playlist: playlist ? { id: playlist.id, name: playlist.name } : null
+    });
     if (!auto) {
+      const where = playlist ? `the “${playlist.name}” folder in Music` : 'your Music folder';
       toast(d.added
-        ? `Downloading ${d.added} song${d.added === 1 ? '' : 's'}. Saved songs play from your Music folder, with the visualizer.`
+        ? `Saving ${d.added} song${d.added === 1 ? '' : 's'} to ${where}. Saved songs play with the visualizer.`
         : 'Already downloading', 5000);
     }
     dlRefresh();
@@ -6346,18 +6379,41 @@ async function dlTracks(tracks, { auto = false } = {}) {
   }
 }
 
-async function dlRemove(tracks) {
-  const keys = [...new Set(tracks.map(dlFor).filter(Boolean).map(i => i.key))];
+/* Deletes saved songs: every copy, or with `playlist` only the copies in that playlist's folder. */
+async function dlRemove(tracks, { playlist = null } = {}) {
+  const keys = [...new Set(tracks.map(t => dlSavedIn(t, playlist)).filter(Boolean).map(i => i.key))];
   if (!keys.length) {
     return;
   }
   try {
-    await dlApi('/api/dl/remove', { keys });
-    toast(`Removed ${keys.length} saved song${keys.length === 1 ? '' : 's'} from the Music folder`);
+    await dlApi('/api/dl/remove', { keys, pl: playlist?.id || null });
+    const where = playlist ? `the “${DL.folders[playlist.id] || playlist.name}” folder` : 'the Music folder';
+    toast(`Removed ${keys.length} saved song${keys.length === 1 ? '' : 's'} from ${where}`);
   } catch (e) {
     toast(e.message, 6000);
   }
   dlRefresh();
+}
+
+/* Songs saved before playlist folders existed are sorted into them once: the server moves each
+   song in a playlist into that playlist's folder (copies for songs in several). */
+async function dlOrganize() {
+  if (DL.organizing) {
+    return;
+  }
+  DL.organizing = true;
+  const playlists = S.playlists.map(p => ({
+    id: p.id,
+    name: p.name,
+    keys: p.tracks.filter(t => !isLocal(t)).map(trackKey)
+  }));
+  try {
+    const d = await dlApi('/api/dl/organize', { playlists });
+    if (d.sorted) {
+      toast(`Sorted ${d.sorted} saved song${d.sorted === 1 ? '' : 's'} into playlist folders in Music`, 5000);
+    }
+    dlRefresh();
+  } catch { }
 }
 
 /* Songs you keep coming back to save themselves after the third play. */
@@ -6391,7 +6447,7 @@ function loadDownloaded(t, dl, autoplay = true, at = 0) {
     localUrl = '';
   }
   S.loadedFor = t.id;
-  audioEl.src = '/Music/' + encodeURIComponent(dl.file);
+  audioEl.src = '/Music/' + dl.file.split('/').map(encodeURIComponent).join('/');
   audioEl.volume = S.volume / 100;
   audioEl.muted = S.muted;
   if (at > 0) {
@@ -6440,22 +6496,23 @@ function watchVideoInstead() {
   playIndex(S.index, true, { count: false });
 }
 
-function dlButtonHTML(action, tracks) {
+function dlButtonHTML(action, tracks, playlist = null) {
   const songs = tracks.filter(t => !isLocal(t));
   const n = songs.length;
-  const saved = songs.filter(t => dlFor(t)).length;
+  const saved = songs.filter(t => dlSavedIn(t, playlist)).length;
   const label = n && saved === n ? 'Downloaded' : saved ? `Download (${saved}/${n} saved)` : 'Download';
   return `<button class="btn ghost" data-action="${action}" data-op="dl" ${n && saved < n ? '' : 'disabled'}>${svg(saved === n && n ? 'saved' : 'import')}${label}</button>`;
 }
 
-/* The small download button beside each song's ⋯ button: download, downloading, or saved. */
-const dlState = t => dlFor(t) ? 'saved' : dlPending(t) ? 'busy' : '';
+/* The small download button beside each song's ⋯ button: download, downloading, or saved
+   (in a playlist: saved in that playlist's folder). */
+const dlState = (t, playlist) => dlSavedIn(t, playlist) ? 'saved' : dlPending(t, playlist) ? 'busy' : '';
 
-function dlRowButton(t) {
+function dlRowButton(t, playlist = null) {
   if (!t || isLocal(t)) {
     return '';
   }
-  const st = dlState(t);
+  const st = dlState(t, playlist);
   if (st === 'busy') {
     return `<button class="dl-btn busy" data-state="busy" disabled title="Downloading…" aria-label="Downloading ${esc(t.title)}"></button>`;
   }
@@ -6470,11 +6527,12 @@ function refreshDlMarks() {
     if (!L) {
       continue;
     }
+    const playlist = listPlaylist(L);
     for (const r of $$('.tr', tl)) {
       const t = L.tracks[+r.dataset.i];
       const b = $('.dl-btn', r);
-      if (b && t && b.dataset.state !== dlState(t)) {
-        b.outerHTML = dlRowButton(t);
+      if (b && t && b.dataset.state !== dlState(t, playlist)) {
+        b.outerHTML = dlRowButton(t, playlist);
       }
     }
   }
@@ -7485,7 +7543,7 @@ function queueToggle(t, queued) {
       aria-label="${queued ? 'Remove' : 'Add'} ${esc(t.title)} ${queued ? 'from' : 'to'} queue">${svg(queued ? 'minus' : 'plus')}</button>`;
 }
 
-function trackRow(t, i, { lid, ctx, art, start, isCur }) {
+function trackRow(t, i, { lid, ctx, art, start, isCur, playlist }) {
   const queued = ctx === 'queue' || isQueued(t);
   const number = ctx === 'album' && t.pos ? esc(t.pos) : i + 1 + start;
   return `
@@ -7503,7 +7561,7 @@ function trackRow(t, i, { lid, ctx, art, start, isCur }) {
       <div class="c-alb">${albumCell(t)}</div>
       <div class="c-dur">${t.dur ? fmt(t.dur) : ''}</div>
       <div class="c-act">
-        ${dlRowButton(t)}
+        ${dlRowButton(t, playlist)}
         <button class="icon-btn c-more" data-action="row-menu" aria-label="More options for ${esc(t.title)}">${svg('more')}</button>
       </div>
     </div>`;
@@ -7513,6 +7571,7 @@ function trackList(tracks, ctx, { art = true, head = true, pid = null, start = 0
   const lid = 'L' + (++listSeq);
   LISTS.set(lid, { tracks, ctx, pid, start });
   const c = cur();
+  const playlist = ctx === 'playlist' ? getPl(pid) : null;
   const multiDisc = ctx === 'album' && new Set(tracks.map(t => t.disc)).size > 1;
   let lastDisc = null;
   const rows = tracks.map((t, i) => {
@@ -7522,7 +7581,7 @@ function trackList(tracks, ctx, { art = true, head = true, pid = null, start = 0
       lastDisc = t.disc;
     }
     const isCur = ctx === 'queue' ? i + start === S.index : sameTrack(t, c);
-    return sep + trackRow(t, i, { lid, ctx, art, start, isCur });
+    return sep + trackRow(t, i, { lid, ctx, art, start, isCur, playlist });
   }).join('');
   const header = when(head, () => `
     <div class="tl-head">
@@ -7588,11 +7647,12 @@ function rowMenu(anchor, x) {
   }
 
   if (!isLocal(t)) {
-    const saved = dlFor(t);
-    const pending = dlPending(t);
+    const playlist = listPlaylist(L);
+    const saved = dlSavedIn(t, playlist);
+    const pending = dlPending(t, playlist);
     items.push('-', saved
       ? { label: 'Remove download', fn: () => dlRemove([t]) }
-      : { label: pending ? 'Downloading…' : 'Download', disabled: pending, fn: () => dlTracks([t]) });
+      : { label: pending ? 'Downloading…' : 'Download', disabled: pending, fn: () => dlTracks([t], { playlist }) });
   }
   if (L.ctx === 'local') {
     items.push('-', {
@@ -8538,7 +8598,7 @@ function viewPlaylist(v) {
         </div>
       </div>
     </div>
-    ${playButtons('pl', { disabled: !n, extra: dlButtonHTML('pl', p.tracks) + menuButton })}
+    ${playButtons('pl', { disabled: !n, extra: dlButtonHTML('pl', p.tracks, p) + menuButton })}
     ${body}`;
 }
 
@@ -8705,7 +8765,8 @@ function viewSettings(v) {
       <h2>Downloads</h2>
       <p class="note">Save songs’ audio into the <b>Music</b> folder inside Muse. Saved songs start instantly,
         get the visualizer, and still play when YouTube is slow. Use Download on any song, album or playlist.
-        Downloads come from YouTube, so only save music you’re allowed to keep.</p>
+        A playlist’s songs go in a folder named after it, with a copy in each playlist’s folder when a song is
+        in several. Downloads come from YouTube, so only save music you’re allowed to keep.</p>
       <div id="dlStatus">${dlStatusHTML()}</div>
       <label class="check"><input type="checkbox" id="dlAuto" ${S.settings.autoDownload !== false ? 'checked' : ''}>
         Automatically save songs I’ve played 3 times</label>
@@ -8978,8 +9039,9 @@ function parseTracklist(text) {
    ################################################################### */
 
 /* ================= actions ================= */
-/* The Play / Shuffle / Add to queue / Download / Add to playlist buttons above a list of songs. */
-function listOp(op, tracks, el) {
+/* The Play / Shuffle / Add to queue / Download / Add to playlist buttons above a list of songs.
+   A playlist's own Download saves into its folder. */
+function listOp(op, tracks, el, playlist = null) {
   if (op === 'play') {
     playList(tracks, 0, { shuffle: false });
   } else if (op === 'shuffle') {
@@ -8987,7 +9049,7 @@ function listOp(op, tracks, el) {
   } else if (op === 'queue') {
     addToQueue(tracks);
   } else if (op === 'dl') {
-    dlTracks(tracks);
+    dlTracks(tracks, { playlist });
   } else {
     openMenu(el, playlistMenuItems(() => tracks));
   }
@@ -9003,11 +9065,12 @@ const A = {
     if (!x) {
       return;
     }
-    if (dlFor(x.t)) {
+    const playlist = listPlaylist(x.L);
+    if (dlSavedIn(x.t, playlist)) {
       toast('Saved in your Music folder. To delete it, use ⋯ → Remove download.', 3500);
       return;
     }
-    dlTracks([x.t]);
+    dlTracks([x.t], { playlist });
   },
   'dl-audio': () => playSavedCopy(),
   'dl-install': async () => {
@@ -9199,15 +9262,16 @@ const A = {
       return;
     }
     if (el.dataset.op !== 'menu') {
-      listOp(el.dataset.op, p.tracks, el);
+      listOp(el.dataset.op, p.tracks, el, p);
     } else {
-      const savedHere = p.tracks.filter(t => dlFor(t));
+      const savedHere = p.tracks.filter(t => dlSavedIn(t, p));
       openMenu(el, [
         ...(savedHere.length ? [{
           label: `Remove ${savedHere.length} saved song${savedHere.length === 1 ? '' : 's'}…`,
           fn: async () => {
-            if (await confirmBox('Remove saved songs?', `The saved copies of ${savedHere.length} song${savedHere.length === 1 ? '' : 's'} in “${p.name}” will be deleted from the Music folder. The playlist stays as it is.`, 'Remove')) {
-              dlRemove(savedHere);
+            const folder = DL.folders[p.id] || p.name;
+            if (await confirmBox('Remove saved songs?', `The ${savedHere.length} song${savedHere.length === 1 ? '' : 's'} in the “${folder}” folder in Music will be deleted. Copies in other folders and the playlist itself stay.`, 'Remove')) {
+              dlRemove(savedHere, { playlist: p });
             }
           }
         }, '-'] : []),
@@ -9218,6 +9282,9 @@ const A = {
             if (n) {
               p.name = n;
               save();
+              if (DL.folders[p.id]) { // its downloads folder follows the new name
+                dlApi('/api/dl/folder', { pl: p.id, name: n }).then(dlRefresh).catch(() => { });
+              }
               renderSide();
               renderView(true);
             }
@@ -9238,7 +9305,8 @@ const A = {
         {
           label: 'Delete playlist',
           fn: async () => {
-            if (await confirmBox('Delete playlist?', `“${p.name}” and its ${p.tracks.length} tracks will be removed. This can’t be undone.`)) {
+            const kept = DL.folders[p.id] ? ` Its downloaded songs stay in the “${DL.folders[p.id]}” folder in Music.` : '';
+            if (await confirmBox('Delete playlist?', `“${p.name}” and its ${p.tracks.length} tracks will be removed. This can’t be undone.${kept}`)) {
               S.playlists = S.playlists.filter(x => x !== p);
               save();
               S.hist = S.hist.filter(h => h.arg !== p.id);
