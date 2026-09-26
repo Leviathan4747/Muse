@@ -616,6 +616,93 @@ code {
   color: var(--accent);
 }
 
+/* downloads */
+.dl-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.dl-note .i {
+  width: 15px;
+  height: 15px;
+  color: var(--accent-text);
+}
+
+.dl-note .link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 650;
+  color: var(--accent-text);
+  cursor: pointer;
+}
+
+.dl-progress {
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+.dl-bar {
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.dl-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width .3s;
+}
+
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  cursor: pointer;
+}
+
+label.check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+/* search box above the local files list */
+.local-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 560px;
+  margin: 4px 0 12px;
+}
+
+.local-search > .i {
+  position: absolute;
+  left: 13px;
+  width: 17px;
+  height: 17px;
+  color: var(--text-2);
+  pointer-events: none;
+}
+
+.local-search .input {
+  flex: 1;
+  padding-left: 40px;
+}
+
+.local-search .small {
+  flex: none;
+}
+
 /* collapsible list heading (Import → Your local files) */
 .list-toggle {
   display: inline-flex;
@@ -1215,7 +1302,7 @@ textarea.input {
 .tl-head,
 .tr {
   display: grid;
-  grid-template-columns: 64px 44px minmax(0,1.7fr) minmax(0,1fr) 58px 34px;
+  grid-template-columns: 64px 44px minmax(0,1.7fr) minmax(0,1fr) 58px 72px;
   align-items: center;
   gap: 12px;
   padding: 0 10px;
@@ -1223,12 +1310,12 @@ textarea.input {
 
 .tl.noart .tl-head,
 .tl.noart .tr {
-  grid-template-columns: 64px minmax(0,1.7fr) minmax(0,1fr) 58px 34px;
+  grid-template-columns: 64px minmax(0,1.7fr) minmax(0,1fr) 58px 72px;
 }
 
 .tl.noalb .tl-head,
 .tl.noalb .tr {
-  grid-template-columns: 64px 44px minmax(0,1fr) 58px 34px;
+  grid-template-columns: 64px 44px minmax(0,1fr) 58px 72px;
 }
 
 .tl.noalb .c-alb,
@@ -1423,6 +1510,72 @@ textarea.input {
 
 .c-more {
   opacity: .18;
+}
+
+.c-act {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+}
+
+/* per-row download button: shows on hover; saved and downloading songs always show it */
+.dl-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .12s,background .12s,color .12s;
+}
+
+.dl-btn .i {
+  width: 17px;
+  height: 17px;
+}
+
+.tr:hover .dl-btn,
+.tr:focus-within .dl-btn,
+.dl-btn:focus-visible,
+.dl-btn.saved,
+.dl-btn.busy {
+  opacity: 1;
+}
+
+.dl-btn:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.dl-btn.saved {
+  color: var(--accent-text);
+}
+
+.dl-btn.saved:hover {
+  background: var(--accent-soft);
+}
+
+.dl-btn.busy {
+  cursor: default;
+}
+
+.dl-btn.busy::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--track);
+  border-top-color: var(--accent);
+  animation: spin .8s linear infinite;
+}
+
+.upnext .dl-btn {
+  display: none;
 }
 
 .tr:hover .c-more,
@@ -2298,11 +2451,11 @@ dialog p {
   .tr,
   .tl.noalb .tl-head,
   .tl.noalb .tr {
-    grid-template-columns: 60px 40px minmax(0,1fr) 36px;
+    grid-template-columns: 60px 40px minmax(0,1fr) 72px;
   }
   .tl.noart .tl-head,
   .tl.noart .tr {
-    grid-template-columns: 60px minmax(0,1fr) 36px;
+    grid-template-columns: 60px minmax(0,1fr) 72px;
   }
   .c-alb,
   .c-dur,
@@ -2341,6 +2494,7 @@ dialog p {
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
   <symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.5"/></symbol>
   <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></symbol>
+  <symbol id="i-saved" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v8M8.5 12.5 12 16l3.5-3.5"/></symbol>
   <symbol id="i-eq" viewBox="0 0 24 24"><path d="M4 20v-5M9 20V8M14 20v-8M19 20V4"/></symbol>
   <symbol id="i-theater" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9.5 4.5 2.5-4.5 2.5z"/></symbol>
 </svg>
@@ -5027,14 +5181,116 @@ const LocalLib = {
     });
   },
   list() {
-    // Artist, then album, then track number, then title.
-    return [...this.meta.values()].sort((a, b) =>
-      (a.artist || '').localeCompare(b.artist || '')
-      || (a.album || '').localeCompare(b.album || '')
-      || (parseInt(a.track) || 0) - (parseInt(b.track) || 0)
-      || a.title.localeCompare(b.title));
+    // A–Z the way a record shop files them (see artistSortKey), then album, track number, title.
+    const key = new Map();
+    for (const m of this.meta.values()) {
+      key.set(m, [artistSortKey(m.artist, m.album), sortFold(m.artist), sortFold(m.album)]);
+    }
+    const cmp = (x, y) => x.localeCompare(y, undefined, { numeric: true });
+    return [...this.meta.values()].sort((a, b) => {
+      const ka = key.get(a);
+      const kb = key.get(b);
+      // Songs with no artist go last.
+      return (!ka[0]) - (!kb[0])
+        || cmp(ka[0], kb[0]) || cmp(ka[1], kb[1]) || cmp(ka[2], kb[2])
+        || (parseInt(a.track) || 0) - (parseInt(b.track) || 0)
+        || cmp(a.title || '', b.title || '');
+    });
   }
 };
+
+/* ---------- A–Z like a record shop (same rules as the Vinyl Scanner app) ----------
+   People file under their surname (Johnny Cash → Cash), bands under their first word
+   (The Rolling Stones → Rolling), leading "The/A/An" and numbers are ignored
+   (3 Doors Down → Doors), collaborations file under the first artist, and
+   "Various Artists" compilations file under the album title. */
+const SORT_FIRST_NAMES = new Set(('james john robert michael william david richard joseph thomas charles '
+  + 'christopher daniel matthew anthony donald mark paul steven andrew kenneth george joshua kevin brian '
+  + 'edward ronald timothy jason jeffrey ryan jacob gary nicholas eric jonathan stephen larry justin scott '
+  + 'brandon frank benjamin gregory samuel raymond patrick alexander jack dennis jerry tyler aaron jose henry '
+  + 'adam douglas nathan peter zachary kyle walter harold jeremy ethan carl keith roger gerald terry sean austin '
+  + 'arthur noah lawrence jesse joe bryan billy bruce elton harry marvin phil rick stevie mac eddie dave jimi '
+  + 'alan tommy waylon willie johnny kris bob bobby ricky randy ronnie donnie jon neil glenn van roy gene chuck '
+  + 'don ron joni nat hank lou ray dean dion ben ed al art guy bernard johannes alberta merle conway buck '
+  + 'mary patricia jennifer linda elizabeth barbara susan jessica sarah karen nancy lisa betty margaret sandra '
+  + 'ashley dorothy kimberly emily donna michelle carol amanda melissa deborah stephanie cyndi alice janis '
+  + 'joan pat aretha tina cher dolly reba shania whitney mariah celine gloria diana brenda connie wanda').split(/\s+/));
+const SORT_KNOWN_PERSONS = new Set(['bon jovi']);
+const SORT_NAME_SUFFIXES = new Set(['band', 'group', 'orchestra', 'experience', 'project', 'trio', 'quartet', 'quintet', 'ensemble', 'collective']);
+const SORT_CONNECTORS = new Set(['of', 'the', 'and', 'de', 'la', 'le', 'van', 'von', 'del', 'di', 'da', 'du', 'des', 'las', 'los', 'el', 'in', 'at', 'for', 'with']);
+
+const sortFold = s => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+function titleSortKey(t) {
+  t = String(t).trim().replace(/^\s*(the|a|an)\s+/i, '').trim();
+  const w = t.split(/\s+/).filter(Boolean);
+  return sortFold(w[0] || t);
+}
+
+function artistSortKey(artist, album = '') {
+  let name = String(artist || '').trim();
+  // Compilations have no single artist to file under.
+  if (/^\s*various\b/i.test(name)) {
+    return album ? titleSortKey(album) : 'various';
+  }
+  if (!name) {
+    return '';
+  }
+  // Collaborations file under the first credited artist.
+  const lowFull = name.toLowerCase();
+  let cut = -1;
+  for (const sep of [' / ', '/', ' & ', ' and ', ',', ' feat', ' featuring', ' with ', ' x ']) {
+    const i = lowFull.indexOf(sep);
+    if (i !== -1 && (cut === -1 || i < cut)) {
+      cut = i;
+    }
+  }
+  if (cut > 0) {
+    name = name.slice(0, cut).trim();
+  }
+  // Drop a Discogs-style "(2)" and a leading article.
+  name = name.replace(/\s*\(\d+\)\s*$/, '').trim();
+  let low = name.toLowerCase();
+  const art = ['the ', 'a ', 'an '].find(a => low.startsWith(a));
+  if (art) {
+    name = name.slice(art.length).trim();
+    low = name.toLowerCase();
+  }
+  if (!name) {
+    return '';
+  }
+  const tokens = name.split(/\s+/).filter(Boolean);
+  // Leading numbers don't count (3 Doors Down → Doors, 38 Special → Special).
+  let hadNumber = false;
+  while (tokens.length && /^[0-9]+$/.test(tokens[0])) {
+    hadNumber = true;
+    tokens.shift();
+  }
+  if (!tokens.length) {
+    return sortFold(low);
+  }
+  const low2 = tokens.join(' ').toLowerCase();
+  let key;
+  if (tokens.length === 1 || hadNumber) {
+    key = tokens[0];
+  }
+  else if (SORT_KNOWN_PERSONS.has(low2) || SORT_KNOWN_PERSONS.has(low)) {
+    key = tokens[tokens.length - 1];
+  }
+  else if (SORT_FIRST_NAMES.has(tokens[0].toLowerCase())
+    && !tokens.slice(1, -1).some(t => SORT_CONNECTORS.has(t.toLowerCase()))) {
+    // A person: file under the surname, ignoring a trailing "Band", "Experience" and so on.
+    const t = tokens.slice();
+    while (t.length > 1 && SORT_NAME_SUFFIXES.has(t[t.length - 1].toLowerCase())) {
+      t.pop();
+    }
+    key = t[t.length - 1];
+  }
+  else {
+    key = tokens[0];
+  }
+  return sortFold(key);
+}
 
 /* Object URLs for artwork don't survive a reload, so saved tracks get theirs again at boot. */
 function hydrateLocalArt() {
@@ -5238,6 +5494,62 @@ window.addEventListener('drop', e => {
   }
 });
 
+/* ---------- searching the local files list ---------- */
+function localFiltered() {
+  const all = S._localTracks || [];
+  const q = norm(S.localQuery || '');
+  if (!q) {
+    return all;
+  }
+  const words = q.split(' ');
+  return all.filter((t, i) => words.every(w => S._localIndex[i].includes(w)));
+}
+
+function localCountText() {
+  const q = (S.localQuery || '').trim();
+  if (!q) {
+    return '';
+  }
+  const n = localFiltered().length;
+  return `${n} match${n === 1 ? '' : 'es'}`;
+}
+
+function localListHTML(tracks) {
+  return tracks.length
+    ? trackList(tracks, 'local', { art: true })
+    : `<p class="muted" style="padding:14px 10px">No local files match “${esc((S.localQuery || '').trim())}”.</p>`;
+}
+
+function wireLocalSearch() {
+  const box = $('#localFilter');
+  if (!box) {
+    return;
+  }
+  let t = 0;
+  const apply = () => {
+    S.localQuery = box.value;
+    const lib = box.closest('.local-lib');
+    // Searching opens a folded list so the results are visible.
+    if (box.value.trim() && lib.classList.contains('closed')) {
+      lib.classList.remove('closed');
+      $('.list-toggle', lib)?.setAttribute('aria-expanded', 'true');
+    }
+    $('.local-tracks', lib).innerHTML = localListHTML(localFiltered());
+    $('#localCount').textContent = localCountText();
+  };
+  box.addEventListener('input', () => {
+    clearTimeout(t);
+    t = setTimeout(apply, 120);
+  });
+  box.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && box.value) {
+      e.stopPropagation();
+      box.value = '';
+      apply();
+    }
+  });
+}
+
 function wireDropZone() {
   const z = $('#dropZone');
   const input = $('#localIn');
@@ -5291,6 +5603,8 @@ function localSectionHTML() {
     .map(e => '.' + e).join(',');
   const tracks = list.map(m => LocalLib.track(m));
   S._localTracks = tracks;
+  // What the search box looks through: title, artist, album and file name.
+  S._localIndex = tracks.map(t => norm([t.title, t.artist, t.album, LocalLib.meta.get(t.localId)?.name].join(' ')));
   const bytes = list.reduce((s, m) => s + (m.size || 0), 0);
   const size = (bytes / 1048576).toFixed(bytes > 1073741824 ? 0 : 1);
 
@@ -5314,7 +5628,13 @@ function localSectionHTML() {
         <button class="btn ghost sm" data-action="local-op" data-op="pl">Add to playlist</button>
       </div>
     </div>
-    <div class="local-tracks">${trackList(tracks, 'local', { art: true })}</div>
+    <div class="local-search">
+      ${svg('search')}
+      <input class="input" id="localFilter" type="search" placeholder="Search your local files"
+        value="${esc(S.localQuery || '')}" autocomplete="off" spellcheck="false" aria-label="Search your local files">
+      <span class="muted small" id="localCount">${localCountText()}</span>
+    </div>
+    <div class="local-tracks">${localListHTML(localFiltered())}</div>
     </div>`);
 
   return `
@@ -5345,6 +5665,8 @@ audioEl.preload = 'auto';
 let engine = 'yt';
 let localUrl = '';
 const isLocal = t => t?.source === 'local';
+/* Plays through the audio element (local file or a saved copy): no video, visualizer instead. */
+const playsLocal = t => isLocal(t) || !!t?._dl;
 
 async function loadLocal(t, autoplay = true) {
   engine = 'local';
@@ -5424,6 +5746,14 @@ audioEl.addEventListener('error', () => {
     return;
   }
   const t = cur();
+  if (t?._dl) {
+    // The saved file is gone or unreadable: play this one from YouTube instead.
+    t._dl = null;
+    t._video = true;
+    toast('Couldn’t play the saved copy, so playing it from YouTube', 4000);
+    playIndex(S.index, true, { count: false });
+    return;
+  }
   failStreak++;
   setLoading(false);
   S.playing = false;
@@ -5737,6 +6067,375 @@ function vizPlace(slot, showViz, showToggle) {
 }
 
 
+/* ---------- downloads: songs saved in the Music folder ----------
+   brokebeats-server.py saves a song's audio (M4A, straight from YouTube) into the
+   Music folder with yt-dlp and lists it in Music/brokebeats-downloads.json. A saved
+   song plays from that file like a local file: it starts instantly and gets the
+   visualizer. The "Watch the video" button switches back to YouTube for that play. */
+const DL_MIN = 4; // brokebeats-server.py version with the two-file downloader
+const DL = {
+  helper: 0,
+  ready: false,
+  version: '',
+  deno: false,
+  install: {},
+  folder: '',
+  items: new Map(),  // track key -> saved song
+  byVid: new Map(),  // YouTube id -> saved song
+  queue: [],
+  size: 0,
+  sig: null,
+  busy: false,
+  seen: null,        // finished job ids already reported
+  pending: new Set(), // track keys queued or downloading
+  poll: 0
+};
+
+S.plays = store.get('playCounts', {});
+
+async function dlApi(path, body) {
+  const r = await fetch(path, body
+    ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+    : { cache: 'no-store' });
+  const d = /json/.test(r.headers.get('content-type') || '') ? await r.json().catch(() => null) : null;
+  if (!r.ok || !d) {
+    throw new Error(d?.error || 'BrokeBeats’ server needs a restart for downloads. Close BrokeBeats and the BrokeBeats Server window, then open it with start.bat again.');
+  }
+  return d;
+}
+
+const dlActive = j => j.state === 'queued' || j.state === 'working';
+const dlBusyCount = () => DL.queue.filter(dlActive).length;
+
+async function dlRefresh() {
+  clearTimeout(DL.poll);
+  let d;
+  try {
+    d = await dlApi('/api/dl');
+  }
+  catch {
+    DL.helper = 0;
+    dlPaintStatus();
+    return;
+  }
+  const was = DL.busy;
+  Object.assign(DL, {
+    helper: d.helper || 0,
+    ready: !!d.ready,
+    version: d.version || '',
+    deno: !!d.deno,
+    oldTools: !!d.oldTools,
+    install: d.install || {},
+    folder: d.folder || '',
+    queue: d.queue || [],
+    size: d.size || 0
+  });
+  DL.items = new Map((d.items || []).map(i => [i.key, i]));
+  DL.byVid = new Map();
+  for (const i of d.items || []) {
+    if (i.videoId) {
+      DL.byVid.set(i.videoId, i);
+    }
+    if (i.ytId) {
+      DL.byVid.set(i.ytId, i);
+    }
+  }
+  DL.busy = !!DL.install.running || DL.queue.some(dlActive);
+  DL.pending = new Set(DL.queue.filter(dlActive).map(j => j.key));
+  refreshDlMarks();
+  const sig = [...DL.items.keys()].join('\n');
+  if (sig !== DL.sig) {
+    DL.sig = sig;
+    if (S.view === 'playlist' || S.view === 'album') {
+      const b = $('[data-op="dl"]');
+      b && (b.outerHTML = dlButtonHTML(b.dataset.action, S.view === 'playlist' ? getPl(S.arg)?.tracks || [] : $('#view')._albumTracks || []));
+    }
+    renderPanel(true);
+  }
+  // A batch just finished: say how the songs you asked for went (auto saves stay quiet).
+  const finished = DL.queue.filter(j => !dlActive(j));
+  if (!DL.seen) {
+    DL.seen = new Set(finished.map(j => j.id));
+  }
+  if (was && !DL.busy) {
+    const fresh = finished.filter(j => !DL.seen.has(j.id) && !j.auto);
+    finished.forEach(j => DL.seen.add(j.id));
+    const ok = fresh.filter(j => j.state === 'done').length;
+    const bad = fresh.filter(j => j.state === 'error').length;
+    if (ok || bad) {
+      toast(`Saved ${ok} song${ok === 1 ? '' : 's'} to your Music folder${bad ? ` · ${bad} couldn’t be downloaded (see Settings → Downloads)` : ''}`, 6000);
+    }
+    if (!DL.install.running && DL.install.message && DL.install.ok !== null && S.view !== 'settings') {
+      toast(DL.install.message, 6000);
+    }
+  }
+  dlPaintStatus();
+  renderSide();
+  if (DL.busy) {
+    DL.poll = setTimeout(dlRefresh, 1500);
+  }
+}
+
+/* The saved copy of a track, if there is one. */
+function dlFor(t) {
+  if (!t || isLocal(t) || DL.helper < DL_MIN) {
+    return null;
+  }
+  return DL.items.get(trackKey(t)) || (t.ytId && DL.byVid.get(t.ytId)) || null;
+}
+
+const dlPending = t => DL.pending.has(trackKey(t));
+
+function dlPayload(t, auto) {
+  const e = S.yt[trackKey(t)];
+  const vid = t.ytId || e?.pin || t._cands?.[t._ci || 0]?.id || e?.c?.[0]?.id || '';
+  return {
+    key: trackKey(t),
+    title: t.title,
+    artist: t.artist,
+    album: t.album,
+    art: /^https:\/\//.test(t.art || '') ? bigArt(t.art) : '',
+    dur: t.dur || 0,
+    ytId: vid,
+    auto
+  };
+}
+
+async function dlTracks(tracks, { auto = false } = {}) {
+  const list = tracks.filter(t => t && t.title && !isLocal(t) && !dlFor(t) && !dlPending(t));
+  if (!list.length) {
+    if (!auto) {
+      toast(tracks.length > 1 ? 'Those songs are already saved or downloading' : 'Already saved or downloading');
+    }
+    return;
+  }
+  if (DL.helper < DL_MIN || !DL.ready) {
+    if (!auto) {
+      toast(DL.helper < DL_MIN
+        ? 'BrokeBeats’ server needs a restart for downloads. Close BrokeBeats and the BrokeBeats Server window, then open it with start.bat again.'
+        : 'Install the downloader first. It only takes a minute.', 7000);
+      if (DL.helper >= DL_MIN) {
+        nav('settings');
+      }
+    }
+    return;
+  }
+  try {
+    const d = await dlApi('/api/dl/add', { items: list.map(t => dlPayload(t, auto)) });
+    if (!auto) {
+      toast(d.added
+        ? `Downloading ${d.added} song${d.added === 1 ? '' : 's'}. Saved songs play from your Music folder, with the visualizer.`
+        : 'Already downloading', 5000);
+    }
+    dlRefresh();
+  }
+  catch (e) {
+    if (!auto) {
+      toast(e.message, 7000);
+    }
+  }
+}
+
+async function dlRemove(tracks) {
+  const keys = [...new Set(tracks.map(dlFor).filter(Boolean).map(i => i.key))];
+  if (!keys.length) {
+    return;
+  }
+  try {
+    await dlApi('/api/dl/remove', { keys });
+    toast(`Removed ${keys.length} saved song${keys.length === 1 ? '' : 's'} from the Music folder`);
+  }
+  catch (e) {
+    toast(e.message, 6000);
+  }
+  dlRefresh();
+}
+
+/* Songs you keep coming back to save themselves after the third play. */
+function countPlay(t) {
+  if (!t || isLocal(t)) {
+    return;
+  }
+  const k = trackKey(t);
+  const n = (S.plays[k] || 0) + 1;
+  delete S.plays[k]; // re-insert so the most recent stay when the list is trimmed
+  S.plays[k] = n;
+  const keys = Object.keys(S.plays);
+  if (keys.length > 5000) {
+    for (const old of keys.slice(0, keys.length - 5000)) {
+      delete S.plays[old];
+    }
+  }
+  store.set('playCounts', S.plays);
+  if (n >= 3 && S.settings.autoDownload !== false && DL.ready && !dlFor(t)) {
+    dlTracks([t], { auto: true });
+  }
+}
+
+function loadDownloaded(t, dl, autoplay = true, at = 0) {
+  engine = 'local';
+  try {
+    player?.pauseVideo?.();
+  }
+  catch { }
+  if (localUrl) {
+    URL.revokeObjectURL(localUrl);
+    localUrl = '';
+  }
+  S.loadedFor = t.id;
+  audioEl.src = '/Music/' + encodeURIComponent(dl.file);
+  audioEl.volume = S.volume / 100;
+  audioEl.muted = S.muted;
+  if (at > 0) {
+    audioEl.addEventListener('loadedmetadata', () => {
+      audioEl.currentTime = at;
+    }, { once: true });
+  }
+  if (autoplay) {
+    audioEl.play().catch(e => {
+      if (e.name !== 'AbortError') {
+        setLoading(false);
+      }
+    });
+  }
+  placePlayer();
+}
+
+/* Plays this track's saved copy right now, from where the video was. */
+function playSavedCopy() {
+  const t = cur();
+  const dl = dlFor(t);
+  if (!t || !dl) {
+    return;
+  }
+  const at = S.loadedFor === t.id ? curTime() : 0;
+  t._video = false;
+  t._dl = dl;
+  setLoading(true);
+  loadDownloaded(t, dl, true, at);
+  renderPanel(true);
+  if (S.view === 'now') {
+    renderView(true);
+  }
+}
+
+/* Switches this play of a saved song over to its YouTube video, at the same spot. */
+function watchVideoInstead() {
+  const t = cur();
+  if (!t) {
+    return;
+  }
+  S.resumeAt = S.loadedFor === t.id ? curTime() : 0;
+  S.resumeFor = t.id;
+  t._video = true;
+  t._dl = null;
+  playIndex(S.index, true, { count: false });
+}
+
+function dlButtonHTML(action, tracks) {
+  const songs = tracks.filter(t => !isLocal(t));
+  const n = songs.length;
+  const saved = songs.filter(t => dlFor(t)).length;
+  const label = n && saved === n ? 'Downloaded' : saved ? `Download (${saved}/${n} saved)` : 'Download';
+  return `<button class="btn ghost" data-action="${action}" data-op="dl" ${n && saved < n ? '' : 'disabled'}>${svg(saved === n && n ? 'saved' : 'import')}${label}</button>`;
+}
+
+/* The small download button beside each song's ⋯ button: download, downloading, or saved. */
+const dlState = t => dlFor(t) ? 'saved' : dlPending(t) ? 'busy' : '';
+
+function dlRowButton(t) {
+  if (!t || isLocal(t)) {
+    return '';
+  }
+  const st = dlState(t);
+  if (st === 'busy') {
+    return `<button class="dl-btn busy" data-state="busy" disabled title="Downloading…" aria-label="Downloading ${esc(t.title)}"></button>`;
+  }
+  return st === 'saved'
+    ? `<button class="dl-btn saved" data-state="saved" data-action="row-dl" title="Saved in your Music folder" aria-label="${esc(t.title)} is saved">${svg('saved')}</button>`
+    : `<button class="dl-btn" data-state="" data-action="row-dl" title="Download" aria-label="Download ${esc(t.title)}">${svg('import')}</button>`;
+}
+
+function refreshDlMarks() {
+  for (const tl of $$('.tl')) {
+    const L = LISTS.get(tl.dataset.list);
+    if (!L) {
+      continue;
+    }
+    for (const r of $$('.tr', tl)) {
+      const t = L.tracks[+r.dataset.i];
+      const b = $('.dl-btn', r);
+      if (b && t && b.dataset.state !== dlState(t)) {
+        b.outerHTML = dlRowButton(t);
+      }
+    }
+  }
+}
+
+function dlStatusHTML() {
+  if (DL.helper < DL_MIN) {
+    return `<div class="callout"><p>Downloads need the newer BrokeBeats server. Close BrokeBeats and the
+      <b>BrokeBeats Server</b> window, then open BrokeBeats with <code>start.bat</code> again.</p></div>`;
+  }
+  const inst = DL.install || {};
+  if (inst.running) {
+    return `<div class="loading">${esc(inst.message || 'Installing the downloader…')}</div>
+      <p class="note">This can take a minute or two. You can keep listening meanwhile.</p>`;
+  }
+  const msg = when(inst.message && inst.ok === false, () => `<p class="err">${esc(inst.message)}</p>`);
+  if (!DL.ready) {
+    const switching = DL.oldTools
+      ? `<p class="note">The downloader is now just two programs instead of a folder of Python packages. Choose
+          <b>Install downloader</b> to switch; the old <code>tools\\python</code> folder is removed afterwards. Your saved
+          songs stay where they are.</p>`
+      : `<p class="note">The downloader isn’t installed yet. BrokeBeats puts two programs in the <code>tools</code> folder
+          inside BrokeBeats: <b>yt-dlp.exe</b>, which downloads the audio, and <b>deno.exe</b>, which yt-dlp needs to
+          read YouTube. They come from their official GitHub pages (about 120 MB together). Nothing else on your
+          computer changes.</p>`;
+    return `${msg}${switching}
+      <div class="row"><button class="btn solid" data-action="dl-install">${svg('import')}Install downloader</button></div>`;
+  }
+  const active = DL.queue.filter(dlActive);
+  const working = active.find(j => j.state === 'working');
+  const failed = DL.queue.filter(j => j.state === 'error');
+  const doneN = DL.queue.filter(j => j.state === 'done').length;
+  const mb = DL.size / 1048576;
+  const progress = when(active.length, () => `
+    <div class="dl-progress">
+      <div class="row" style="justify-content:space-between">
+        <span>Downloading ${doneN + failed.length + 1} of ${doneN + failed.length + active.length}${working ? `: <b>${esc(working.title)}</b>${working.artist ? ` · ${esc(working.artist)}` : ''}` : ''}</span>
+        <button class="btn ghost sm" data-action="dl-cancel">Cancel the rest</button>
+      </div>
+      <div class="dl-bar"><span style="width:${Math.round((working?.progress || 0) * 100)}%"></span></div>
+    </div>`);
+  const errors = when(failed.length, () => `
+    <details class="skipped">
+      <summary>${failed.length} song${failed.length === 1 ? '' : 's'} couldn’t be downloaded</summary>
+      <ul>${failed.slice(-200).map(j => `<li><span>${esc(j.artist ? j.artist + ' – ' : '')}${esc(j.title)}</span> <span class="dim">${esc(j.error)}</span></li>`).join('')}</ul>
+      <button class="btn ghost sm" data-action="dl-clear" style="margin-top:8px">Clear this list</button>
+    </details>`);
+  return `${msg}
+    <p class="note">yt-dlp ${esc(DL.version)} · ${DL.items.size} song${DL.items.size === 1 ? '' : 's'} saved · ${mb >= 1024 ? (mb / 1024).toFixed(1) + ' GB' : mb.toFixed(mb < 10 ? 1 : 0) + ' MB'}
+      ${DL.deno ? '' : ' · <span class="err">Deno is missing, so some songs may fail. Try Update downloader.</span>'}</p>
+    <div class="row">
+      <button class="btn ghost" data-action="dl-open">Open Music folder</button>
+      <button class="btn ghost" data-action="dl-install">Update downloader</button>
+    </div>
+    ${progress}${errors}`;
+}
+
+function dlPaintStatus() {
+  const box = $('#dlStatus');
+  if (box) {
+    const open = box.querySelector('details')?.open;
+    box.innerHTML = dlStatusHTML();
+    if (open) {
+      box.querySelector('details')?.setAttribute('open', '');
+    }
+  }
+}
+
+
 /* ###################################################################
    Player: YouTube embed, transport bar, video placement, theme, now-playing panel.
    ################################################################### */
@@ -5821,6 +6520,12 @@ function onYtState(e) {
     S.playing = true;
     failStreak = 0;
     setLoading(false);
+    // Switched from a saved copy to the video: carry on from the same spot.
+    if (S.resumeAt && S.resumeFor === t?.id) {
+      const at = S.resumeAt;
+      S.resumeAt = 0;
+      seekTo(at);
+    }
     if (t && t._cands && t._ci > 0 && !t.ytId) {
       const e = S.yt[trackKey(t)];
       if (e && e.c === t._cands) {
@@ -5962,7 +6667,7 @@ function onEnded() {
   next(true);
 }
 
-async function playIndex(i, autoplay = true) {
+async function playIndex(i, autoplay = true, { count = true } = {}) {
   if (i < 0 || i >= S.queue.length) {
     return;
   }
@@ -5977,6 +6682,21 @@ async function playIndex(i, autoplay = true) {
     t._cands = null;
     setLoading(true);
     loadLocal(t, autoplay);
+    if (S.view === 'now') {
+      renderView(true);
+    }
+    return;
+  }
+  if (count) {
+    countPlay(t);
+  }
+  // A saved copy in the Music folder plays instantly (unless you asked for the video).
+  const dl = S.settings.playDownloads !== false && !t._video ? dlFor(t) : null;
+  t._dl = dl;
+  if (dl) {
+    t._cands = null;
+    setLoading(true);
+    loadDownloaded(t, dl, autoplay);
     if (S.view === 'now') {
       renderView(true);
     }
@@ -6283,7 +7003,7 @@ function placePlayer() {
   const st = $('#stage');
   const t = cur();
   if (document.fullscreenElement === Viz.el) {
-    if (t && !isLocal(t)) {
+    if (t && !playsLocal(t)) {
       document.exitFullscreen(); // placed again on fullscreenchange
     }
     return;
@@ -6291,7 +7011,7 @@ function placePlayer() {
   if (document.fullscreenElement === st) {
     return;
   }
-  const loaded = !!t && S.loadedFor === t.id && !isLocal(t);
+  const loaded = !!t && S.loadedFor === t.id && !playsLocal(t);
   // The stage on screen: the theater view's, otherwise the right panel's.
   const nowSlot = S.view === 'now' ? $('.now-stage') : null;
   const ps = $('#panelStage');
@@ -6302,8 +7022,8 @@ function placePlayer() {
     el.classList.toggle('live', el === slot);
   }
   // Local files (and an empty stage) get the visualizer; local files can flip to cover art.
-  const vizHere = !t || (isLocal(t) && S.stageMode !== 'art');
-  vizPlace(!t || isLocal(t) ? stageSlot : null, vizHere, isLocal(t));
+  const vizHere = !t || (playsLocal(t) && S.stageMode !== 'art');
+  vizPlace(!t || playsLocal(t) ? stageSlot : null, vizHere, playsLocal(t));
   if (!slot) {
     st.style.cssText = '';
     st.className = 'off';
@@ -6357,6 +7077,18 @@ let panelSig = '';
 /* The "Video match" list: the playing video plus the other candidates. Compact
    (side panel) shows only the current one with the rest folded away. */
 function candsHTML(t, compact) {
+  if (t._dl) {
+    const mb = ((t._dl.size || 0) / 1048576).toFixed(1);
+    return `<section><h3>Saved copy</h3><p class="muted small">M4A · ${mb} MB · Music folder</p>
+      <button class="btn ghost sm" style="margin-top:10px" data-action="dl-video">${svg('theater')}Watch the video instead</button></section>`;
+  }
+  const saved = dlFor(t);
+  const note = when(saved, () => `<p class="muted small dl-note">${svg('saved')}Saved in your Music folder
+    <button class="link" data-action="dl-audio">Play the saved copy</button></p>`);
+  return note + candsList(t, compact);
+}
+
+function candsList(t, compact) {
   if (isLocal(t)) {
     const m = LocalLib.meta.get(t.localId);
     const info = m
@@ -6408,7 +7140,8 @@ function renderPanel(force = false) {
   const t = cur();
   const nextIds = S.queue.slice(S.index + 1, S.index + 8).map(x => x.id + x.title).join(',');
   const sig = [
-    t?.id, t?.title, t?.artist, S.index, t?._ci, t?._cands?.length, S.loadedFor, S.loading, nextIds, S.panel
+    t?.id, t?.title, t?.artist, S.index, t?._ci, t?._cands?.length, S.loadedFor, S.loading, nextIds, S.panel,
+    t?._dl?.key, !!dlFor(t)
   ].join('|');
   if (!force && sig === panelSig) {
     return;
@@ -6567,7 +7300,7 @@ function renderSide() {
   const upcoming = Math.max(0, S.queue.length - S.index - 1);
   const navButtons = NAV_ITEMS.map(([view, icon, label]) => `
     <button class="${on(view)}" data-action="nav" data-view="${view}">
-      ${svg(icon)}<span class="lbl">${label}</span>${when(view === 'queue' && upcoming, `<span class="count">${upcoming}</span>`)}
+      ${svg(icon)}<span class="lbl">${label}</span>${when(view === 'queue' && upcoming, `<span class="count">${upcoming}</span>`)}${when(view === 'settings' && dlBusyCount(), () => `<span class="count" title="Downloading">↓ ${dlBusyCount()}</span>`)}
     </button>`).join('');
   const playlists = S.playlists.length
     ? S.playlists.map(p => `
@@ -6636,7 +7369,10 @@ function trackRow(t, i, { lid, ctx, art, start, isCur }) {
       </div>
       <div class="c-alb">${albumCell(t)}</div>
       <div class="c-dur">${t.dur ? fmt(t.dur) : ''}</div>
-      <button class="icon-btn c-more" data-action="row-menu" aria-label="More options for ${esc(t.title)}">${svg('more')}</button>
+      <div class="c-act">
+        ${dlRowButton(t)}
+        <button class="icon-btn c-more" data-action="row-menu" aria-label="More options for ${esc(t.title)}">${svg('more')}</button>
+      </div>
     </div>`;
 }
 
@@ -6718,6 +7454,13 @@ function rowMenu(anchor, x) {
     items.push('-', ...go);
   }
 
+  if (!isLocal(t)) {
+    const saved = dlFor(t);
+    const pending = dlPending(t);
+    items.push('-', saved
+      ? { label: 'Remove download', fn: () => dlRemove([t]) }
+      : { label: pending ? 'Downloading…' : 'Download', disabled: pending, fn: () => dlTracks([t]) });
+  }
   if (L.ctx === 'local') {
     items.push('-', {
       label: 'Remove from local files…',
@@ -7412,7 +8155,7 @@ async function viewAlbumDz(v, tok) {
           </div>
         </div>
       </div>
-      ${playButtons('alb', { playlist: true })}
+      ${playButtons('alb', { playlist: true, extra: tracks.length ? dlButtonHTML('alb', tracks) : '' })}
       ${tracks.length ? trackList(tracks, 'album', { art: false }) : `<p class="muted">No tracklist available for this release.</p>`}
       <div id="moreBy"></div>`;
     v._albumTracks = tracks;
@@ -7663,7 +8406,7 @@ function viewPlaylist(v) {
         </div>
       </div>
     </div>
-    ${playButtons('pl', { disabled: !n, extra: menuButton })}
+    ${playButtons('pl', { disabled: !n, extra: dlButtonHTML('pl', p.tracks) + menuButton })}
     ${body}`;
 }
 
@@ -7708,8 +8451,8 @@ function viewNow(v) {
   }
   const upnext = S.queue.slice(S.index + 1, S.index + 8);
   // Cover art shows until the video is on screen; local files keep it (under the visualizer).
-  const poster = (isLocal(t) || S.loadedFor !== t.id) && t.art ? `background-image:url('${esc(bigArt(t.art))}')` : '';
-  const vizMode = isLocal(t) && S.stageMode !== 'art';
+  const poster = (playsLocal(t) || S.loadedFor !== t.id) && t.art ? `background-image:url('${esc(bigArt(t.art))}')` : '';
+  const vizMode = playsLocal(t) && S.stageMode !== 'art';
 
   v.innerHTML = `
     <div class="now">
@@ -7721,7 +8464,7 @@ function viewNow(v) {
         </div>
         <div class="row">
           <button class="btn ghost" data-action="add-current">${svg('plus')}Add to playlist</button>
-          ${when(!isLocal(t) || vizMode, () => `<button class="btn ghost" data-action="video-full">${svg('full')}${vizMode ? 'Fullscreen visualizer' : 'Fullscreen video'}</button>`)}
+          ${when(!playsLocal(t) || vizMode, () => `<button class="btn ghost" data-action="video-full">${svg('full')}${vizMode ? 'Fullscreen visualizer' : 'Fullscreen video'}</button>`)}
         </div>
         ${candsHTML(t, false)}
         ${when(upnext.length, () => `<section class="upnext"><h3>Up next</h3>${queueList(upnext, S.index + 1, false)}</section>`)}
@@ -7760,6 +8503,7 @@ function viewImport(v, tok) {
       <button class="btn solid" data-action="import-text">Create playlist</button>
     </section>`;
   wireDropZone();
+  wireLocalSearch();
 }
 
 /* ================= settings ================= */
@@ -7819,6 +8563,18 @@ function viewSettings(v) {
     </section>
 
     <section class="sec">
+      <h2>Downloads</h2>
+      <p class="note">Save songs’ audio into the <b>Music</b> folder inside BrokeBeats. Saved songs start instantly,
+        get the visualizer, and still play when YouTube is slow. Use Download on any song, album or playlist.
+        Downloads come from YouTube, so only save music you’re allowed to keep.</p>
+      <div id="dlStatus">${dlStatusHTML()}</div>
+      <label class="check"><input type="checkbox" id="dlAuto" ${S.settings.autoDownload !== false ? 'checked' : ''}>
+        Automatically save songs I’ve played 3 times</label>
+      <label class="check"><input type="checkbox" id="dlPlay" ${S.settings.playDownloads !== false ? 'checked' : ''}>
+        Play saved songs from the Music folder (with the visualizer) instead of the video</label>
+    </section>
+
+    <section class="sec">
       <h2>Library</h2>
       <p class="note">Playlists, the queue and video matches are stored in this browser. Export a backup to move
         them to another machine.</p>
@@ -7840,6 +8596,15 @@ function viewSettings(v) {
     save();
     applyTheme();
   };
+  $('#dlAuto').onchange = e => {
+    S.settings.autoDownload = e.target.checked;
+    save();
+  };
+  $('#dlPlay').onchange = e => {
+    S.settings.playDownloads = e.target.checked;
+    save();
+  };
+  dlRefresh();
 }
 
 
@@ -8061,6 +8826,37 @@ const A = {
   nav: el => nav(el.dataset.view, el.dataset.arg || null),
   back: () => back(),
   'local-bring': () => bringLocalFilesHome(),
+  'dl-video': () => watchVideoInstead(),
+  'row-dl': el => {
+    const x = rowCtx(el);
+    if (!x) {
+      return;
+    }
+    if (dlFor(x.t)) {
+      toast('Saved in your Music folder. To delete it, use ⋯ → Remove download.', 3500);
+      return;
+    }
+    dlTracks([x.t]);
+  },
+  'dl-audio': () => playSavedCopy(),
+  'dl-install': async () => {
+    try {
+      await dlApi('/api/dl/install', {});
+    }
+    catch (e) {
+      toast(e.message, 6000);
+    }
+    dlRefresh();
+  },
+  'dl-cancel': async () => {
+    await dlApi('/api/dl/cancel', {}).catch(() => { });
+    dlRefresh();
+  },
+  'dl-clear': async () => {
+    await dlApi('/api/dl/clear', {}).catch(() => { });
+    dlRefresh();
+  },
+  'dl-open': () => dlApi('/api/dl/open', {}).catch(e => toast(e.message, 5000)),
   'local-toggle': el => {
     const box = el.closest('.local-lib');
     const open = box.classList.toggle('closed') === false;
@@ -8098,7 +8894,7 @@ const A = {
     }
   },
   'video-full': () => {
-    if (isLocal(cur())) {
+    if (playsLocal(cur())) {
       if (S.stageMode === 'art') {
         toast('Local files have no video. Switch to the visualizer to go fullscreen');
       }
@@ -8162,7 +8958,7 @@ const A = {
   },
   'artist-name': el => artistByName(el.dataset.name),
   'local-op': el => {
-    const tr = S._localTracks || [];
+    const tr = localFiltered(); // while searching, the buttons act on the matches
     if (!tr.length) {
       return;
     }
@@ -8276,6 +9072,9 @@ const A = {
     else if (op === 'queue') {
       addToQueue(tr);
     }
+    else if (op === 'dl') {
+      dlTracks(tr);
+    }
     else {
       openMenu(el, playlistMenuItems(() => tr));
     }
@@ -8295,8 +9094,20 @@ const A = {
     else if (op === 'queue') {
       addToQueue(p.tracks);
     }
+    else if (op === 'dl') {
+      dlTracks(p.tracks);
+    }
     else {
+      const savedHere = p.tracks.filter(t => dlFor(t));
       openMenu(el, [
+        ...(savedHere.length ? [{
+          label: `Remove ${savedHere.length} saved song${savedHere.length === 1 ? '' : 's'}…`,
+          fn: async () => {
+            if (await confirmBox('Remove saved songs?', `The saved copies of ${savedHere.length} song${savedHere.length === 1 ? '' : 's'} in “${p.name}” will be deleted from the Music folder. The playlist stays as it is.`, 'Remove')) {
+              dlRemove(savedHere);
+            }
+          }
+        }, '-'] : []),
         {
           label: 'Rename…',
           fn: async () => {
@@ -8980,6 +9791,7 @@ document.addEventListener('securitypolicyviolation', e => console.warn('Blocked 
     setTimeout(() => toast('BrokeBeats is back at localhost, where YouTube plays music videos, and your library came with it.'
       + (files ? ` Open Import to bring over your ${files} local audio file${files === 1 ? '' : 's'}.` : ''), 9000), 800);
   }
+  dlRefresh();
   const s = document.createElement('script');
   s.src = 'https://www.youtube.com/iframe_api';
   document.head.append(s);

@@ -27,6 +27,7 @@ There is no backend or database. Settings, playlists, the queue and saved video 
 - Theater view, a "now playing" panel, fullscreen video, and keyboard shortcuts
 - A VLC-style spectrum visualizer for local files, with bars that follow the music and small caps that hold at each peak and then fall. It shows in the panel and theater view (double-click or **Fullscreen visualizer** for fullscreen), and a button on the stage switches to cover art. YouTube tracks show their video, since YouTube doesn't share its audio with the page.
 - Dark and light themes (see `assets/palette.html` for every color)
+- Downloads: save any song, album or playlist into the Music folder. Saved songs start instantly and get the visualizer, and songs you play three times save themselves
 - Library backup and restore
 
 ## Setup
@@ -39,7 +40,9 @@ Put the BrokeBeats folder anywhere you like, for example `Documents\BrokeBeats`.
 BrokeBeats
 ├── brokebeats.html   the whole app: styles at the top, then the page, then the code
 ├── start.bat         launcher
-├── brokebeats-server.py  the local server start.bat runs (also reads Spotify links)
+├── brokebeats-server.py  the local server start.bat runs (reads Spotify links, saves downloads)
+├── Music\           songs you download (created on the first download)
+├── tools\           yt-dlp.exe and deno.exe, once you install the downloader from Settings
 ├── README.md
 └── assets/           logo, icons and palette.html (every theme color)
 ```
@@ -79,6 +82,26 @@ Limits:
 
 - Private playlists can't be read, because only public ones have an embed page. Make a playlist public in Spotify to import it.
 - The paging part isn't an official Spotify feature. If Spotify changes it, imports stop at the first 100 songs and BrokeBeats tells you so.
+
+## Downloads
+
+BrokeBeats can save songs' audio into the **Music** folder inside the BrokeBeats folder. A saved song plays from that file: it starts instantly, gets the visualizer, and doesn't depend on YouTube being quick. Every song has a small download button next to its ⋯ button. It shows a spinner while the song downloads and a filled arrow once it's saved.
+
+**Set up once:** open **Settings → Downloads** and choose **Install downloader**. BrokeBeats downloads two programs from their official GitHub pages into the `tools` folder: **yt-dlp.exe**, the downloader, and **deno.exe**, which yt-dlp needs to read YouTube. Together they're about 120 MB, and nothing else on your computer changes. YouTube changes often, so if downloads start failing, choose **Update downloader** to fetch the latest versions.
+
+**Saving songs:**
+
+- Click the download button on any song (it appears when you point at the row), or the **Download** button on a playlist or album. It's also in each song's ⋯ menu.
+- Songs you've played three times save themselves in the background. You can turn this off in Settings.
+- Progress shows in Settings → Downloads, and on the Settings item in the sidebar.
+
+**Getting the right recording:** for each song, the server first searches **YouTube Music's Songs** list, which only has official releases. If nothing there is a clear match, it tries regular YouTube, preferring the artist's official "Topic" channel. Either way, it picks the upload whose title, artist and length match the song, and skips anything that isn't the studio version: live recordings, sessions, acoustic or demo versions, covers, karaoke, remixes, extended mixes and sped-up or slowed edits. The exception is when the song title itself asks for that version, such as a track from a live album or a song called "Live Forever". It saves the audio as M4A, YouTube's own AAC audio with no re-encoding and no ffmpeg needed, named `Artist - Title [video id].m4a`. The list of saved songs is kept in `Music/brokebeats-downloads.json`.
+
+**Playing:** saved songs play from the Music folder by default. To watch a saved song's video, choose **Watch the video instead** in the now playing panel; **Play the saved copy** switches back. To always get the video, turn off "Play saved songs from the Music folder" in Settings.
+
+**Removing:** choose **Remove download** in a song's ⋯ menu, or **Remove saved songs** in a playlist's ⋯ menu. The file is deleted from the Music folder; your playlists don't change.
+
+Downloads come from YouTube, so only save music you're allowed to keep.
 
 ## Local audio files
 
