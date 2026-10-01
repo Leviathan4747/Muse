@@ -10,7 +10,7 @@ Muse is a local music player that combines catalog search, YouTube playback, loc
 - Import public Spotify links or text/CSV tracklists.
 - Use the now-playing panel, theater view, fullscreen, and keyboard shortcuts.
 - Choose dark, light, or system mode with Cherry, Aqua, or Muse Violet accents in **Settings → Appearance**. The full color reference is in `assets/palette.html`.
-- Show an audio-reactive visualizer for local and downloaded files. YouTube tracks show their video instead.
+- Show an audio-reactive visualizer for local and downloaded files, in five styles. YouTube tracks show their video instead.
 - Back up and restore playlists and saved video matches.
 
 ## Setup
@@ -55,7 +55,7 @@ The Import page also accepts plain-text and CSV tracklists.
 
 ### Audio files
 
-In **Import**, drop files or folders into the upload box, or click it to choose files.
+In **Import**, drop files or folders into the upload box, or click it to choose files. Once you have local files, a **Local files** tab appears in the sidebar above Playlists. It lists every imported song with a search box and Play all, Shuffle, Add to queue, and Add to playlist buttons.
 
 - **Formats:** MP3, M4A/AAC, FLAC, WAV, and OGG. Convert AIFF or WMA to a supported format first.
 - **Limits:** 1 GB per file and 2,000 files per drop.
@@ -63,6 +63,20 @@ In **Import**, drop files or folders into the upload box, or click it to choose 
 - **Removal:** **⋯ → Remove from local files** deletes Muse’s copy, not the original on your computer.
 
 Local files work with playlists, the queue, and the visualizer. Use the stage toggle to switch between the visualizer and cover art; double-click the visualizer or choose **Fullscreen visualizer** to enlarge it.
+
+### Visualizer styles
+
+Choose a style in **Settings → Appearance → Visualizer**:
+
+| Style | Look |
+|---|---|
+| Spectrum (bars) | VLC-style bars with falling peak caps (the default) |
+| Horizon (layered waves) | Glowing spectrum lines stacked into the distance over a reflective floor |
+| Terrain (3D landscape) | The last two seconds of sound as mountain rows curving away over a grid, under stars |
+| Halo (ring of bars) | Bars standing out from a ring on a field of stars |
+| Pulse (mirrored lines) | Thin lines mirrored above and below a glowing center line |
+
+Every style follows your accent color (Cherry, Aqua or Muse Violet) and light or dark mode. The styles adjust to each song’s loudness. The four newer ones are drawn on the graphics card (WebGL) so they stay smooth at full screen; if a browser has WebGL turned off, the bars show instead.
 
 ## Downloads
 

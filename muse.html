@@ -61,6 +61,10 @@ try {
   --viz-peak: #fff0ea;
   --viz-peak-glow: rgba(255,150,125,.55);
   --viz-rest: rgba(255,54,83,.34);  /* silent stubs */
+  /* extra colors for the Horizon/Terrain/Halo/Pulse visualizer styles */
+  --viz-haze: rgba(255,24,53,.15);     /* soft light behind the shapes */
+  --viz-grid: rgba(255,54,83,.28);     /* Terrain's floor grid */
+  --viz-star: rgba(255,240,234,.75);   /* Halo and Terrain stars */
   /* lines & fills (translucent over surfaces) */
   --edge: rgba(255,255,255,.075);
   --line: rgba(255,255,255,.08);
@@ -142,6 +146,9 @@ try {
   --viz-peak: #9b3048;
   --viz-peak-glow: rgba(155,48,72,.28);
   --viz-rest: rgba(216,44,67,.32);
+  --viz-haze: rgba(216,44,67,.12);
+  --viz-grid: rgba(152,20,50,.22);
+  --viz-star: rgba(152,20,50,.4);
   --edge: rgba(20,21,24,.09);
   --line: rgba(20,21,24,.10);
   --fill: rgba(20,21,24,.045);
@@ -199,6 +206,9 @@ try {
   --viz-peak: #eafffa;
   --viz-peak-glow: rgba(120,230,209,.55);
   --viz-rest: rgba(0,182,202,.34);  /* silent stubs */
+  --viz-haze: rgba(0,160,180,.16);
+  --viz-grid: rgba(0,182,202,.28);
+  --viz-star: rgba(234,255,250,.75);
   /* accent: the light theme's deep teal green, lifted just enough to read on charcoal */
   --accent: #137e86;
   --accent-hi: #158b93;
@@ -222,6 +232,9 @@ try {
   --viz-peak: #086b70;
   --viz-peak-glow: rgba(8,107,112,.28);
   --viz-rest: rgba(0,139,175,.32);
+  --viz-haze: rgba(0,139,175,.12);
+  --viz-grid: rgba(9,85,99,.22);
+  --viz-star: rgba(9,85,99,.4);
   --accent: #0b6c72;
   --accent-hi: #0e848b;
   --accent-rgb: 11,108,114;
@@ -257,6 +270,9 @@ try {
   --viz-peak: #f3edff;
   --viz-peak-glow: rgba(182,154,255,.55);
   --viz-rest: rgba(116,80,255,.38);
+  --viz-haze: rgba(89,67,237,.2);      /* soft light behind the shapes */
+  --viz-grid: rgba(116,80,255,.3);     /* Terrain's floor grid */
+  --viz-star: rgba(243,237,255,.75);   /* Halo and Terrain stars */
 }
 :root[data-theme="light"][data-accent="violet"] {
   --accent: #5037df;
@@ -278,6 +294,9 @@ try {
   --viz-peak: #61349a;
   --viz-peak-glow: rgba(97,52,154,.28);
   --viz-rest: rgba(116,59,222,.32);
+  --viz-haze: rgba(116,59,222,.13);
+  --viz-grid: rgba(67,36,150,.22);
+  --viz-star: rgba(67,36,150,.4);
 }
 
 * {
@@ -490,6 +509,11 @@ svg.i.f {
 
 .nav button.on svg {
   color: var(--accent);
+}
+
+/* Sidebar: Local files sits on its own just above the Playlists heading. */
+.nav-local {
+  margin-top: 14px;
 }
 
 .nav .count {
@@ -840,39 +864,17 @@ label.check input {
   flex: none;
 }
 
-/* collapsible list heading (Import → Your local files) */
-.list-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: -8px;
-  padding: 5px 10px 5px 6px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  cursor: pointer;
+/* Local files page header */
+.local-head {
+  margin-bottom: 22px;
 }
 
-.list-toggle:hover {
-  background: var(--hover);
+.local-head h1 {
+  margin-bottom: 6px;
 }
 
-.list-toggle .i {
-  width: 18px;
-  height: 18px;
-  color: var(--text-2);
-  transition: transform .15s;
-}
-
-.local-lib.closed .list-toggle .i {
-  transform: rotate(-90deg);
-}
-
-.local-lib.closed .local-tracks {
-  display: none;
+.local-head p {
+  margin-bottom: 18px;
 }
 
 .field {
@@ -1741,6 +1743,40 @@ textarea.input {
   display: none;
 }
 
+/* Up next fills the rest of the panel (at least ~4 rows) and scrolls on its own, so the
+   whole queue is there without pushing the song info away. */
+.upnext {
+  flex: 1 1 0;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+}
+
+.upnext h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.upnext-count {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.upnext-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0 -4px;
+  padding: 0 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll) transparent;
+}
+
 /* ---------- right panel ---------- */
 .panel-stage {
   flex: none;
@@ -1992,7 +2028,8 @@ details.more-matches summary:hover {
   display: block;
 }
 
-#vizStage:not(.viz) canvas {
+#vizStage:not(.viz) canvas,
+#vizStage canvas[hidden] {
   display: none;
 }
 
@@ -2630,6 +2667,7 @@ dialog p {
   <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
   <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
   <symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.5"/></symbol>
   <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></symbol>
   <symbol id="i-saved" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v8M8.5 12.5 12 16l3.5-3.5"/></symbol>
@@ -3170,12 +3208,18 @@ function shuffleArr(a) {
   return a;
 }
 
+/* Shuffle on: the song you're listening to (and everything already played) stays where it
+   is, and only the songs after it are shuffled. If nothing has started playing yet, the
+   whole queue is shuffled. Turning shuffle off restores the order kept in S.unshuffled. */
 function applyShuffle() {
   S.unshuffled = S.queue.slice();
-  const c = cur();
-  const rest = S.queue.filter((_, i) => i !== S.index);
-  S.queue = c ? [c, ...shuffleArr(rest)] : shuffleArr(rest);
-  S.index = c ? 0 : -1;
+  const started = S.index >= 0 && !!cur() && (S.playing || curTime() > 0.5);
+  if (started) {
+    S.queue = [...S.queue.slice(0, S.index + 1), ...shuffleArr(S.queue.slice(S.index + 1))];
+  } else {
+    shuffleArr(S.queue);
+    S.index = S.queue.length ? 0 : -1;
+  }
 }
 
 function toggleShuffle() {
@@ -3199,6 +3243,8 @@ function toggleShuffle() {
   toast(S.shuffle ? 'Shuffle on' : 'Shuffle off', 1400);
 }
 
+/* Play a whole list (a playlist, an album, an artist's top songs) from song i: the queue
+   becomes that list. With shuffle on, song i plays first and the rest follow in random order. */
 function playList(tracks, i = 0, { shuffle = S.shuffle } = {}) {
   if (!tracks.length) {
     return;
@@ -3208,9 +3254,40 @@ function playList(tracks, i = 0, { shuffle = S.shuffle } = {}) {
   S.unshuffled = null;
   S.shuffle = shuffle;
   if (shuffle) {
-    applyShuffle();
+    S.unshuffled = S.queue.slice();
+    const first = S.queue[S.index];
+    S.queue = [first, ...shuffleArr(S.queue.filter((_, k) => k !== S.index))];
+    S.index = 0;
   }
   playIndex(S.index);
+  renderSide();
+}
+
+/* Play one song on its own (a search result, one of an artist's songs, a local file): it
+   goes in right after the current song and plays, and nothing else is added. Songs already
+   in the queue stay where they are; adding more is up to the + button. If the song was
+   already waiting later in the queue, it moves up instead of appearing twice. */
+function playOne(t) {
+  if (cur() && queueSameTrack(cur(), t)) {
+    playIndex(S.index);
+    return;
+  }
+  let song = clean(t);
+  const later = S.queue.findIndex((q, k) => k > S.index && queueSameTrack(q, t));
+  if (later >= 0) {
+    [song] = S.queue.splice(later, 1);
+  }
+  const at = S.index + 1;
+  S.queue.splice(at, 0, song);
+  if (S.unshuffled) {
+    const old = S.unshuffled.indexOf(song);
+    if (old >= 0) {
+      S.unshuffled.splice(old, 1);
+    }
+    const u = S.unshuffled.findIndex(x => x.id === cur()?.id);
+    S.unshuffled.splice(u + 1, 0, song);
+  }
+  playIndex(at);
   renderSide();
 }
 
@@ -5588,8 +5665,9 @@ async function importLocalFiles(files) {
   } else if (skipped.length) {
     summary = `Nothing added. ${skipped.length} file${skipped.length === 1 ? ' was' : 's were'} skipped`;
   }
-  toast(summary, 4200);
-  if (S.view === 'import') {
+  toast(summary + (added.length ? '. They’re in Local files.' : ''), 4200);
+  renderSide();
+  if (S.view === 'import' || S.view === 'local') {
     renderView(true);
   }
 }
@@ -5610,7 +5688,16 @@ window.addEventListener('drop', e => {
   }
 });
 
-/* ---------- searching the local files list ---------- */
+/* ---------- the Local files page: list, search ---------- */
+/* Refresh the songs list and what the search box looks through (title, artist, album and
+   file name). Called when the page is drawn and after files are added or removed. */
+function localTracks() {
+  const tracks = LocalLib.list().map(m => LocalLib.track(m));
+  S._localTracks = tracks;
+  S._localIndex = tracks.map(t => norm([t.title, t.artist, t.album, LocalLib.meta.get(t.localId)?.name].join(' ')));
+  return tracks;
+}
+
 function localFiltered() {
   const all = S._localTracks || [];
   const q = norm(S.localQuery || '');
@@ -5644,13 +5731,7 @@ function wireLocalSearch() {
   let t = 0;
   const apply = () => {
     S.localQuery = box.value;
-    const lib = box.closest('.local-lib');
-    // Searching opens a folded list so the results are visible.
-    if (box.value.trim() && lib.classList.contains('closed')) {
-      lib.classList.remove('closed');
-      $('.list-toggle', lib)?.setAttribute('aria-expanded', 'true');
-    }
-    $('.local-tracks', lib).innerHTML = localListHTML(localFiltered());
+    $('.local-tracks').innerHTML = localListHTML(localFiltered());
     $('#localCount').textContent = localCountText();
   };
   box.addEventListener('input', () => {
@@ -5711,48 +5792,18 @@ function wireDropZone() {
   });
 }
 
+/* Import → Local audio files: just the drop box. The files themselves are on their own
+   page (sidebar → Local files), which appears once there are any. */
 function localSectionHTML() {
-  const list = LocalLib.list();
   const skipped = S.lastLocalSkipped || [];
   const accept = Object.keys(LOCAL_EXT)
     .filter(e => !['aif', 'aiff', 'aifc', 'wma'].includes(e))
     .map(e => '.' + e).join(',');
-  const tracks = list.map(m => LocalLib.track(m));
-  S._localTracks = tracks;
-  // What the search box looks through: title, artist, album and file name.
-  S._localIndex = tracks.map(t => norm([t.title, t.artist, t.album, LocalLib.meta.get(t.localId)?.name].join(' ')));
-  const bytes = list.reduce((s, m) => s + (m.size || 0), 0);
-  const size = (bytes / 1048576).toFixed(bytes > 1073741824 ? 0 : 1);
-
   const skippedList = when(skipped.length, () => `
     <details class="skipped">
       <summary>${skipped.length} file${skipped.length === 1 ? ' was' : 's were'} skipped</summary>
       <ul>${skipped.slice(0, 200).map(([n, why]) => `<li><span>${esc(n)}</span> <span class="dim">${esc(why)}</span></li>`).join('')}</ul>
     </details>`);
-
-  // The list can get long, so it folds away (remembered between visits).
-  const open = store.get('localListOpen', false);
-  const library = when(tracks.length, () => `
-    <div class="local-lib${open ? '' : ' closed'}">
-    <div class="row" style="justify-content:flex-start;gap:10px 28px;margin:22px 0 10px">
-      <h3 style="margin:0"><button class="list-toggle" data-action="local-toggle" aria-expanded="${open}"
-        title="${open ? 'Hide the list' : 'Show the list'}">${svg('chev')}Your local files · ${tracks.length} · ${size} MB</button></h3>
-      <div class="row">
-        <button class="btn solid sm" data-action="local-op" data-op="play">${svg('play', 'f')}Play all</button>
-        <button class="btn ghost sm" data-action="local-op" data-op="shuffle">${svg('shuffle')}Shuffle</button>
-        <button class="btn ghost sm" data-action="local-op" data-op="queue">Add to queue</button>
-        <button class="btn ghost sm" data-action="local-op" data-op="pl">Add to playlist</button>
-      </div>
-    </div>
-    <div class="local-search">
-      ${svg('search')}
-      <input class="input" id="localFilter" type="search" placeholder="Search your local files"
-        value="${esc(S.localQuery || '')}" autocomplete="off" spellcheck="false" aria-label="Search your local files">
-      <span class="muted small" id="localCount">${localCountText()}</span>
-    </div>
-    <div class="local-tracks">${localListHTML(localFiltered())}</div>
-    </div>`);
-
   return `
     <section class="sec">
       <h2>Local audio files</h2>
@@ -5768,11 +5819,40 @@ function localSectionHTML() {
         <div class="callout" style="margin-top:14px"><p>You have ${store.get('localPending', 0)} local audio
           file${store.get('localPending', 0) === 1 ? '' : 's'} saved at the old address.
           <button class="btn solid sm" data-action="local-bring" style="margin-left:8px">Bring them over</button></p></div>`)}
-      <p class="note" style="margin-top:12px">Files stay on this computer. Muse keeps its own copy inside this
-        browser, so moving or deleting the originals won’t break anything, and nothing is uploaded.</p>
       ${skippedList}
-      ${library}
     </section>`;
+}
+
+/* Sidebar → Local files: every imported song, with search and the play buttons. */
+function viewLocal(v) {
+  const tracks = localTracks();
+  if (!tracks.length) {
+    v.innerHTML = backBtn() + emptyState('No local files yet', 'Drop audio files on the Import page and they show up here.',
+      `<button class="btn solid" data-action="nav" data-view="import">${svg('import')}Go to Import</button>`);
+    return;
+  }
+  const bytes = LocalLib.list().reduce((s, m) => s + (m.size || 0), 0);
+  const size = bytes > 1073741824 ? `${(bytes / 1073741824).toFixed(1)} GB` : `${(bytes / 1048576).toFixed(1)} MB`;
+  v.innerHTML = `${backBtn()}
+    <div class="local-head">
+      <h1>Local files</h1>
+      <p class="muted">${tracks.length.toLocaleString()} song${tracks.length === 1 ? '' : 's'} · ${size} ·
+        kept in this browser (the originals on your computer aren’t touched)</p>
+      <div class="row">
+        <button class="btn solid" data-action="local-op" data-op="play">${svg('play', 'f')}Play all</button>
+        <button class="btn ghost" data-action="local-op" data-op="shuffle">${svg('shuffle')}Shuffle</button>
+        <button class="btn ghost" data-action="local-op" data-op="queue">Add to queue</button>
+        <button class="btn ghost" data-action="local-op" data-op="pl">Add to playlist</button>
+      </div>
+    </div>
+    <div class="local-search">
+      ${svg('search')}
+      <input class="input" id="localFilter" type="search" placeholder="Search your local files"
+        value="${esc(S.localQuery || '')}" autocomplete="off" spellcheck="false" aria-label="Search your local files">
+      <span class="muted small" id="localCount">${localCountText()}</span>
+    </div>
+    <div class="local-tracks">${localListHTML(localFiltered())}</div>`;
+  wireLocalSearch();
 }
 
 /* ---------- playback engine for local files ---------- */
@@ -5917,7 +5997,23 @@ function seekTo(sec) {
    of local files through Web Audio. YouTube's player keeps its audio private, so
    YouTube tracks show their video instead.
    The audio graph is only built once Chrome has let the AudioContext run: if it were
-   connected while suspended, the file would play silently. */
+   connected while suspended, the file would play silently.
+   Settings → Appearance → Visualizer can swap the bars for one of four other styles
+   (see "visualizer styles" below). */
+const VIZ_STYLES = [
+  { id: 'spectrum', name: 'Spectrum (bars)' },
+  { id: 'horizon', name: 'Horizon (layered waves)' },
+  { id: 'terrain', name: 'Terrain (3D landscape)' },
+  { id: 'halo', name: 'Halo (ring of bars)' },
+  { id: 'pulse', name: 'Pulse (mirrored lines)' }
+];
+const VIZ_SPEC_BANDS = 96;     // bands the other styles read, whatever the stage size
+const VIZ_HISTORY = 40;        // past spectra kept for Horizon and Terrain…
+const VIZ_HISTORY_STEP = 0.05; // …one every 0.05 s, so two seconds in all
+const VIZ_FLOOR = -82;         // dB drawn as silence…
+const VIZ_CEIL = -18;          // …and as full height
+const VIZ_WINDOW = 0.5;        // the other styles show the top 32 dB of that range (see vizStepBands)
+
 const Viz = {
   el: null,
   canvas: null,
@@ -5925,6 +6021,8 @@ const Viz = {
   actx: null,
   analyser: null,
   freq: null,
+  quick: null,      // the faster analyser the other styles read
+  quickFreq: null,
   bars: new Float32Array(0),
   peaks: new Float32Array(0),
   hold: new Float32Array(0),
@@ -5936,10 +6034,35 @@ const Viz = {
   shown: false,
   w: 0,
   h: 0,
-  dpr: 1
+  dpr: 1,
+  style: '',       // the style drawn last, so a new one starts from silence
+  // for the other styles (see "visualizer styles")
+  sbands: [],
+  raw: new Float32Array(VIZ_SPEC_BANDS),
+  spec: new Float32Array(VIZ_SPEC_BANDS),
+  lift: new Float32Array(VIZ_SPEC_BANDS),
+  liftEcho: new Float32Array(VIZ_SPEC_BANDS),
+  gain: 0.3,
+  hist: [],
+  histAcc: 0,
+  histCount: 0,
+  t: 0,
+  layers: null,
+  bgKey: null
 };
 
 S.stageMode = store.get('stageMode', 'viz');
+
+/* The style to draw: the bars unless another known style was picked (a style that was
+   removed, like Silk, falls back to the bars). */
+function vizStyle() {
+  const id = S.settings.vizStyle;
+  if (!VIZ_STYLES.some(s => s.id === id) || id === 'spectrum') {
+    return 'spectrum';
+  }
+  // The other styles are drawn with WebGL; without it, the bars stand in.
+  return vgReady() ? id : 'spectrum';
+}
 
 /* Hook Web Audio up to the local player (first play only). */
 async function vizConnectAudio() {
@@ -5959,10 +6082,22 @@ async function vizConnectAudio() {
     a.smoothingTimeConstant = 0.55;
     a.minDecibels = -100;
     a.maxDecibels = -10;
-    Viz.actx.createMediaElementSource(audioEl).connect(a);
+    // The other styles read a quicker analyser: 2048 samples is about 45 ms of sound, so
+    // a kick drum shows the moment you hear it. (8192 samples is about 185 ms: fine detail
+    // for the bars, but it smears beats and runs ~80 ms behind the music.) Analysers pass
+    // the sound through unchanged, so they're chained: file → quick → bars → speakers.
+    const q = Viz.actx.createAnalyser();
+    q.fftSize = 2048;
+    q.smoothingTimeConstant = 0.45;
+    q.minDecibels = -100;
+    q.maxDecibels = -10;
+    Viz.actx.createMediaElementSource(audioEl).connect(q);
+    q.connect(a);
     a.connect(Viz.actx.destination);
     Viz.analyser = a;
+    Viz.quick = q;
     Viz.freq = new Float32Array(a.frequencyBinCount);
+    Viz.quickFreq = new Float32Array(q.frequencyBinCount);
     vizLayout();
   } catch (e) {
     console.warn('Visualizer audio unavailable', e);
@@ -5972,15 +6107,26 @@ async function vizConnectAudio() {
 function vizColors() {
   const cs = getComputedStyle(document.documentElement);
   const v = n => cs.getPropertyValue(n).trim();
-  Viz.colors = {
+  const C = Viz.colors = {
     low: v('--viz-low'),
     mid: v('--viz-mid'),
     high: v('--viz-high'),
     top: v('--viz-top'),
     peak: v('--viz-peak'),
     glow: v('--viz-peak-glow'),
-    rest: v('--viz-rest')
+    rest: v('--viz-rest'),
+    // the other styles paint their own background, haze, grid and stars
+    bg: v('--viz-bg'),
+    haze: v('--viz-haze'),
+    grid: v('--viz-grid'),
+    star: v('--viz-star'),
+    dark: document.documentElement.dataset.theme !== 'light'
   };
+  // The same colors as [r, g, b, a], so the styles can mix and fade them.
+  C.rgb = {};
+  for (const k of ['low', 'mid', 'high', 'top', 'peak', 'bg', 'haze', 'grid', 'star']) {
+    C.rgb[k] = vzRGB(C[k]);
+  }
 }
 
 /* Bar count follows the width; bands are spaced evenly in pitch (log frequency). */
@@ -6001,9 +6147,19 @@ function vizLayout() {
     Viz.hold = new Float32Array(n);
     Viz.fall = new Float32Array(n);
   }
-  Viz.bands = [];
+  Viz.bands = vizBands(n, false);
+  Viz.sbands = vizBands(VIZ_SPEC_BANDS, true);
+  vizDraw();
+}
+
+/* n bands from 40 Hz to 16 kHz, spaced evenly in pitch, as ranges of FFT bins.
+   `smooth` (the other styles, which read the quick analyser and draw smooth lines): a band
+   narrower than two bins, down in the bass, reads between the two bins nearest its center
+   instead, so neighbouring bands don't come out equal and show up as flat steps. */
+function vizBands(n, smooth) {
+  const bands = [];
   const rate = Viz.actx?.sampleRate || 48000;
-  const bins = Viz.freq?.length || 4096;
+  const bins = smooth ? (Viz.quickFreq?.length || 1024) : (Viz.freq?.length || 4096);
   const hz = rate / (bins * 2);
   const lo = 40;
   const hi = Math.min(16000, rate / 2);
@@ -6014,39 +6170,88 @@ function vizLayout() {
     const b = Math.min(bins - 1, Math.max(a, Math.ceil(f1 / hz) - 1));
     // +3 dB per octave above 1 kHz (less below), so ordinary music reads level
     // across the range instead of sloping down to the right like raw FFT data.
-    Viz.bands.push({ a, b, tilt: 3 * Math.log2(Math.sqrt(f0 * f1) / 1000) });
+    // The bars also turn the bass down 3 dB per octave below 1 kHz; the other styles
+    // only 1 dB, so the kick drum and bass line show as strongly as you hear them.
+    const fc = Math.sqrt(f0 * f1);
+    const tilt = (fc < 1000 && smooth ? 1 : 3) * Math.log2(fc / 1000);
+    const band = { a, b, tilt };
+    if (smooth && f1 - f0 < hz * 2) {
+      band.at = Math.min(bins - 2, Math.sqrt(f0 * f1) / hz);
+    }
+    bands.push(band);
   }
-  vizDraw();
+  return bands;
+}
+
+/* How loud one band is, from 0 (VIZ_FLOOR or quieter) to 1 (VIZ_CEIL): its loudest bin in
+   `f` (the bars' or the quick analyser's data), or the blend for a narrow band. volFix
+   undoes the volume setting. */
+function vizBandLevel(band, volFix, f = Viz.freq) {
+  let m = -Infinity;
+  if (band.at !== undefined) {
+    // Silent bins read -Infinity, which can't be blended, so they count as -200 dB.
+    const k = Math.floor(band.at);
+    const lo = Math.max(-200, f[k]);
+    const hi = Math.max(-200, f[k + 1]);
+    m = lo + (hi - lo) * (band.at - k);
+  } else {
+    for (let k = band.a; k <= band.b; k++) {
+      if (f[k] > m) {
+        m = f[k];
+      }
+    }
+  }
+  return Math.max(0, Math.min(1, (m + volFix + band.tilt - VIZ_FLOOR) / (VIZ_CEIL - VIZ_FLOOR)));
 }
 
 const vizActive = () => Viz.shown && engine === 'local' && !audioEl.paused && !!Viz.analyser;
 
-/* One animation step: bars jump up to the level and sink back; caps hold, then fall. */
+/* One animation step: read the sound, move the chosen style along, draw. It keeps
+   going while music plays and until everything has settled after it stops. */
 function vizStep(now) {
   Viz.raf = 0;
-  const dt = Math.min(0.1, Viz.last ? (now - Viz.last) / 1000 : 0.016);
+  const gap = Viz.last ? now - Viz.last : 0;
+  const dt = Math.min(0.1, gap ? gap / 1000 : 0.016);
   Viz.last = now;
   const live = vizActive();
+  const bars = vizStyle() === 'spectrum';
   if (live) {
-    Viz.analyser.getFloatFrequencyData(Viz.freq);
+    if (bars) {
+      Viz.analyser.getFloatFrequencyData(Viz.freq);
+    } else {
+      Viz.quick.getFloatFrequencyData(Viz.quickFreq);
+    }
   }
+  const hearing = live && !audioEl.muted;
   // Level shouldn't shrink when you turn the volume down.
   const volFix = audioEl.muted ? 0 : -20 * Math.log10(Math.max(0.02, audioEl.volume));
-  const floor = -82;
-  const ceil = -18;
+  let moving;
+  if (bars) {
+    moving = vizStepBars(dt, hearing, volFix);
+  } else {
+    for (let i = 0; i < VIZ_SPEC_BANDS; i++) {
+      const band = Viz.sbands[i];
+      Viz.raw[i] = hearing && band ? vizBandLevel(band, volFix, Viz.quickFreq) : 0;
+    }
+    moving = vizStepBands(dt, Viz.raw);
+    if (live && gap) {
+      vizPace(gap);
+    }
+  }
+  vizDraw();
+  if (Viz.shown && (live || moving)) {
+    Viz.raf = requestAnimationFrame(vizStep);
+  } else {
+    Viz.last = 0;
+  }
+}
+
+/* The bars jump up to the level and sink back; caps hold, then fall.
+   Returns true while any bar or cap is still up. */
+function vizStepBars(dt, hearing, volFix) {
   let moving = false;
   for (let i = 0; i < Viz.bars.length; i++) {
-    let target = 0;
-    if (live && !audioEl.muted) {
-      const { a, b, tilt } = Viz.bands[i];
-      let m = -Infinity;
-      for (let k = a; k <= b; k++) {
-        if (Viz.freq[k] > m) {
-          m = Viz.freq[k];
-        }
-      }
-      target = Math.max(0, Math.min(1, (m + volFix + tilt - floor) / (ceil - floor)));
-    }
+    const target = hearing ? vizBandLevel(Viz.bands[i], volFix) : 0;
     const bar = Viz.bars[i] = Math.max(target, Viz.bars[i] - dt * 1.9);
     if (bar >= Viz.peaks[i]) {
       Viz.peaks[i] = bar;
@@ -6062,20 +6267,29 @@ function vizStep(now) {
       moving = true;
     }
   }
-  vizDraw();
-  if (Viz.shown && (live || moving)) {
-    Viz.raf = requestAnimationFrame(vizStep);
-  } else {
-    Viz.last = 0;
-  }
+  return moving;
 }
 
 function vizDraw() {
-  const g = Viz.g;
-  const { w, h, dpr } = Viz;
   if (!Viz.colors) {
     vizColors();
   }
+  const style = vizStyle();
+  if (style !== Viz.style) {
+    vizRestart(style);
+  }
+  // The bars draw on the 2D canvas, the other styles (below) on the WebGL one.
+  const gpu = style !== 'spectrum';
+  if (VG.canvas.hidden === gpu) {
+    VG.canvas.hidden = !gpu;
+    Viz.canvas.hidden = gpu;
+  }
+  if (gpu) {
+    VIZ_DRAW[style]();
+    return;
+  }
+  const g = Viz.g;
+  const { w, h, dpr } = Viz;
   const C = Viz.colors;
   g.clearRect(0, 0, w, h);
   const n = Viz.bars.length;
@@ -6118,6 +6332,22 @@ function vizDraw() {
     g.fillRect(caps[k], caps[k + 1], caps[k + 2], capH);
   }
   g.restore();
+}
+
+/* A new style starts from silence, so nothing left over from the last time it ran shows up. */
+function vizRestart(style) {
+  Viz.style = style;
+  for (const a of [Viz.bars, Viz.peaks, Viz.hold, Viz.fall, Viz.spec, Viz.lift, Viz.liftEcho]) {
+    a.fill(0);
+  }
+  Viz.gain = 0.3;
+  Viz.hist.length = 0;
+  Viz.histAcc = 0;
+  Viz.bgKey = null;
+  // Full resolution again; vizPace lowers it only if this style runs slow.
+  VG.scale = 1;
+  VG.frameMs = 0;
+  VG.settle = 30;
 }
 
 function vizKick() {
@@ -6169,6 +6399,1130 @@ function vizPlace(slot, showViz, showToggle) {
   Viz.el.addEventListener('dblclick', e => {
     if (!e.target.closest('button') && Viz.el.classList.contains('viz')) {
       toggleFullscreen(Viz.el);
+    }
+  });
+}
+
+/* ---------- visualizer styles ----------
+   Settings → Appearance → Visualizer picks how the sound is drawn. "Spectrum" is the
+   VLC-style bars above. The other four recreate looks Levi collected, in the colors of
+   whichever accent is on (the --viz-* tokens, plus --viz-haze/-grid/-star):
+     Horizon  glowing spectrum lines stacked into the distance over a reflective floor
+     Terrain  a 3D landscape of the last two seconds, curving away over a grid
+     Halo     bars standing out from a ring on a field of stars
+     Pulse    thin lines mirrored above and below a glowing center line
+   All four read the same 96 bands, turned up to fill the stage (Viz.lift), and the styles
+   with depth also read the last two seconds of them (Viz.hist).
+   They're drawn with WebGL on the graphics card (the "visualizer GPU" section below): the
+   canvas 2D version took 15–45 ms a frame on Levi's PC, which showed as choppy motion.
+   Each frame a style describes its shapes once (a "scene"); the GPU draws it small and
+   blurred for the glow and reflections, then sharp on the stage. The background (haze,
+   stars, Terrain's floor) is painted once with canvas 2D and reused as a picture. */
+
+/* One step of the styles' sound data. `raw` holds this frame's 96 band levels (0..1).
+   Returns true while anything is still moving, so the animation can stop once it settles. */
+function vizStepBands(dt, raw) {
+  const n = VIZ_SPEC_BANDS;
+  // Rise at once and settle quickly, so hits land with the music (tested against real
+  // songs: shapes follow the kick drum closely without flickering), and blend each band
+  // with its neighbours so the lines move like one smooth surface.
+  const rise = 1 - Math.exp(-dt * 60);
+  const fall = 1 - Math.exp(-dt * 12);
+  let loudest = 0;
+  for (let i = 0; i < n; i++) {
+    const target = (raw[Math.max(0, i - 1)] + raw[i] * 2 + raw[Math.min(n - 1, i + 1)]) / 4;
+    const was = Viz.spec[i];
+    Viz.spec[i] = was + (target - was) * (target > was ? rise : fall);
+    loudest = Math.max(loudest, Viz.spec[i]);
+  }
+  // Fit the picture to the song: the loudest band of the last few seconds reaches full
+  // height and anything 32 dB below it sits on the floor, so quiet recordings fill the
+  // stage like loud ones and the shapes keep their contrast. The top never goes below
+  // 0.3, so near-silence isn't turned up and still looks quiet.
+  Viz.gain = Math.max(loudest, Viz.gain - dt * 0.05, 0.3);
+  const bottom = Math.max(0, Viz.gain - VIZ_WINDOW);
+  let moving = false;
+  for (let i = 0; i < n; i++) {
+    const lifted = Math.max(0, Math.min(1, (Viz.spec[i] - bottom) / (Viz.gain - bottom)));
+    Viz.lift[i] = lifted;
+    // A copy that falls more slowly (top to floor in about 0.6 s): Halo and Pulse draw it
+    // beside the live level as a short trail.
+    Viz.liftEcho[i] = Math.max(lifted, Viz.liftEcho[i] - dt * 1.6);
+    if (lifted > 0.002 || Viz.liftEcho[i] > 0.002) {
+      moving = true;
+    }
+  }
+  // Save the levels every VIZ_HISTORY_STEP seconds, reusing the oldest row's memory.
+  Viz.t += dt;
+  Viz.histAcc += dt;
+  if (Viz.histAcc >= VIZ_HISTORY_STEP) {
+    Viz.histAcc %= VIZ_HISTORY_STEP;
+    const row = Viz.hist.length >= VIZ_HISTORY ? Viz.hist.pop() : new Float32Array(n);
+    row.set(Viz.lift);
+    row.loudest = loudest;
+    Viz.hist.unshift(row);
+    Viz.histCount++;
+  }
+  // Lines still sliding back into the distance count as moving too.
+  for (const row of Viz.hist) {
+    if (row.loudest > 0.002) {
+      moving = true;
+    }
+  }
+  return moving;
+}
+
+/* ---------- small helpers ---------- */
+/* "#rgb", "#rrggbb" or "rgba(r,g,b,a)" → [r, g, b, a], so colors can be mixed and faded. */
+function vzRGB(css) {
+  const s = String(css || '').trim();
+  let m = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (m) {
+    const hex = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
+    const n = parseInt(hex, 16);
+    return [n >> 16 & 255, n >> 8 & 255, n & 255, 1];
+  }
+  m = s.match(/^rgba?\(([^)]+)\)$/i);
+  if (m) {
+    const p = m[1].split(',').map(Number);
+    return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+  }
+  return [0, 0, 0, 0];
+}
+
+const vzMix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const vzCss = (c, alpha = 1) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${Math.max(0, Math.min(1, c[3] * alpha)).toFixed(3)})`;
+const vzFade = (c, alpha) => [c[0], c[1], c[2], c[3] * alpha];
+
+/* A value from a band array at position u (0 = lowest band, 1 = highest), interpolated. */
+function vzAt(arr, u) {
+  const x = Math.max(0, Math.min(1, u)) * (arr.length - 1);
+  const i = Math.floor(x);
+  const j = Math.min(arr.length - 1, i + 1);
+  return arr[i] + (arr[j] - arr[i]) * (x - i);
+}
+
+/* 0 at the very ends of a line, 1 once `edge` of the way in: shapes rise from the floor. */
+function vzTaper(u, edge) {
+  const t = Math.max(0, Math.min(1, Math.min(u, 1 - u) / edge));
+  return t * t * (3 - 2 * t);
+}
+
+/* Repeatable random numbers, so stars stay put. */
+function vzRandom(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* A reusable offscreen canvas, resized when the stage changes size. */
+function vzLayer(name, w, h) {
+  Viz.layers ||= {};
+  let c = Viz.layers[name];
+  if (!c) {
+    c = Viz.layers[name] = document.createElement('canvas');
+  }
+  if (c.width !== w || c.height !== h) {
+    c.width = w;
+    c.height = h;
+  }
+  return c;
+}
+
+/* The spectra for the styles with depth, newest first: the live sound in front, then the
+   saved ones, each `depth` steps back. Lines slide back smoothly between saves instead of
+   jumping. every = 2 keeps every other saved spectrum (rows 0.1 s apart), always the same
+   ones, so a row keeps its shape as it moves away. `id` stays with a row as it moves back
+   (the live sound is -1), so a style can pick the same rows every frame. */
+function vzRows(slots, every = 1) {
+  const slide = Viz.histAcc / VIZ_HISTORY_STEP;
+  const rows = [{ data: Viz.lift, depth: 0, id: -1 }];
+  for (let j = 0; j < Viz.hist.length; j++) {
+    const id = Viz.histCount - j;
+    if (id % every !== 0) {
+      continue;
+    }
+    const depth = (j + slide) / every;
+    if (depth >= slots) {
+      break;
+    }
+    rows.push({ data: Viz.hist[j], depth, id });
+  }
+  return rows;
+}
+
+/* The same smooth curve the canvas version drew (a quadratic bend at each point, passing
+   through the midpoints between them), cut into short straight pieces for the GPU:
+   us/vs are the control points, `steps` pieces per bend. Peaks stay rounded instead of
+   coming to a point at every band. */
+function vzSmooth(us, vs, steps = 6) {
+  const n = us.length;
+  const outU = [us[0]];
+  const outV = [vs[0]];
+  let au = us[0];
+  let av = vs[0];
+  for (let i = 1; i < n - 1; i++) {
+    const bu = (us[i] + us[i + 1]) / 2;
+    const bv = (vs[i] + vs[i + 1]) / 2;
+    for (let k = 1; k <= steps; k++) {
+      const t = k / steps;
+      const a = (1 - t) * (1 - t);
+      const b = 2 * (1 - t) * t;
+      const c = t * t;
+      outU.push(a * au + b * us[i] + c * bu);
+      outV.push(a * av + b * vs[i] + c * bv);
+    }
+    au = bu;
+    av = bv;
+  }
+  outU.push(us[n - 1]);
+  outV.push(vs[n - 1]);
+  return [outU, outV];
+}
+
+/* A point on the color sweep used by Pulse (0 = left, 1 = right): the ramp's warmest
+   color on the left to its coolest on the right. */
+function vzSweepStops() {
+  const R = Viz.colors.rgb;
+  return [[0, R.top], [0.14, R.top], [0.42, R.high], [0.74, R.mid], [1, vzMix(R.mid, R.peak, 0.4)]];
+}
+
+/* ---------- backgrounds (canvas 2D, painted once per size/style/theme) ---------- */
+/* The camera for Terrain, shared by its floor (painted into the background) and its
+   hills. It stands low, left of the rows and turned to the right, so the newest hills
+   loom on the left and the rows sweep away to the right. The ground curves down with
+   distance, like the edge of a planet, which bends the far rows. */
+function vzTerrainView() {
+  const { w, h } = Viz;
+  const cx = w * 0.53;
+  const horizon = h * 0.4;
+  const focal = Math.min(w * 0.55, h);
+  const eye = 1.25;       // camera height
+  const camX = 2.6;       // camera position along the rows
+  const yaw = -0.5;       // turned to the right
+  const cosY = Math.cos(yaw);
+  const sinY = Math.sin(yaw);
+  const bend = 0.01;      // how fast the ground falls away
+  const view = {
+    horizon,
+    span: 8,              // width of a row
+    z0: 2.4,              // distance to the nearest row
+    dz: 0.5,              // gap between rows
+    maxH: 2.4             // tallest hill
+  };
+  view.project = (X, Y, Z) => {
+    const dx = X - camX;
+    const xr = dx * cosY - Z * sinY;
+    const zr = Math.max(0.25, dx * sinY + Z * cosY);
+    const drop = bend * (xr * xr + zr * zr);
+    return [cx + xr * focal / zr, horizon + (eye - Y + drop) * focal / zr];
+  };
+  return view;
+}
+
+/* Terrain's floor: a faint plane (so gaps between hills show ground, not sky) and the grid. */
+function vzTerrainFloor(g) {
+  const { h, dpr } = Viz;
+  const R = Viz.colors.rgb;
+  const dark = Viz.colors.dark;
+  const { project, horizon, span, z0, dz } = vzTerrainView();
+  const X0 = -span * 0.75;
+  const X1 = span * 0.75;
+  const zNear = z0 * 0.5;
+  const zFar = z0 + dz * 22;
+  const ground = new Path2D();
+  const edge = (X, Z, first) => {
+    const [x, y] = project(X, 0, Z);
+    first ? ground.moveTo(x, y) : ground.lineTo(x, y);
+  };
+  for (let s = 0; s <= 24; s++) {
+    edge(X0 + (X1 - X0) * s / 24, zNear, s === 0);
+  }
+  for (let s = 1; s <= 16; s++) {
+    edge(X1, zNear + (zFar - zNear) * s / 16, false);
+  }
+  for (let s = 23; s >= 0; s--) {
+    edge(X0 + (X1 - X0) * s / 24, zFar, false);
+  }
+  for (let s = 15; s >= 1; s--) {
+    edge(X0, zNear + (zFar - zNear) * s / 16, false);
+  }
+  ground.closePath();
+  const floorCol = vzMix(R.low, R.bg, dark ? 0.55 : 0.6);
+  const floorFill = g.createLinearGradient(0, horizon, 0, h);
+  floorFill.addColorStop(0, vzCss(floorCol, 0));
+  floorFill.addColorStop(0.35, vzCss(floorCol, dark ? 0.55 : 0.45));
+  floorFill.addColorStop(1, vzCss(floorCol, dark ? 0.8 : 0.65));
+  g.fillStyle = floorFill;
+  g.fill(ground);
+  g.lineWidth = Math.max(1, 0.8 * dpr);
+  for (let i = 0; i <= 18; i++) {
+    const X = X0 + i / 18 * (X1 - X0);
+    g.beginPath();
+    for (let s = 0; s <= 16; s++) {
+      const [x, y] = project(X, 0, zNear + (zFar - zNear) * s / 16);
+      s ? g.lineTo(x, y) : g.moveTo(x, y);
+    }
+    g.strokeStyle = vzCss(R.grid, 0.8);
+    g.stroke();
+  }
+  for (let j = 0; j <= 16; j++) {
+    const Z = zNear + (zFar - zNear) * Math.pow(j / 16, 1.25);
+    g.beginPath();
+    for (let s = 0; s <= 24; s++) {
+      const [x, y] = project(X0 + s / 24 * (X1 - X0), 0, Z);
+      s ? g.lineTo(x, y) : g.moveTo(x, y);
+    }
+    g.strokeStyle = vzCss(R.grid, 0.9 * (1 - j / 17));
+    g.stroke();
+  }
+}
+
+/* The style's background (fill, haze, stars, Terrain's floor). Returns the canvas and
+   whether it was just repainted (so the GPU copy needs refreshing). */
+function vzBackground(style) {
+  const { w, h, dpr } = Viz;
+  const C = Viz.colors;
+  const R = C.rgb;
+  const c = vzLayer('bg', w, h);
+  const key = [style, w, h, C.dark, C.bg].join('|');
+  if (Viz.bgKey === key) {
+    return [c, false];
+  }
+  Viz.bgKey = key;
+  const g = c.getContext('2d');
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = C.bg;
+  g.fillRect(0, 0, w, h);
+  // Soft light in the accent's color behind the shapes, like the glow behind each reference image.
+  const hazeAt = { horizon: [0.5, 0.58], terrain: [0.42, 0.62], halo: [0.5, 0.5], pulse: [0.5, 0.5] }[style];
+  const hx = w * hazeAt[0];
+  const hy = h * hazeAt[1];
+  const haze = g.createRadialGradient(hx, hy, 0, hx, hy, Math.max(w, h) * 0.62);
+  haze.addColorStop(0, C.haze);
+  haze.addColorStop(0.55, vzCss(R.haze, 0.35));
+  haze.addColorStop(1, vzCss(R.haze, 0));
+  g.fillStyle = haze;
+  g.fillRect(0, 0, w, h);
+  // Stars: fine specks everywhere for Halo, only in the sky for Terrain.
+  if (style === 'halo' || style === 'terrain') {
+    const rnd = vzRandom(style === 'halo' ? 7 : 11);
+    const count = Math.round(w * h / (style === 'halo' ? 900 : 2600) / dpr / dpr);
+    const skyH = style === 'terrain' ? h * 0.46 : h;
+    for (let i = 0; i < count; i++) {
+      const x = rnd() * w;
+      const y = rnd() * skyH;
+      const bright = rnd();
+      g.fillStyle = vzCss(R.star, 0.15 + bright * bright * 0.85);
+      const s = (bright > 0.93 ? 1.6 : 1) * dpr;
+      g.fillRect(x, y, s, s);
+    }
+  }
+  if (style === 'terrain') {
+    vzTerrainFloor(g);
+  }
+  return [c, true];
+}
+
+/* ---------- visualizer GPU (WebGL) ----------
+   A scene is a list of batches of triangle strips. Every vertex carries its position in
+   stage pixels, and for lines the direction to widen it in (the shader widens lines and
+   softens their edges itself, so they stay smooth at any size). Colors come from a small
+   "ramp" texture: each row is one gradient, and a vertex says which row and how far
+   along it, so a line or wall can change color along its length or height. */
+const VG = {
+  ok: null,         // null = not tried yet, true = ready, false = WebGL isn't available
+  gl: null,
+  canvas: null,
+  scale: 1,         // drawing resolution (vizPace lowers it if frames run slow)
+  frameMs: 0,       // running average of the time between frames
+  settle: 0,        // frames to wait before judging the speed again
+  bgKey: '',
+  size: [0, 0],
+  small: [0, 0]
+};
+const VG_FLOATS = 9;          // x, y, normal x, normal y, side, half width, alpha, ramp position, ramp row
+const VG_RAMP_W = 64;
+const VG_RAMP_ROWS = 256;
+
+const VG_SHAPE_VS = `
+attribute vec2 a_pos;
+attribute vec2 a_nrm;
+attribute vec3 a_line;
+attribute vec2 a_ramp;
+uniform vec2 u_res;
+uniform float u_scale;
+uniform float u_minHalf;
+varying float v_dist;
+varying float v_half;
+varying vec2 v_ramp;
+varying float v_alpha;
+void main() {
+  vec2 p = a_pos * u_scale;
+  float alpha = a_line.z;
+  if (a_line.y > 0.0) {
+    float halfW = a_line.y * u_scale;
+    float drawn = max(halfW, u_minHalf);
+    float ext = drawn + 1.0;
+    p += a_nrm * a_line.x * ext;
+    v_dist = a_line.x * ext;
+    v_half = drawn;
+    alpha *= halfW / drawn;
+  } else {
+    v_dist = 0.0;
+    v_half = -1.0;
+  }
+  v_ramp = a_ramp;
+  v_alpha = alpha;
+  vec2 clip = p / (u_res * u_scale) * 2.0 - 1.0;
+  gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
+}`;
+
+const VG_SHAPE_FS = `
+precision mediump float;
+uniform sampler2D u_rampTex;
+varying float v_dist;
+varying float v_half;
+varying vec2 v_ramp;
+varying float v_alpha;
+void main() {
+  float cover = v_half < 0.0 ? 1.0 : clamp(v_half + 0.5 - abs(v_dist), 0.0, 1.0);
+  vec2 uv = vec2((clamp(v_ramp.x, 0.0, 1.0) * ${VG_RAMP_W - 1}.0 + 0.5) / ${VG_RAMP_W}.0, (v_ramp.y + 0.5) / ${VG_RAMP_ROWS}.0);
+  vec4 c = texture2D(u_rampTex, uv);
+  float a = c.a * v_alpha * cover;
+  gl_FragColor = vec4(c.rgb * a, a);
+}`;
+
+const VG_IMAGE_VS = `
+attribute vec2 a_pos;
+attribute vec2 a_uv;
+attribute float a_alpha;
+uniform vec2 u_res;
+varying vec2 v_uv;
+varying float v_alpha;
+void main() {
+  v_uv = a_uv;
+  v_alpha = a_alpha;
+  vec2 clip = a_pos / u_res * 2.0 - 1.0;
+  gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
+}`;
+
+const VG_IMAGE_FS = `
+precision mediump float;
+uniform sampler2D u_tex;
+varying vec2 v_uv;
+varying float v_alpha;
+void main() {
+  gl_FragColor = texture2D(u_tex, v_uv) * v_alpha;
+}`;
+
+// A 9-tap Gaussian blur along u_step (run once across, once down).
+const VG_BLUR_FS = `
+precision mediump float;
+uniform sampler2D u_tex;
+uniform vec2 u_step;
+varying vec2 v_uv;
+varying float v_alpha;
+void main() {
+  vec4 s = texture2D(u_tex, v_uv) * 0.2270270270;
+  s += (texture2D(u_tex, v_uv + u_step * 1.3846153846) + texture2D(u_tex, v_uv - u_step * 1.3846153846)) * 0.3162162162;
+  s += (texture2D(u_tex, v_uv + u_step * 3.2307692308) + texture2D(u_tex, v_uv - u_step * 3.2307692308)) * 0.0702702703;
+  gl_FragColor = s;
+}`;
+
+/* Compile a shader program and look up its attributes and uniforms. */
+function vgProgram(gl, vsSrc, fsSrc, attribs, uniforms) {
+  const make = (type, src) => {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      throw new Error(gl.getShaderInfoLog(sh));
+    }
+    return sh;
+  };
+  const p = gl.createProgram();
+  gl.attachShader(p, make(gl.VERTEX_SHADER, vsSrc));
+  gl.attachShader(p, make(gl.FRAGMENT_SHADER, fsSrc));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+    throw new Error(gl.getProgramInfoLog(p));
+  }
+  const prog = { p, a: {}, u: {} };
+  for (const n of attribs) {
+    prog.a[n] = gl.getAttribLocation(p, n);
+  }
+  for (const n of uniforms) {
+    prog.u[n] = gl.getUniformLocation(p, n);
+  }
+  return prog;
+}
+
+/* A texture for pictures and blur steps: smooth scaling, no repeating. */
+function vgTexture(gl) {
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+}
+
+/* Set WebGL up on the stage's second canvas (first use only). False if it can't run,
+   in which case the bars are shown instead. */
+function vgReady() {
+  if (VG.ok !== null) {
+    return VG.ok;
+  }
+  VG.ok = false;
+  const c = VG.canvas;
+  if (!c) {
+    return false;
+  }
+  try {
+    const gl = c.getContext('webgl', {
+      alpha: false,
+      antialias: true,
+      depth: false,
+      stencil: false,
+      premultipliedAlpha: true,
+      preserveDrawingBuffer: false,
+      powerPreference: 'high-performance'
+    });
+    if (!gl) {
+      return false;
+    }
+    VG.gl = gl;
+    VG.shape = vgProgram(gl, VG_SHAPE_VS, VG_SHAPE_FS, ['a_pos', 'a_nrm', 'a_line', 'a_ramp'], ['u_res', 'u_scale', 'u_minHalf', 'u_rampTex']);
+    VG.image = vgProgram(gl, VG_IMAGE_VS, VG_IMAGE_FS, ['a_pos', 'a_uv', 'a_alpha'], ['u_res', 'u_tex']);
+    VG.blur = vgProgram(gl, VG_IMAGE_VS, VG_BLUR_FS, ['a_pos', 'a_uv', 'a_alpha'], ['u_res', 'u_tex', 'u_step']);
+    VG.shapeBuf = gl.createBuffer();
+    VG.imageBuf = gl.createBuffer();
+    VG.rampTex = vgTexture(gl);
+    VG.rampData = new Uint8Array(VG_RAMP_W * VG_RAMP_ROWS * 4);
+    VG.bgTex = vgTexture(gl);
+    VG.fbo = [0, 1].map(() => ({ tex: vgTexture(gl), fb: gl.createFramebuffer() }));
+    VG.bgKey = '';
+    VG.small = [0, 0];
+    VG.ok = true;
+  } catch (e) {
+    console.warn('Visualizer styles need WebGL', e);
+    VG.ok = false;
+  }
+  return VG.ok;
+}
+
+/* ---------- scenes: what a style draws this frame ---------- */
+function vgScene() {
+  vgReady();
+  return {
+    data: VG.verts || (VG.verts = new Float32Array(VG_FLOATS * 65536)),
+    count: 0,          // vertices so far
+    batches: [],       // { blend: 'over' | 'add', first, count }
+    rows: 0,           // ramp rows used
+    joinNext: false
+  };
+}
+
+/* A gradient row in the ramp texture: stops are [position 0..1, [r, g, b, a]]. */
+function vgRow(sc, stops) {
+  const row = Math.min(sc.rows, VG_RAMP_ROWS - 1);
+  sc.rows++;
+  const d = VG.rampData;
+  let k = 0;
+  for (let x = 0; x < VG_RAMP_W; x++) {
+    const t = x / (VG_RAMP_W - 1);
+    while (k < stops.length - 2 && t > stops[k + 1][0]) {
+      k++;
+    }
+    const [a, ca] = stops[k];
+    const [b, cb] = stops[Math.min(stops.length - 1, k + 1)];
+    const f = b > a ? Math.max(0, Math.min(1, (t - a) / (b - a))) : 0;
+    const c = vzMix(ca, cb, t <= a ? 0 : f);
+    const i = (row * VG_RAMP_W + x) * 4;
+    d[i] = c[0];
+    d[i + 1] = c[1];
+    d[i + 2] = c[2];
+    d[i + 3] = Math.round(Math.max(0, Math.min(1, c[3])) * 255);
+  }
+  return row;
+}
+
+/* Start a batch of shapes drawn with one kind of blending ('add' = light adds up). */
+function vgBatch(sc, blend) {
+  sc.batches.push({ blend, first: sc.count, count: 0 });
+  sc.joinNext = false;
+}
+
+/* Make room for more vertices. */
+function vgRoom(sc, more) {
+  const need = (sc.count + more + 4) * VG_FLOATS;
+  if (need > sc.data.length) {
+    const bigger = new Float32Array(Math.max(need, sc.data.length * 2));
+    bigger.set(sc.data);
+    sc.data = VG.verts = bigger;
+  }
+}
+
+function vgVert(sc, x, y, nx, ny, side, half, alpha, s, row) {
+  const d = sc.data;
+  let i = sc.count * VG_FLOATS;
+  d[i++] = x;
+  d[i++] = y;
+  d[i++] = nx;
+  d[i++] = ny;
+  d[i++] = side;
+  d[i++] = half;
+  d[i++] = alpha;
+  d[i++] = s;
+  d[i] = row;
+  sc.count++;
+  sc.batches[sc.batches.length - 1].count++;
+}
+
+/* Strips in one batch are chained with two repeated vertices (invisible triangles). */
+function vgJoin(sc, x, y, nx, ny, side, half, alpha, s, row) {
+  if (sc.joinNext) {
+    const d = sc.data;
+    const last = (sc.count - 1) * VG_FLOATS;
+    vgVert(sc, d[last], d[last + 1], d[last + 2], d[last + 3], d[last + 4], d[last + 5], d[last + 6], d[last + 7], d[last + 8]);
+    vgVert(sc, x, y, nx, ny, side, half, alpha, s, row);
+  }
+  sc.joinNext = true;
+}
+
+/* A line through pts [x0, y0, x1, y1, …], `half` pixels either side of it. `sAt(x, y)`
+   gives the position along the color row for each point. */
+function vgLine(sc, pts, half, alpha, row, sAt) {
+  const n = pts.length / 2;
+  if (n < 2) {
+    return;
+  }
+  vgRoom(sc, n * 2);
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, i - 1);
+    const b = Math.min(n - 1, i + 1);
+    let tx = pts[b * 2] - pts[a * 2];
+    let ty = pts[b * 2 + 1] - pts[a * 2 + 1];
+    const len = Math.hypot(tx, ty) || 1;
+    tx /= len;
+    ty /= len;
+    const x = pts[i * 2];
+    const y = pts[i * 2 + 1];
+    const s = sAt(x, y);
+    if (i === 0) {
+      vgJoin(sc, x, y, -ty, tx, -1, half, alpha, s, row);
+    }
+    vgVert(sc, x, y, -ty, tx, -1, half, alpha, s, row);
+    vgVert(sc, x, y, -ty, tx, 1, half, alpha, s, row);
+  }
+}
+
+/* A filled band between two edges given as matching points: top [x, y, …] and bottom
+   [x, y, …]. sTop/sBottom give each point's position along the color row. */
+function vgBand(sc, top, bottom, alpha, row, sTop, sBottom) {
+  const n = top.length / 2;
+  vgRoom(sc, n * 2);
+  for (let i = 0; i < n; i++) {
+    const tx = top[i * 2];
+    const ty = top[i * 2 + 1];
+    const bx = bottom[i * 2];
+    const by = bottom[i * 2 + 1];
+    if (i === 0) {
+      vgJoin(sc, tx, ty, 0, 0, 0, -1, alpha, sTop(tx, ty), row);
+    }
+    vgVert(sc, tx, ty, 0, 0, 0, -1, alpha, sTop(tx, ty), row);
+    vgVert(sc, bx, by, 0, 0, 0, -1, alpha, sBottom(bx, by), row);
+  }
+}
+
+/* Draw the scene's batches into whatever is bound, at `scale` target pixels per stage pixel. */
+function vgDrawScene(sc, scale, minHalf) {
+  const gl = VG.gl;
+  const P = VG.shape;
+  gl.useProgram(P.p);
+  gl.bindBuffer(gl.ARRAY_BUFFER, VG.shapeBuf);
+  const stride = VG_FLOATS * 4;
+  gl.enableVertexAttribArray(P.a.a_pos);
+  gl.vertexAttribPointer(P.a.a_pos, 2, gl.FLOAT, false, stride, 0);
+  gl.enableVertexAttribArray(P.a.a_nrm);
+  gl.vertexAttribPointer(P.a.a_nrm, 2, gl.FLOAT, false, stride, 8);
+  gl.enableVertexAttribArray(P.a.a_line);
+  gl.vertexAttribPointer(P.a.a_line, 3, gl.FLOAT, false, stride, 16);
+  gl.enableVertexAttribArray(P.a.a_ramp);
+  gl.vertexAttribPointer(P.a.a_ramp, 2, gl.FLOAT, false, stride, 28);
+  gl.uniform2f(P.u.u_res, Viz.w, Viz.h);
+  gl.uniform1f(P.u.u_scale, scale);
+  gl.uniform1f(P.u.u_minHalf, minHalf);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, VG.rampTex);
+  gl.uniform1i(P.u.u_rampTex, 0);
+  gl.enable(gl.BLEND);
+  for (const b of sc.batches) {
+    if (b.count < 3) {
+      continue;
+    }
+    gl.blendFunc(gl.ONE, b.blend === 'add' ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
+    gl.drawArrays(gl.TRIANGLE_STRIP, b.first, b.count);
+  }
+  gl.disableVertexAttribArray(P.a.a_nrm);
+  gl.disableVertexAttribArray(P.a.a_line);
+  gl.disableVertexAttribArray(P.a.a_ramp);
+}
+
+/* Draw a texture onto a rectangle of the target. Corners: [x0, y0, x1, y1] in target
+   pixels; uv [u0, v0, u1, v1]; alpha at the top and bottom edges. */
+function vgImage(prog, tex, tw, th, rect, uv, alphaTop, alphaBottom) {
+  const gl = VG.gl;
+  const [x0, y0, x1, y1] = rect;
+  const [u0, v0, u1, v1] = uv;
+  const q = new Float32Array([
+    x0, y0, u0, v0, alphaTop,
+    x1, y0, u1, v0, alphaTop,
+    x0, y1, u0, v1, alphaBottom,
+    x1, y1, u1, v1, alphaBottom
+  ]);
+  gl.useProgram(prog.p);
+  gl.bindBuffer(gl.ARRAY_BUFFER, VG.imageBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, q, gl.STREAM_DRAW);
+  gl.enableVertexAttribArray(prog.a.a_pos);
+  gl.vertexAttribPointer(prog.a.a_pos, 2, gl.FLOAT, false, 20, 0);
+  gl.enableVertexAttribArray(prog.a.a_uv);
+  gl.vertexAttribPointer(prog.a.a_uv, 2, gl.FLOAT, false, 20, 8);
+  gl.enableVertexAttribArray(prog.a.a_alpha);
+  gl.vertexAttribPointer(prog.a.a_alpha, 1, gl.FLOAT, false, 20, 16);
+  gl.uniform2f(prog.u.u_res, tw, th);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.uniform1i(prog.u.u_tex, 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  gl.disableVertexAttribArray(prog.a.a_uv);
+  gl.disableVertexAttribArray(prog.a.a_alpha);
+}
+
+/* Render a style's scene: background, reflection and glow from a small blurred copy,
+   then the sharp shapes. Textures are stored bottom-up, so v = 1 is the top edge. */
+function vgRender(style, sc, { reflectAt = 0, reflectAlpha = 0, reflectDepth = 0, squash = 1, glow = 0.8, blur = 6 } = {}) {
+  const gl = VG.gl;
+  const { w, h, dpr } = Viz;
+  const dark = Viz.colors.dark;
+  // Size the drawing surface (vizPace may be running it below full resolution).
+  const cw = Math.max(1, Math.round(w * VG.scale));
+  const ch = Math.max(1, Math.round(h * VG.scale));
+  if (VG.canvas.width !== cw || VG.canvas.height !== ch) {
+    VG.canvas.width = cw;
+    VG.canvas.height = ch;
+  }
+  // This frame's colors and shapes.
+  gl.bindTexture(gl.TEXTURE_2D, VG.rampTex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, VG_RAMP_W, VG_RAMP_ROWS, 0, gl.RGBA, gl.UNSIGNED_BYTE, VG.rampData);
+  gl.bindBuffer(gl.ARRAY_BUFFER, VG.shapeBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, sc.data.subarray(0, sc.count * VG_FLOATS), gl.STREAM_DRAW);
+  // The background picture, re-sent only after it's repainted.
+  const [bg, fresh] = vzBackground(style);
+  if (fresh || VG.bgKey !== Viz.bgKey) {
+    VG.bgKey = Viz.bgKey;
+    gl.bindTexture(gl.TEXTURE_2D, VG.bgTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bg);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  }
+  // Glow is light added on top, so it only makes sense on the dark background.
+  const glowing = dark && glow > 0;
+  const [A, B] = VG.fbo;
+  if (reflectAt || glowing) {
+    const sw = Math.max(1, Math.round(w / 4));
+    const sh = Math.max(1, Math.round(h / 4));
+    if (VG.small[0] !== sw || VG.small[1] !== sh) {
+      VG.small = [sw, sh];
+      for (const f of VG.fbo) {
+        gl.bindTexture(gl.TEXTURE_2D, f.tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, sw, sh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, f.fb);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, f.tex, 0);
+      }
+    }
+    // The shapes, a quarter size (thin lines are kept at least a pixel wide).
+    gl.bindFramebuffer(gl.FRAMEBUFFER, A.fb);
+    gl.viewport(0, 0, sw, sh);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    vgDrawScene(sc, sw / w, 0.6);
+    // Blurred across into B, then down back into A. Wider blurs take a second round.
+    gl.disable(gl.BLEND);
+    const sigma = Math.max(0.5, blur * dpr / 4);
+    const rounds = sigma > 2.5 ? 2 : 1;
+    const stepPx = sigma / (2 * Math.sqrt(rounds));
+    for (let r = 0; r < rounds; r++) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, B.fb);
+      gl.useProgram(VG.blur.p);
+      gl.uniform2f(VG.blur.u.u_step, stepPx / sw, 0);
+      vgImage(VG.blur, A.tex, sw, sh, [0, 0, sw, sh], [0, 1, 1, 0], 1, 1);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, A.fb);
+      gl.useProgram(VG.blur.p);
+      gl.uniform2f(VG.blur.u.u_step, 0, stepPx / sh);
+      vgImage(VG.blur, B.tex, sw, sh, [0, 0, sw, sh], [0, 1, 1, 0], 1, 1);
+    }
+  }
+  // The stage.
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, cw, ch);
+  gl.disable(gl.BLEND);
+  vgImage(VG.image, VG.bgTex, cw, ch, [0, 0, cw, ch], [0, 1, 1, 0], 1, 1);
+  gl.enable(gl.BLEND);
+  if (reflectAt) {
+    // Everything above the floor, flipped below it (squashed, as if seen at a low angle)
+    // and fading out `reflectDepth` below.
+    const bottom = Math.min(h, reflectAt + reflectDepth);
+    const reach = (bottom - reflectAt) / squash;
+    const alpha = dark ? reflectAlpha : reflectAlpha * 0.75;
+    const k = cw / w;
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    vgImage(VG.image, A.tex, cw, ch, [0, reflectAt * k, cw, bottom * k],
+      [0, 1 - reflectAt / h, 1, 1 - Math.max(0, reflectAt - reach) / h],
+      alpha, alpha * (1 - (bottom - reflectAt) / reflectDepth));
+  }
+  if (glowing) {
+    gl.blendFunc(gl.ONE, gl.ONE);
+    vgImage(VG.image, A.tex, cw, ch, [0, 0, cw, ch], [0, 1, 1, 0], glow, glow);
+  }
+  vgDrawScene(sc, cw / w, 0.5);
+}
+
+/* Keep the motion smooth: if frames keep taking longer than ~24 ms (under ~40 fps), draw
+   at a lower resolution (down to 60 %). Called once per animation frame with the time
+   since the last one. */
+function vizPace(ms) {
+  if (ms > 100) {
+    return; // a pause (tab hidden, window moved), not a slow frame
+  }
+  VG.frameMs = VG.frameMs ? VG.frameMs * 0.95 + ms * 0.05 : ms;
+  if (VG.settle > 0) {
+    VG.settle--;
+    return;
+  }
+  if (VG.frameMs > 24 && VG.scale > 0.6) {
+    VG.scale = Math.max(0.6, VG.scale - 0.15);
+    VG.settle = 60;
+    VG.frameMs = 0;
+  }
+}
+
+/* ---------- Horizon: spectra stacked into the distance over a glossy floor ---------- */
+function vzHorizon() {
+  const { w, h, dpr } = Viz;
+  const R = Viz.colors.rgb;
+  const dark = Viz.colors.dark;
+  const sc = vgScene();
+  const floorY = h * 0.66;
+  const slots = 34;          // how many lines deep the stack goes
+  const rows = vzRows(slots);
+  const left = w * 0.08;
+  const right = w * 0.92;
+  const amp = h * 0.32;
+  // Older lines shrink toward a vanishing point up and to the right, so the stack
+  // reads as depth: each line is the sound a moment earlier, a little further away.
+  const vpX = w * 0.66;
+  const vpY = floorY - h * 0.9;
+  // As many points per line as the canvas version had (about one per 7 pixels), smoothed
+  // the same way, so the peaks keep their shape.
+  const P = Math.max(40, Math.min(140, Math.round(w / (7 * dpr))));
+  // One color ramp for every line: the higher a point (the louder), the warmer.
+  const lineRow = vgRow(sc, [[0, R.mid], [0.42, R.high], [0.78, R.top], [1, R.peak]]);
+  const rampH = amp * 0.8 + h * 0.1;
+  const byHeight = (x, y) => (floorY - y) / rampH;
+  // A see-through sheet under every third line: stacked, they read as a glowing curtain
+  // that melts into the dark at both ends.
+  const sheetCol = dark ? R.high : R.mid;
+  const sheetRow = vgRow(sc, [[0, vzFade(sheetCol, 0)], [0.08, sheetCol], [0.9, sheetCol], [1, vzFade(sheetCol, 0.2)]]);
+  const byX = (x) => (x - left) / (right - left);
+  const shapes = [];
+  // Back to front, so the newest line is drawn on top.
+  for (let k = rows.length - 1; k >= 0; k--) {
+    const { data, depth, id } = rows[k];
+    const z = depth / slots;              // 0 = now (front), 1 = the back of the stack
+    const near = 1 - z;
+    const scale = 1 - z * 0.22;
+    const fade = Math.min(1, slots - depth); // the last line fades out instead of vanishing
+    const us = [];
+    const vs = [];
+    for (let i = 0; i <= P; i++) {
+      const u = i / P;
+      us.push(left + (right - left) * u);
+      vs.push(floorY - amp * vzTaper(u, 0.05) * Math.pow(vzAt(data, u), 1.15));
+    }
+    const [xs, ys] = vzSmooth(us, vs, 3);
+    const pts = new Float32Array(xs.length * 2);
+    for (let i = 0; i < xs.length; i++) {
+      pts[i * 2] = vpX + (xs[i] - vpX) * scale;
+      pts[i * 2 + 1] = vpY + (ys[i] - vpY) * scale;
+    }
+    shapes.push({
+      pts,
+      sheet: id % 3 === 0 || id === -1,
+      base: vpY + (floorY - vpY) * scale,
+      sheetAlpha: (dark ? 0.1 : 0.13) * (0.4 + 0.6 * near) * fade,
+      alpha: (0.12 + 0.88 * Math.pow(near, 1.6)) * fade,
+      half: (0.8 + 0.9 * near) * dpr / 2
+    });
+  }
+  vgBatch(sc, 'over');
+  for (const S of shapes) {
+    if (S.sheet) {
+      const floor = new Float32Array(S.pts.length);
+      for (let i = 0; i < S.pts.length; i += 2) {
+        floor[i] = S.pts[i];
+        floor[i + 1] = S.base;
+      }
+      vgBand(sc, S.pts, floor, S.sheetAlpha, sheetRow, byX, byX);
+    }
+  }
+  vgBatch(sc, dark ? 'add' : 'over');
+  for (const S of shapes) {
+    vgLine(sc, S.pts, S.half, S.alpha, lineRow, byHeight);
+  }
+  // The horizon: a thin line of light along the floor.
+  const hzRow = vgRow(sc, [[0, vzFade(R.mid, 0)], [0.2, vzFade(R.mid, 0.55)], [0.8, vzFade(R.mid, 0.55)], [1, vzFade(R.mid, 0)]]);
+  const x0 = left - w * 0.04;
+  const x1 = right + w * 0.04;
+  const hzX = (x) => (x - x0) / (x1 - x0);
+  vgBand(sc, [x0, floorY, x1, floorY], [x0, floorY + Math.max(1, dpr), x1, floorY + Math.max(1, dpr)], 1, hzRow, hzX, hzX);
+  vgRender('horizon', sc, { reflectAt: floorY + dpr, reflectAlpha: 0.42, reflectDepth: h * 0.3, glow: 0.85, blur: 7 });
+}
+
+/* ---------- Terrain: the last two seconds as a landscape curving away ---------- */
+function vzTerrain() {
+  const { w, dpr } = Viz;
+  const R = Viz.colors.rgb;
+  const dark = Viz.colors.dark;
+  const sc = vgScene();
+  // The live sound is the nearest row of hills; every other saved spectrum stands behind it.
+  const slots = 18;
+  const rows = vzRows(slots, 2);
+  const { project, span, z0, dz, maxH } = vzTerrainView();
+  // As many points per row as the canvas version had, smoothed the same way.
+  const P = Math.max(24, Math.min(80, Math.round(w / (15 * dpr))));
+  // Far rows fade into this: the night sky in the dark theme, a soft tint in the light one.
+  const haze = dark ? vzMix(R.low, R.bg, 0.55) : vzMix(R.mid, R.bg, 0.45);
+  vgBatch(sc, 'over');
+  // Rows from the back to the front, so nearer hills hide the ones behind them.
+  for (let k = rows.length - 1; k >= 0; k--) {
+    const { data, depth } = rows[k];
+    // A silent row would only be a stray line along the ground, so it's left out
+    // (with no sound at all, the scene is just the floor and the stars).
+    if (Math.max(...data) < 0.004) {
+      continue;
+    }
+    const near = 1 - depth / slots;
+    const fog = Math.pow(1 - near, 1.3) * (dark ? 0.72 : 0.6);
+    const Z = z0 + dz * depth;
+    const Xs = [];
+    const Hs = [];
+    for (let i = 0; i <= P; i++) {
+      const u = i / P;
+      // Neighbouring bands are blended so the hills come out rounded, not spiky.
+      let level = 0;
+      for (let s = -2; s <= 2; s++) {
+        level += vzAt(data, u + s / 150) * (3 - Math.abs(s)) / 9;
+      }
+      Xs.push((u - 0.5) * span);
+      Hs.push(maxH * Math.pow(level, 1.15) * vzTaper(u, 0.035));
+    }
+    // The hill line is smoothed, then each point is placed in the scene with the ground
+    // right below it, so the wall fills down to the floor.
+    const [sx, sh] = vzSmooth(Xs, Hs, 5);
+    const top = new Float32Array(sx.length * 2);
+    const bottom = new Float32Array(sx.length * 2);
+    for (let i = 0; i < sx.length; i++) {
+      const [tx, ty] = project(sx[i], sh[i], Z);
+      const [bx, by] = project(sx[i], 0, Z);
+      top[i * 2] = tx;
+      top[i * 2 + 1] = ty;
+      bottom[i * 2] = bx;
+      bottom[i * 2 + 1] = by;
+    }
+    // Colored by height, measured at the middle of the row: the ramp's deepest color at
+    // the foot, rising through it to the brightest at the tallest peaks. Nearer hills
+    // look taller on screen, so they run hotter; older rows cool down to the "high"
+    // color and fade into the distance.
+    const [, footY] = project(0, 0, Z);
+    const [, peakY] = project(0, maxH * (0.72 + 0.2 * (1 - near)), Z);
+    const hot = Math.pow(near, 1.2);
+    const stops = dark
+      ? [[0, R.low], [0.3, R.mid], [0.6, R.high], [0.86, vzMix(R.high, R.top, hot)], [1, vzMix(R.high, R.peak, hot)]]
+      : [[0, R.low], [0.3, R.mid], [0.62, R.high], [1, vzMix(R.high, R.top, hot)]];
+    const wallRow = vgRow(sc, stops.map(([at, col]) => [at, vzMix(col, haze, fog)]));
+    const byHeight = (x, y) => (footY - y) / (footY - peakY);
+    // The row at the back fades out as it leaves, instead of vanishing at once.
+    const alpha = Math.min(1, slots - depth);
+    vgBand(sc, top, bottom, alpha, wallRow, byHeight, byHeight);
+    // Faint facets down the faces of the nearer hills, and a bright ridge on top.
+    if (near > 0.4) {
+      const facetRow = vgRow(sc, [[0, vzFade(dark ? R.peak : R.bg, 0.1 * near)], [1, vzFade(dark ? R.peak : R.bg, 0.1 * near)]]);
+      for (let i = 0; i <= P; i++) {
+        const [fx, fy] = project(Xs[i], Hs[i], Z);
+        const [gx, gy] = project(Xs[i], 0, Z);
+        vgLine(sc, [fx, fy, gx, gy], Math.max(0.5, 0.3 * dpr), alpha, facetRow, () => 0);
+      }
+    }
+    const peakCol = vzMix(vzMix(R.high, dark ? R.top : R.high, hot), haze, fog);
+    const ridgeCol = vzFade(dark ? vzMix(peakCol, R.peak, 0.35) : vzMix(peakCol, R.low, 0.3), 0.35 + 0.4 * near);
+    const ridgeRow = vgRow(sc, [[0, ridgeCol], [1, ridgeCol]]);
+    vgLine(sc, top, (0.5 + near * 0.6) * dpr / 2, alpha, ridgeRow, () => 0);
+  }
+  vgRender('terrain', sc, { glow: 0.5, blur: 8 });
+}
+
+/* ---------- Halo: bars standing out from a ring ---------- */
+function vzHalo() {
+  const { w, h, dpr } = Viz;
+  const R = Viz.colors.rgb;
+  const dark = Viz.colors.dark;
+  const sc = vgScene();
+  const m = Math.min(w, h);
+  const cx = w / 2;
+  const cy = h / 2;
+  // The ring breathes a little with the bass.
+  let bass = 0;
+  for (let i = 0; i < 8; i++) {
+    bass += Viz.lift[i] / 8;
+  }
+  const ring = m * 0.21 * (1 + bass * 0.05);
+  const N = Math.max(40, Math.min(112, 2 * Math.round(Math.PI * ring / (13 * dpr))));
+  const bw = 2 * Math.PI * ring / N * 0.74 / 2;
+  const maxL = m * 0.25;
+  const minL = m * 0.012;
+  const spin = Viz.t * 0.05;
+  const half = N / 2;
+  // Bright where a bar leaves the ring, deepening toward its tip.
+  const barRow = vgRow(sc, [[0, vzMix(R.high, R.peak, dark ? 0.22 : 0)], [0.45, vzMix(R.high, R.mid, 0.5)], [1, dark ? vzMix(R.mid, R.low, 0.6) : R.low]]);
+  vgBatch(sc, 'over');
+  for (let i = 0; i < N; i++) {
+    // Mirrored around the ring (lows at the top, highs at the bottom); the right half
+    // shows the sound from a moment ago, so the two sides never quite match.
+    const onRight = i < half;
+    const u = onRight ? i / half : (N - i) / half;
+    const v = vzAt(onRight ? Viz.liftEcho : Viz.lift, u * 0.94);
+    const len = minL + maxL * Math.pow(v, 1.2);
+    const ang = spin + i / N * Math.PI * 2;
+    const cos = Math.cos(ang);
+    const sin = Math.sin(ang);
+    // A bar pointing up from the ring, turned into place around the center.
+    const at = (x, y) => [cx + cos * x - sin * y, cy + sin * x + cos * y];
+    const [ax, ay] = at(-bw, -ring);
+    const [bx, by] = at(bw, -ring);
+    const [tx0, ty0] = at(-bw, -ring - len);
+    const [tx1, ty1] = at(bw, -ring - len);
+    vgBand(sc, [ax, ay, bx, by], [tx0, ty0, tx1, ty1], 1, barRow, () => 0, () => 1);
+  }
+  vgRender('halo', sc, { glow: 0.5, blur: 8 });
+}
+
+/* ---------- Pulse: lines mirrored above and below a glowing center line ---------- */
+function vzPulse() {
+  const { w, h, dpr } = Viz;
+  const R = Viz.colors.rgb;
+  const dark = Viz.colors.dark;
+  const sc = vgScene();
+  const cy = h / 2;
+  const pad = w * 0.03;
+  const gap = Math.max(5, 6.5 * dpr);
+  const lw = Math.max(2, 3 * dpr);
+  const n = Math.max(12, Math.floor((w - pad * 2) / gap));
+  const maxH = h * 0.38;
+  const sweepRow = vgRow(sc, vzSweepStops());
+  const byX = (x) => (x - pad) / (w - pad * 2);
+  // Lines are brightest where they cross the center and soften toward their tips.
+  const reach = maxH * 1.15;
+  const fadeStops = [[0, 0.25], [0.4, 0.85], [0.5, 1], [0.6, 0.85], [1, 0.25]];
+  const fadeAt = (y) => {
+    const t = Math.max(0, Math.min(1, (y - (cy - reach)) / (reach * 2)));
+    for (let i = 1; i < fadeStops.length; i++) {
+      if (t <= fadeStops[i][0]) {
+        const [a, fa] = fadeStops[i - 1];
+        const [b, fb] = fadeStops[i];
+        return fa + (fb - fa) * (t - a) / (b - a);
+      }
+    }
+    return 0.25;
+  };
+  vgBatch(sc, dark ? 'add' : 'over');
+  for (let i = 0; i < n; i++) {
+    const x = pad + (i + 0.5) * (w - pad * 2) / n;
+    // Bass in the middle, highs toward both edges (each side mirrors the other).
+    const u = Math.abs(x - w / 2) / (w / 2 - pad);
+    const edge = vzTaper(0.5 + u * 0.5, 0.1);
+    const back = i % 2 === 1;   // every other line is a taller, dimmer echo
+    const v = vzAt(back ? Viz.liftEcho : Viz.lift, u * 0.9);
+    const len = Math.max(dpr, maxH * edge * Math.pow(v, 1.05) * (back ? 1.12 : 1));
+    const lineAlpha = back ? 0.32 : 1;
+    // The line in pieces at the fade's steps, so its brightness follows the fade.
+    const ys = [cy - len];
+    for (const [t] of fadeStops) {
+      const y = cy - reach + t * reach * 2;
+      if (y > cy - len && y < cy + len) {
+        ys.push(y);
+      }
+    }
+    ys.push(cy + len);
+    vgRoom(sc, ys.length * 2);
+    for (let k = 0; k < ys.length; k++) {
+      const a = lineAlpha * fadeAt(ys[k]);
+      const s = byX(x);
+      if (k === 0) {
+        vgJoin(sc, x - lw / 2, ys[k], 0, 0, 0, -1, a, s, sweepRow);
+      }
+      vgVert(sc, x - lw / 2, ys[k], 0, 0, 0, -1, a, s, sweepRow);
+      vgVert(sc, x + lw / 2, ys[k], 0, 0, 0, -1, a, s, sweepRow);
+    }
+  }
+  // The center line, with a brighter core.
+  const x0 = pad;
+  const x1 = w - pad;
+  vgBand(sc, [x0, cy - lw * 0.6, x1, cy - lw * 0.6], [x0, cy + lw * 0.6, x1, cy + lw * 0.6], 1, sweepRow, byX, byX);
+  const core = vzFade(R.peak, dark ? 0.55 : 0.35);
+  const coreRow = vgRow(sc, [[0, core], [1, core]]);
+  const ch = Math.max(0.5, dpr * 0.5);
+  vgBand(sc, [x0, cy - ch, x1, cy - ch], [x0, cy + ch, x1, cy + ch], 1, coreRow, () => 0, () => 0);
+  vgRender('pulse', sc, { glow: 0.9, blur: 7 });
+}
+
+const VIZ_DRAW = {
+  horizon: vzHorizon,
+  terrain: vzTerrain,
+  halo: vzHalo,
+  pulse: vzPulse
+};
+
+/* The WebGL layer: a second canvas on the stage, shown instead of the bars' canvas while
+   one of these styles is on. If the graphics card resets, the bars stand in until it's back. */
+{
+  VG.canvas = document.createElement('canvas');
+  VG.canvas.id = 'vizGL';
+  VG.canvas.hidden = true;
+  Viz.canvas.after(VG.canvas);
+  VG.canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    VG.ok = false;
+    if (Viz.shown) {
+      vizDraw();
+    }
+  });
+  VG.canvas.addEventListener('webglcontextrestored', () => {
+    VG.ok = null;
+    VG.small = [0, 0];
+    if (Viz.shown) {
+      vizDraw();
+      vizKick();
     }
   });
 }
@@ -7251,6 +8605,7 @@ function applyTheme() {
     }
   }
   Viz.colors = null;
+  Viz.bgKey = null;
   if (Viz.shown) {
     vizDraw();
   }
@@ -7322,6 +8677,44 @@ function candsList(t, compact) {
     </section>`;
 }
 
+/* "Up next": every song left in the queue, in its own scrolling list. */
+function upNextHTML(emptyNote) {
+  const upcoming = S.queue.slice(S.index + 1);
+  if (!upcoming.length) {
+    return when(emptyNote, () => `<section><h3>Up next</h3><p class="muted small">${emptyNote}</p></section>`);
+  }
+  const count = `${upcoming.length.toLocaleString()} song${upcoming.length === 1 ? '' : 's'}`;
+  return `
+    <section class="upnext">
+      <h3>Up next <span class="upnext-count">${count}</span></h3>
+      <div class="upnext-list">${queueList(upcoming, S.index + 1, false, UPNEXT_BATCH)}</div>
+    </section>`;
+}
+
+// A long queue is drawn 150 songs at a time, more as you scroll, so the panel stays quick.
+const UPNEXT_BATCH = 150;
+document.addEventListener('scroll', e => {
+  const list = e.target;
+  if (list.classList?.contains('upnext-list') && list.scrollTop + list.clientHeight > list.scrollHeight - 600) {
+    moreRows($('.tl', list));
+  }
+}, { capture: true, passive: true });
+
+/* Redraw an area that holds the up-next list, keeping the list's scroll position while
+   the same song is playing (it only jumps back to the top when the song changes). */
+function keepUpNextScroll(box, draw) {
+  const list = $('.upnext-list', box);
+  const top = list && box.dataset.upnextFor === String(S.index) ? list.scrollTop : 0;
+  draw();
+  box.dataset.upnextFor = String(S.index);
+  const fresh = $('.upnext-list', box);
+  if (fresh && top) {
+    // Draw enough rows to reach where the list was scrolled to.
+    while (fresh.scrollHeight < top + fresh.clientHeight * 2 && moreRows($('.tl', fresh))) { }
+    fresh.scrollTop = top;
+  }
+}
+
 function renderPanel(force = false) {
   const body = $('#panelBody');
   const ps = $('#panelStage');
@@ -7329,7 +8722,7 @@ function renderPanel(force = false) {
     return;
   }
   const t = cur();
-  const nextIds = S.queue.slice(S.index + 1, S.index + 8).map(x => x.id + x.title).join(',');
+  const nextIds = S.queue.slice(S.index + 1).map(x => x.id + x.title).join(',');
   const sig = [
     t?.id, t?.title, t?.artist, S.index, t?._ci, t?._cands?.length, S.loadedFor, S.loading, nextIds, S.panel,
     t?._dl?.key, !!dlFor(t)
@@ -7348,21 +8741,19 @@ function renderPanel(force = false) {
       </div>`;
     return;
   }
-  const upnext = S.queue.slice(S.index + 1, S.index + 8);
-  const upNext = upnext.length
-    ? `<section class="upnext"><h3>Up next</h3>${queueList(upnext, S.index + 1, false)}</section>`
-    : `<section><h3>Up next</h3><p class="muted small">Nothing queued after this.</p></section>`;
-  body.innerHTML = `
-    <div>
-      <div class="pn-title">${esc(t.title)}</div>
-      <div class="pn-sub">${creditLine(t)}</div>
-    </div>
-    <div class="row">
-      <button class="btn ghost sm" data-action="add-current">${svg('plus')}Add to playlist</button>
-      <button class="btn ghost sm" data-action="video">${svg('theater')}Theater</button>
-    </div>
-    ${candsHTML(t, true)}
-    ${upNext}`;
+  keepUpNextScroll(body, () => {
+    body.innerHTML = `
+      <div>
+        <div class="pn-title">${esc(t.title)}</div>
+        <div class="pn-sub">${creditLine(t)}</div>
+      </div>
+      <div class="row">
+        <button class="btn ghost sm" data-action="add-current">${svg('plus')}Add to playlist</button>
+        <button class="btn ghost sm" data-action="video">${svg('theater')}Theater</button>
+      </div>
+      ${candsHTML(t, true)}
+      ${upNextHTML('Nothing queued after this.')}`;
+  });
 }
 
 {
@@ -7499,6 +8890,14 @@ function renderSide() {
         <span class="pl-name">${esc(p.name)}</span><span class="pl-count">${p.tracks.length}</span>
       </button>`).join('')
     : `<div class="pl-empty">No playlists yet</div>`;
+  // Local files gets its own tab once something has been imported.
+  const localCount = LocalLib.meta.size;
+  const localTab = when(localCount, () => `
+    <nav class="nav nav-local" aria-label="Library">
+      <button class="${on('local')}" data-action="nav" data-view="local">
+        ${svg('note')}<span class="lbl">Local files</span><span class="count">${localCount}</span>
+      </button>
+    </nav>`);
 
   $('#side').innerHTML = `
     <div class="brand">
@@ -7506,6 +8905,7 @@ function renderSide() {
       <span class="brand-name">Muse</span>
     </div>
     <nav class="nav" aria-label="Main">${navButtons}</nav>
+    ${localTab}
     <div class="pl-head">
       <span>Playlists</span>
       <button data-action="new-playlist" title="New playlist" aria-label="New playlist">${svg('plus')}</button>
@@ -7567,14 +8967,16 @@ function trackRow(t, i, { lid, ctx, art, start, isCur, playlist }) {
     </div>`;
 }
 
-function trackList(tracks, ctx, { art = true, head = true, pid = null, start = 0, noalb = false } = {}) {
+function trackList(tracks, ctx, { art = true, head = true, pid = null, start = 0, noalb = false, limit = Infinity } = {}) {
   const lid = 'L' + (++listSeq);
-  LISTS.set(lid, { tracks, ctx, pid, start });
+  // `limit`: draw only the first rows now; moreRows() adds the rest as the list scrolls.
+  const shown = Math.min(tracks.length, limit);
+  LISTS.set(lid, { tracks, ctx, pid, start, art, shown });
   const c = cur();
   const playlist = ctx === 'playlist' ? getPl(pid) : null;
   const multiDisc = ctx === 'album' && new Set(tracks.map(t => t.disc)).size > 1;
   let lastDisc = null;
-  const rows = tracks.map((t, i) => {
+  const rows = tracks.slice(0, shown).map((t, i) => {
     let sep = '';
     if (multiDisc && t.disc !== lastDisc) {
       sep = `<div class="disc-sep">Disc ${t.disc}</div>`;
@@ -7589,6 +8991,26 @@ function trackList(tracks, ctx, { art = true, head = true, pid = null, start = 0
       <span>Title</span><span class="h-alb">Album</span><span class="r h-dur">Time</span><span></span>
     </div>`);
   return `<div class="tl ${art ? '' : 'noart'} ${noalb && art ? 'noalb' : ''}" data-list="${lid}">${header}${rows}</div>`;
+}
+
+/* Add the next batch of rows to a list drawn with a `limit`. False when all are shown. */
+function moreRows(tl, count = 200) {
+  const L = tl && LISTS.get(tl.dataset.list);
+  if (!L || L.shown >= L.tracks.length) {
+    return false;
+  }
+  const c = cur();
+  const playlist = L.ctx === 'playlist' ? getPl(L.pid) : null;
+  const end = Math.min(L.tracks.length, L.shown + count);
+  let html = '';
+  for (let i = L.shown; i < end; i++) {
+    const t = L.tracks[i];
+    const isCur = L.ctx === 'queue' ? i + L.start === S.index : sameTrack(t, c);
+    html += trackRow(t, i, { lid: tl.dataset.list, ctx: L.ctx, art: L.art, start: L.start, isCur, playlist });
+  }
+  tl.insertAdjacentHTML('beforeend', html);
+  L.shown = end;
+  return true;
 }
 
 function refreshPlayingRows() {
@@ -7624,7 +9046,13 @@ function playFromList(L, i) {
     playIndex(i + (L.start || 0));
     return;
   }
-  playList(L.tracks, i);
+  // A playlist (imported Spotify ones too) or an album plays as a whole from this song;
+  // anywhere else only the song itself plays.
+  if (L.ctx === 'playlist' || L.ctx === 'album') {
+    playList(L.tracks, i);
+    return;
+  }
+  playOne(L.tracks[i]);
 }
 
 function rowMenu(anchor, x) {
@@ -7663,6 +9091,7 @@ function rowMenu(anchor, x) {
         if (ok) {
           await LocalLib.remove(t.localId);
           renderView(true);
+          renderSide();
           toast('Removed from local files');
         }
       }
@@ -7698,6 +9127,7 @@ const VIEWS = {
   artist: viewArtist,
   album: viewAlbum,
   import: viewImport,
+  local: viewLocal,
   settings: viewSettings
 };
 
@@ -8603,8 +10033,8 @@ function viewPlaylist(v) {
 }
 
 /* ================= queue ================= */
-function queueList(tracks, start, head) {
-  return trackList(tracks, 'queue', { head, start });
+function queueList(tracks, start, head, limit = Infinity) {
+  return trackList(tracks, 'queue', { head, start, limit });
 }
 
 function viewQueue(v) {
@@ -8641,7 +10071,6 @@ function viewNow(v) {
     v.innerHTML = backBtn() + emptyState('Nothing is playing', 'Pick a song and its video fills this view.', searchButton());
     return;
   }
-  const upnext = S.queue.slice(S.index + 1, S.index + 8);
   // Cover art shows until the video is on screen; local files keep it (under the visualizer).
   const poster = (playsLocal(t) || S.loadedFor !== t.id) && t.art ? `background-image:url('${esc(bigArt(t.art))}')` : '';
   const vizMode = playsLocal(t) && S.stageMode !== 'art';
@@ -8659,7 +10088,7 @@ function viewNow(v) {
           ${when(!playsLocal(t) || vizMode, () => `<button class="btn ghost" data-action="video-full">${svg('full')}${vizMode ? 'Fullscreen visualizer' : 'Fullscreen video'}</button>`)}
         </div>
         ${candsHTML(t, false)}
-        ${when(upnext.length, () => `<section class="upnext"><h3>Up next</h3>${queueList(upnext, S.index + 1, false)}</section>`)}
+        ${upNextHTML('')}
       </aside>
     </div>`;
 }
@@ -8695,7 +10124,6 @@ function viewImport(v, tok) {
       <button class="btn solid" data-action="import-text">Create playlist</button>
     </section>`;
   wireDropZone();
-  wireLocalSearch();
 }
 
 /* ================= settings ================= */
@@ -8740,6 +10168,13 @@ function viewSettings(v) {
           <option value="aqua">Aqua (green)</option>
         </select>
       </label>
+      <label class="field"><span>Visualizer</span>
+        <select class="input" id="vizStyleSel" style="max-width:240px">
+          ${VIZ_STYLES.map(st => `<option value="${st.id}">${st.name}</option>`).join('')}
+        </select>
+      </label>
+      <p class="note" id="vizStyleNote" style="margin:-6px 0 16px" hidden>This browser can't draw the other styles
+        (WebGL, its graphics-card drawing, is turned off), so the bars show instead.</p>
       <button class="btn ghost" data-action="toggle-panel">Now playing panel: ${S.panel ? 'on' : 'off'}</button>
     </section>
     ${fileWarning}
@@ -8805,6 +10240,17 @@ function viewSettings(v) {
     S.theme = themeSel.value;
     save();
     applyTheme();
+  };
+  const vizSel = $('#vizStyleSel');
+  vizSel.value = vizStyle();
+  $('#vizStyleNote').hidden = vgReady();
+  vizSel.onchange = () => {
+    S.settings.vizStyle = vizSel.value;
+    save();
+    if (Viz.shown) {
+      vizDraw();
+      vizKick();
+    }
   };
   const accentSel = $('#accentSel');
   accentSel.value = accentName();
@@ -9090,13 +10536,6 @@ const A = {
     dlRefresh();
   },
   'dl-open': () => dlApi('/api/dl/open', {}).catch(e => toast(e.message, 5000)),
-  'local-toggle': el => {
-    const box = el.closest('.local-lib');
-    const open = box.classList.toggle('closed') === false;
-    store.set('localListOpen', open);
-    el.setAttribute('aria-expanded', open);
-    el.title = open ? 'Hide the list' : 'Show the list';
-  },
   'stage-mode': () => {
     S.stageMode = S.stageMode === 'art' ? 'viz' : 'art';
     store.set('stageMode', S.stageMode);
@@ -9194,7 +10633,7 @@ const A = {
   },
   'top-track': () => {
     if (TOP_TRACK) {
-      playList([TOP_TRACK], 0, { shuffle: false });
+      playOne(TOP_TRACK);
     }
   },
   'artist-play': async (el) => {
@@ -9851,7 +11290,8 @@ function bringLocalFilesHome() {
       store.set('localPending', 0);
       hydrateLocalArt();
       toast(`Moved ${added} local file${added === 1 ? '' : 's'} into Muse`);
-      if (S.view === 'import') {
+      renderSide();
+      if (S.view === 'import' || S.view === 'local') {
         renderView(true);
       }
     }
