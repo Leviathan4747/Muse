@@ -37,13 +37,43 @@ Double-click **`start.bat`**. It replaces an older Python server on the app’s 
 
 Use `http://localhost:8765/muse.html`. Opening `muse.html` directly or using `127.0.0.1` can cause YouTube playback errors.
 
-### 3. Add a YouTube API key
+### 3. Get a YouTube Data API v3 key
 
-1. In Google Cloud, create a project and enable **YouTube Data API v3**.
-2. Create an API key and allow `http://localhost:8765/*` in its website restrictions.
-3. In Muse’s **Settings**, paste the key and choose **Test key**.
+Muse uses a free **YouTube Data API v3** key to find the music video for each song. You set it up once. It takes about 10 minutes and doesn't need a credit card or billing.
 
-Finding new video matches uses API quota. Muse saves matches to reduce repeat searches.
+**A. Create a project**
+
+1. Go to [console.cloud.google.com](https://console.cloud.google.com) and sign in with your Google account. The first time, agree to the terms of service.
+2. Click the project picker at the top of the page (next to the Google Cloud logo), then **New project**.
+3. Name it `Muse` (any name works) and click **Create**. When it finishes, check that the project picker shows **Muse**.
+
+**B. Turn on YouTube Data API v3**
+
+4. Open the menu (☰) and go to **APIs & Services → Library**.
+5. Search for `YouTube Data API v3`, open it, and click **Enable**.
+
+**C. Create the key**
+
+6. Go to **APIs & Services → Credentials**.
+7. Click **Create credentials → API key**. The new key is a long code that starts with `AIza`. Copy it, or come back to this page later and click **Show key**. If the window asks for restrictions right away, you can set them there using step 8.
+
+**D. Lock the key to Muse**
+
+This keeps anyone else from using your key if it ever leaks.
+
+8. On the Credentials page, click the key's name to edit it:
+   - Under **Application restrictions**, choose **Websites**, click **Add**, enter `http://localhost:8765/*`, and click **Done**.
+   - Under **API restrictions**, choose **Restrict key** and tick **YouTube Data API v3**.
+   - Click **Save**.
+9. Wait about 5 minutes. A new key and changes to its restrictions take a few minutes to start working.
+
+**E. Add the key to Muse**
+
+10. Start Muse with `start.bat`, open **Settings → YouTube**, paste the key, and choose **Test key**. When it says the key works, it's saved.
+
+**How far the free key goes**
+
+Finding the video for a song you haven't played before uses one YouTube search (two if the first search doesn't turn up a real music video). Google allows **100 searches a day** per project, so that's about 50–100 new songs a day. The count resets at midnight Pacific time. Muse saves every match, so replaying songs, saved downloads, and local files cost nothing. If you hit the limit, Muse says so, and songs that are already matched keep playing.
 
 ## Imports and local audio
 
@@ -123,6 +153,8 @@ If you previously used the app at `127.0.0.1`, Muse can transfer its saved brows
 |---|---|
 | Videos do not play, or YouTube shows error 150/153 | Close the app and launch `start.bat`. Confirm the address is `http://localhost:8765/muse.html`, not `file:///` or `127.0.0.1`. |
 | API key does not allow this address | Add `http://localhost:8765/*` to the key’s website restrictions in Google Cloud, then test it again in Settings. |
+| Test key says the API isn't enabled or the key is invalid | Check that the project picker in Google Cloud shows the same project the key belongs to, and that **YouTube Data API v3** is enabled there (step 5). Wait 5 minutes after changes, then test again. |
+| YouTube API quota is used up for today | The 100 daily searches are spent. Songs you've already played still work; new songs can be matched again after midnight Pacific time. |
 | Spotify import says it needs the helper | Close **Muse Server** and relaunch `start.bat` to load the current server. |
 | `py` or `python` is not recognized | Install Python 3 with **Add Python to PATH** enabled. The launcher tries both commands. |
 | Downloads fail | Choose **Update downloader** in Settings. If a rate-limit pause is shown, let the queue resume. |
