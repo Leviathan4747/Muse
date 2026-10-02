@@ -273,6 +273,7 @@ try {
   --viz-haze: rgba(89,67,237,.2);      /* soft light behind the shapes */
   --viz-grid: rgba(116,80,255,.3);     /* Terrain's floor grid */
   --viz-star: rgba(243,237,255,.75);   /* Halo and Terrain stars */
+  --viz-cool: #4fd2ff;                 /* cyan for Aura, Orb, Field and Dunes */
 }
 :root[data-theme="light"][data-accent="violet"] {
   --accent: #5037df;
@@ -297,6 +298,7 @@ try {
   --viz-haze: rgba(116,59,222,.13);
   --viz-grid: rgba(67,36,150,.22);
   --viz-star: rgba(67,36,150,.4);
+  --viz-cool: #1b78c9;
 }
 
 * {
@@ -1424,6 +1426,368 @@ textarea.input {
 
 .strip .tile {
   margin: 0;
+}
+
+/* ---------- home (the search page with nothing typed) ---------- */
+.home-hi {
+  font-size: 30px;
+  font-weight: 820;
+  letter-spacing: var(--ls-display);
+  margin: 4px 0 18px;
+}
+
+.home-note {
+  color: var(--text-2);
+  margin: -10px 0 26px;
+}
+
+/* Quick tiles: what you played lately, two rows of wide tiles like a streaming home page. */
+.quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(250px,1fr));
+  gap: 10px;
+  margin-bottom: 34px;
+}
+
+.quick[hidden] {
+  display: none;
+}
+
+.qt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  height: 64px;
+  padding-right: 60px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--fill);
+  text-align: left;
+  cursor: pointer;
+  transition: background .14s;
+}
+
+.qt:hover,
+.qt:focus-visible {
+  background: var(--fill-2);
+}
+
+.qt-art {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  box-shadow: 0 0 16px rgba(0,0,0,.22);
+}
+
+.qt-art .art,
+.qt-art .mosaic {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
+.qt-art.round .face {
+  width: 100%;
+  height: 100%;
+}
+
+.qt-art.icon {
+  display: grid;
+  place-items: center;
+  color: var(--accent-ink);
+  background: linear-gradient(145deg,var(--accent),rgba(var(--accent-rgb),.55));
+}
+
+.qt-art.icon .i {
+  width: 26px;
+  height: 26px;
+}
+
+.qt-name {
+  min-width: 0;
+  font-weight: 720;
+  font-size: 14px;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.qt-play {
+  position: absolute;
+  right: 12px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 16px rgba(var(--accent-rgb),.32);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity .15s,transform .15s;
+}
+
+.qt:hover .qt-play,
+.qt:focus-within .qt-play {
+  opacity: 1;
+  transform: none;
+}
+
+/* Rows of cards that scroll sideways. */
+.home-sec {
+  margin-bottom: 30px;
+}
+
+.home .rsec-head {
+  border-bottom: 0;
+  padding-bottom: 0;
+  margin-bottom: 8px;
+}
+
+.home .rsec-head h2 {
+  font-size: 21px;
+  font-weight: 780;
+}
+
+.home-sec .kicker {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-2);
+}
+
+.shelf-wrap {
+  position: relative;
+}
+
+.shelf {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 176px;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding: 0 8px;
+  scrollbar-width: none;
+  padding: 6px 8px;
+  margin: 0 -8px;
+}
+
+.shelf::-webkit-scrollbar {
+  display: none;
+}
+
+.shelf-btn {
+  position: absolute;
+  top: 74px;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--menu-bg);
+  color: var(--text);
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s;
+}
+
+.shelf-btn.prev {
+  left: -14px;
+}
+
+.shelf-btn.next {
+  right: -14px;
+}
+
+.shelf-btn.next .i {
+  transform: rotate(180deg);
+}
+
+.shelf-wrap.can-prev:hover .shelf-btn.prev,
+.shelf-wrap.can-next:hover .shelf-btn.next {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 10px;
+  text-align: left;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: background .14s;
+}
+
+.card:hover,
+.card:focus-visible {
+  background: var(--hover);
+}
+
+.card-art {
+  position: relative;
+  margin-bottom: 6px;
+}
+
+.card-art .art,
+.card-art .face {
+  width: 100%;
+  border-radius: 8px;
+  box-shadow: var(--shadow-sm);
+}
+
+.card-art.round .face {
+  border-radius: 50%;
+}
+
+.card-t1 {
+  font-weight: 680;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-t2 {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card.cur .card-t1 {
+  color: var(--accent-text);
+}
+
+.card-play {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 20px rgba(0,0,0,.32);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity .16s,transform .16s;
+}
+
+.card:hover .card-play,
+.card:focus-within .card-play {
+  opacity: 1;
+  transform: none;
+}
+
+.card-more {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(0,0,0,.55);
+  color: #fff;
+  opacity: 0;
+  transition: opacity .15s;
+}
+
+.card:hover .card-more,
+.card:focus-within .card-more {
+  opacity: 1;
+}
+
+.skel-card {
+  cursor: default;
+}
+
+.skel-card:hover {
+  background: none;
+}
+
+/* Mix covers: the artist's photo with a band of the accent color along the bottom. */
+.mix-art .mix-tag {
+  position: absolute;
+  top: 9px;
+  left: 10px;
+  font-size: 10.5px;
+  font-weight: 820;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 1px 6px rgba(0,0,0,.55);
+}
+
+.mix-art .mix-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 25%;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  background: rgba(var(--accent-rgb),.9);
+  color: var(--accent-ink);
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-art.mix-art .mix-band {
+  font-size: 24px;
+  padding: 0 16px;
+}
+
+.hero-art.mix-art .mix-tag {
+  top: 14px;
+  left: 16px;
+  font-size: 12px;
+}
+
+.hero-desc {
+  margin: 0;
+  color: var(--text-2);
+  max-width: 62ch;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Clicking the logo or name goes home. */
+button.brand {
+  text-align: left;
+  border-radius: 10px;
+}
+
+button.brand:hover .brand-name {
+  color: var(--accent-text);
 }
 
 .disco-sec {
@@ -2840,6 +3204,8 @@ const S = {
   settings: Object.assign({ ytKey: '' }, store.get('settings', {})),
   yt: migrateYt(store.get('ytcache', {})),
   discoOrder: store.get('discoOrder', 'asc'),
+  recent: store.get('recent', []),       // songs started lately, newest first (home's Recently played)
+  recentCtx: store.get('recentCtx', []), // playlists, albums and mixes played lately (home's quick tiles)
   search: { q: '', type: 'all' },
   playing: false,
   ready: false,
@@ -4192,6 +4558,70 @@ const pfAlbum = id => `album/${id} album/${id}/tracks?limit=500`;
    ################################################################### */
 
 /* ================= YouTube Data API ================= */
+/* The listener's country, for YouTube's charts and region blocks ("en-US" → "US"). */
+const ytRegion = () => (String(navigator.language || '').split('-')[1] || 'US').toUpperCase();
+
+/* A readable error for a failed YouTube API call: quota used up, a key that doesn't allow
+   this address, or a bad key. */
+function ytError(r, j, what = 'YouTube search') {
+  const reason = j.error?.errors?.[0]?.reason || '';
+  const raw = j.error?.message || '';
+  let msg = raw || `${what} failed (${r.status})`;
+  if (reason === 'quotaExceeded' || reason === 'dailyLimitExceeded') {
+    msg = 'YouTube API quota is used up for today. It resets at midnight Pacific.';
+  } else if (/referr?er/i.test(raw) || JSON.stringify(j.error?.details || '').includes('REFERRER')) {
+    msg = `Your YouTube key doesn’t allow this address. In Google Cloud → Credentials, add ${location.origin}/* to the key’s website restrictions.`;
+  } else if (reason === 'keyInvalid' || /api key/i.test(raw)) {
+    msg = 'YouTube rejected the API key. Check it in Settings.';
+  }
+  const e = new Error(msg);
+  e.code = reason || 'error';
+  return e;
+}
+
+/* An ISO 8601 length ("PT4M24S") in seconds. */
+function ytSeconds(d) {
+  const m = String(d || '').match(/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/) || [];
+  return ((+m[1] || 0) * 24 + (+m[2] || 0)) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0);
+}
+
+/* Whether a video (a videos.list item with status and contentDetails) can play embedded
+   here: not with embedding switched off, age-restricted (never plays embedded) or blocked
+   in this country. */
+function ytPlayable(it, region = ytRegion()) {
+  if (!it) {
+    return false;
+  }
+  if (it.status?.embeddable === false) {
+    return false;
+  }
+  if (it.contentDetails?.contentRating?.ytRating === 'ytAgeRestricted') {
+    return false;
+  }
+  const rr = it.contentDetails?.regionRestriction;
+  if (rr?.blocked?.includes(region) || (rr?.allowed && !rr.allowed.includes(region))) {
+    return false;
+  }
+  return true;
+}
+
+/* A plain YouTube Data API read (videos, playlists, playlistItems): 1 unit of the key's
+   10,000 a day, separate from the 100 searches. */
+async function ytGet(what, params) {
+  const key = (S.settings.ytKey || '').trim();
+  if (!key) {
+    const e = new Error('Add your YouTube API key in Settings');
+    e.code = 'nokey';
+    throw e;
+  }
+  const r = await fetch(`https://www.googleapis.com/youtube/v3/${what}?` + new URLSearchParams({ ...params, key }));
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    throw ytError(r, j, 'YouTube');
+  }
+  return j;
+}
+
 async function ytSearch(q, max = 8, music = true, withStats = false) {
   const key = (S.settings.ytKey || '').trim();
   if (!key) {
@@ -4215,19 +4645,7 @@ async function ytSearch(q, max = 8, music = true, withStats = false) {
   const r = await fetch('https://www.googleapis.com/youtube/v3/search?' + p);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
-    const reason = j.error?.errors?.[0]?.reason || '';
-    const raw = j.error?.message || '';
-    let msg = raw || `YouTube search failed (${r.status})`;
-    if (reason === 'quotaExceeded' || reason === 'dailyLimitExceeded') {
-      msg = 'YouTube API quota is used up for today. It resets at midnight Pacific.';
-    } else if (/referr?er/i.test(raw) || JSON.stringify(j.error?.details || '').includes('REFERRER')) {
-      msg = `Your YouTube key doesn’t allow this address. In Google Cloud → Credentials, add ${location.origin}/* to the key’s website restrictions.`;
-    } else if (reason === 'keyInvalid' || /api key/i.test(raw)) {
-      msg = 'YouTube rejected the API key. Check it in Settings.';
-    }
-    const e = new Error(msg);
-    e.code = reason || 'error';
-    throw e;
+    throw ytError(r, j);
   }
   const out = (j.items || []).filter(it => it.id?.videoId).map((it, i) => ({
     id: it.id.videoId,
@@ -4248,35 +4666,14 @@ async function ytSearch(q, max = 8, music = true, withStats = false) {
       const vr = await fetch('https://www.googleapis.com/youtube/v3/videos?' + vp);
       const vj = await vr.json().catch(() => ({}));
       if (vr.ok) {
-        const iso = d => {
-          const m = String(d || '').match(/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/) || [];
-          return ((+m[1] || 0) * 24 + (+m[2] || 0)) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0);
-        };
         const info = new Map((vj.items || []).map(x => [x.id, x]));
         out.forEach(x => {
           const it = info.get(x.id);
           x.viewCount = Number(it?.statistics?.viewCount || 0);
-          x.durSec = iso(it?.contentDetails?.duration);
+          x.durSec = ytSeconds(it?.contentDetails?.duration);
         });
-        const region = (String(navigator.language || '').split('-')[1] || 'US').toUpperCase();
-        const playable = x => {
-          const it = info.get(x.id);
-          if (!it) {
-            return false;
-          }
-          if (it.status?.embeddable === false) {
-            return false;
-          }
-          if (it.contentDetails?.contentRating?.ytRating === 'ytAgeRestricted') {
-            return false;
-          }
-          const rr = it.contentDetails?.regionRestriction;
-          if (rr?.blocked?.includes(region) || (rr?.allowed && !rr.allowed.includes(region))) {
-            return false;
-          }
-          return true;
-        };
-        return out.filter(playable);
+        const region = ytRegion();
+        return out.filter(x => ytPlayable(info.get(x.id), region));
       }
     } catch { }
   }
@@ -5486,7 +5883,7 @@ function artistSortKey(artist, album = '') {
 
 /* Object URLs for artwork don't survive a reload, so saved tracks get theirs again at boot. */
 function hydrateLocalArt() {
-  for (const t of [...S.queue, ...S.playlists.flatMap(p => p.tracks)]) {
+  for (const t of [...S.queue, ...S.playlists.flatMap(p => p.tracks), ...S.recent]) {
     if (t.localId) {
       t.art = LocalLib.artUrl(t.localId);
     }
@@ -5998,14 +6395,19 @@ function seekTo(sec) {
    YouTube tracks show their video instead.
    The audio graph is only built once Chrome has let the AudioContext run: if it were
    connected while suspended, the file would play silently.
-   Settings → Appearance → Visualizer can swap the bars for one of four other styles
-   (see "visualizer styles" below). */
+   Settings → Appearance → Visualizer can swap the bars for one of eight other styles
+   (see "visualizer styles" below). Styles marked violet are only drawn in Muse Violet's
+   colors so far; under the other accents the bars stand in. */
 const VIZ_STYLES = [
   { id: 'spectrum', name: 'Spectrum (bars)' },
   { id: 'horizon', name: 'Horizon (layered waves)' },
   { id: 'terrain', name: 'Terrain (3D landscape)' },
   { id: 'halo', name: 'Halo (ring of bars)' },
-  { id: 'pulse', name: 'Pulse (mirrored lines)' }
+  { id: 'pulse', name: 'Pulse (mirrored lines)' },
+  { id: 'aura', name: 'Aura (ribbon ring)', violet: true },
+  { id: 'orb', name: 'Orb (mesh sphere)', violet: true },
+  { id: 'field', name: 'Field (dot plain)', violet: true },
+  { id: 'dunes', name: 'Dunes (dot waves)', violet: true }
 ];
 const VIZ_SPEC_BANDS = 96;     // bands the other styles read, whatever the stage size
 const VIZ_HISTORY = 40;        // past spectra kept for Horizon and Terrain…
@@ -6047,6 +6449,7 @@ const Viz = {
   histAcc: 0,
   histCount: 0,
   t: 0,
+  flow: 0,          // a clock that runs faster on the beat (see vizStepBands)
   layers: null,
   bgKey: null
 };
@@ -6057,7 +6460,13 @@ S.stageMode = store.get('stageMode', 'viz');
    removed, like Silk, falls back to the bars). */
 function vizStyle() {
   const id = S.settings.vizStyle;
-  if (!VIZ_STYLES.some(s => s.id === id) || id === 'spectrum') {
+  const style = VIZ_STYLES.find(s => s.id === id);
+  if (!style || id === 'spectrum') {
+    return 'spectrum';
+  }
+  // The newest styles only have Muse Violet colors so far. The choice is kept, so they
+  // come back when the accent is switched back to violet.
+  if (style.violet && accentName() !== 'violet') {
     return 'spectrum';
   }
   // The other styles are drawn with WebGL; without it, the bars stand in.
@@ -6120,11 +6529,13 @@ function vizColors() {
     haze: v('--viz-haze'),
     grid: v('--viz-grid'),
     star: v('--viz-star'),
+    // Aura, Orb, Field and Dunes' cyan (Muse Violet only so far; the mid color elsewhere)
+    cool: v('--viz-cool') || v('--viz-mid'),
     dark: document.documentElement.dataset.theme !== 'light'
   };
   // The same colors as [r, g, b, a], so the styles can mix and fade them.
   C.rgb = {};
-  for (const k of ['low', 'mid', 'high', 'top', 'peak', 'bg', 'haze', 'grid', 'star']) {
+  for (const k of ['low', 'mid', 'high', 'top', 'peak', 'bg', 'haze', 'grid', 'star', 'cool']) {
     C.rgb[k] = vzRGB(C[k]);
   }
 }
@@ -6405,14 +6816,19 @@ function vizPlace(slot, showViz, showToggle) {
 
 /* ---------- visualizer styles ----------
    Settings → Appearance → Visualizer picks how the sound is drawn. "Spectrum" is the
-   VLC-style bars above. The other four recreate looks Levi collected, in the colors of
+   VLC-style bars above. The others recreate looks Levi collected, in the colors of
    whichever accent is on (the --viz-* tokens, plus --viz-haze/-grid/-star):
      Horizon  glowing spectrum lines stacked into the distance over a reflective floor
      Terrain  a 3D landscape of the last two seconds, curving away over a grid
      Halo     bars standing out from a ring on a field of stars
      Pulse    thin lines mirrored above and below a glowing center line
-   All four read the same 96 bands, turned up to fill the stage (Viz.lift), and the styles
-   with depth also read the last two seconds of them (Viz.hist).
+   and, so far in Muse Violet only (they also use its cyan, --viz-cool):
+     Aura     a ribbon of glowing strands around a rounded square, fanning out on one side
+     Orb      a crumpled wireframe ball that bulges with the sound, dust drifting off its edge
+     Field    a round plane of dots raised into peaks, rippling out on each kick
+     Dunes    a grid of dots over rolling dunes, close up, the near and far ones out of focus
+   All of them read the same 96 bands, turned up to fill the stage (Viz.lift); the styles
+   with depth or motion also read the last two seconds of them (Viz.hist).
    They're drawn with WebGL on the graphics card (the "visualizer GPU" section below): the
    canvas 2D version took 15–45 ms a frame on Levi's PC, which showed as choppy motion.
    Each frame a style describes its shapes once (a "scene"); the GPU draws it small and
@@ -6452,6 +6868,14 @@ function vizStepBands(dt, raw) {
       moving = true;
     }
   }
+  // A clock that runs faster when the bass is loud (a quarter speed in silence, up to
+  // 1.75× on a full kick): Aura's twist and Dunes' waves move on it, so they surge with
+  // the beat and drift in quiet parts.
+  let bass = 0;
+  for (let i = 0; i < 10; i++) {
+    bass += Viz.lift[i] / 10;
+  }
+  Viz.flow += dt * (0.25 + 1.5 * bass);
   // Save the levels every VIZ_HISTORY_STEP seconds, reusing the oldest row's memory.
   Viz.t += dt;
   Viz.histAcc += dt;
@@ -6500,6 +6924,81 @@ function vzAt(arr, u) {
   const i = Math.floor(x);
   const j = Math.min(arr.length - 1, i + 1);
   return arr[i] + (arr[j] - arr[i]) * (x - i);
+}
+
+/* The average of a band array over part of the range (0 = lowest band, 1 = highest). */
+function vzRange(arr, u0, u1) {
+  const n = arr.length;
+  const a = Math.max(0, Math.min(n - 1, Math.floor(u0 * n)));
+  const b = Math.max(a + 1, Math.min(n, Math.ceil(u1 * n)));
+  let sum = 0;
+  for (let i = a; i < b; i++) {
+    sum += arr[i];
+  }
+  return sum / (b - a);
+}
+
+/* The loudest band in part of the range (0 = lowest band, 1 = highest). */
+function vzRangeMax(arr, u0, u1) {
+  const n = arr.length;
+  const a = Math.max(0, Math.min(n - 1, Math.floor(u0 * n)));
+  const b = Math.max(a + 1, Math.min(n, Math.ceil(u1 * n)));
+  let top = 0;
+  for (let i = a; i < b; i++) {
+    top = Math.max(top, arr[i]);
+  }
+  return top;
+}
+
+/* A band array blurred over `r` bands either side (nearer bands count more), into `out`:
+   for shapes that should swell smoothly between bands instead of following each one. */
+function vzBlurBands(arr, r, out) {
+  const n = arr.length;
+  for (let i = 0; i < n; i++) {
+    let sum = 0;
+    let weight = 0;
+    for (let k = -r; k <= r; k++) {
+      const wk = r + 1 - Math.abs(k);
+      sum += arr[Math.max(0, Math.min(n - 1, i + k))] * wk;
+      weight += wk;
+    }
+    out[i] = sum / weight;
+  }
+  return out;
+}
+
+/* One part of the range (u0..u1) over the last two seconds: [now, then each saved row,
+   newest first]. vzTrackAt reads it at any moment in between. */
+function vzTrack(u0, u1) {
+  const track = [vzRange(Viz.lift, u0, u1)];
+  for (const row of Viz.hist) {
+    track.push(vzRange(row, u0, u1));
+  }
+  return track;
+}
+
+/* Where `ago` seconds back falls in a track (or any list laid out the same way: now, then
+   the saved rows): [index, fraction toward the next one]. The newest saved row is
+   Viz.histAcc old, each one after it VIZ_HISTORY_STEP older. */
+function vzAgo(ago) {
+  let x;
+  if (ago <= Viz.histAcc) {
+    x = Viz.histAcc > 0 ? Math.max(0, ago) / Viz.histAcc : 0;
+  } else {
+    x = 1 + (ago - Viz.histAcc) / VIZ_HISTORY_STEP;
+  }
+  const i = Math.floor(x);
+  return [i, x - i];
+}
+
+/* A track's value `ago` seconds back. Older than the history reaches fades to 0. */
+function vzTrackAt(track, ago) {
+  const [i, f] = vzAgo(ago);
+  const last = track.length - 1;
+  if (i >= last) {
+    return i === last ? track[last] * (1 - f) : 0;
+  }
+  return track[i] + (track[i + 1] - track[i]) * f;
 }
 
 /* 0 at the very ends of a line, 1 once `edge` of the way in: shapes rise from the floor. */
@@ -6683,6 +7182,40 @@ function vzTerrainFloor(g) {
   }
 }
 
+/* A camera above a flat surface, looking down at it at `tilt` radians from `dist` away
+   (in the surface's units), with the point it looks at drawn at (cx, cy) and one unit
+   there `unit` pixels wide. project(X, Y, Z) → [x, y, depth]: X to the right, Y up,
+   Z away from the camera. Field and Dunes use it. */
+function vzCamera(cx, cy, unit, dist, tilt) {
+  const cos = Math.cos(tilt);
+  const sin = Math.sin(tilt);
+  const focal = unit * dist;
+  return {
+    focal,
+    dist,
+    project(X, Y, Z) {
+      const depth = Math.max(0.05, dist + Z * cos - Y * sin);
+      const up = Y * cos + Z * sin;
+      return [cx + X * focal / depth, cy - up * focal / depth, depth];
+    }
+  };
+}
+
+/* Field's camera: a round plane one unit in radius, seen from low down (about 13°), so
+   it reads as a wide, flat ellipse across most of the stage, a little below the middle. */
+function vzFieldView() {
+  const { w, h } = Viz;
+  return vzCamera(w / 2, h * 0.62, Math.min(w, h * 2.4) * 0.6, 4, 0.22);
+}
+
+/* Dunes' camera: low over the dunes (about 10°) and far back with a long lens, like a
+   close-up photo taken from a distance: the ridges stack up one behind another, and
+   near dots are only a few times the size of far ones. */
+function vzDunesView() {
+  const { w, h } = Viz;
+  return vzCamera(w / 2, h * 0.63, Math.min(w, h * 1.3) * 0.34, 14, 0.18);
+}
+
 /* The style's background (fill, haze, stars, Terrain's floor). Returns the canvas and
    whether it was just repainted (so the GPU copy needs refreshing). */
 function vzBackground(style) {
@@ -6699,13 +7232,34 @@ function vzBackground(style) {
   g.globalCompositeOperation = 'source-over';
   g.fillStyle = C.bg;
   g.fillRect(0, 0, w, h);
+  // Dunes sits in deep indigo blue, like the night water in its reference picture.
+  if (style === 'dunes') {
+    const deep = C.dark ? vzMix(R.low, R.cool, 0.08) : R.cool;
+    const tint = g.createLinearGradient(0, 0, 0, h);
+    tint.addColorStop(0, vzCss(deep, C.dark ? 0.62 : 0.08));
+    tint.addColorStop(0.55, vzCss(deep, C.dark ? 0.4 : 0.05));
+    tint.addColorStop(1, vzCss(deep, C.dark ? 0.22 : 0.03));
+    g.fillStyle = tint;
+    g.fillRect(0, 0, w, h);
+  }
   // Soft light in the accent's color behind the shapes, like the glow behind each reference image.
-  const hazeAt = { horizon: [0.5, 0.58], terrain: [0.42, 0.62], halo: [0.5, 0.5], pulse: [0.5, 0.5] }[style];
+  const hazeAt = {
+    horizon: [0.5, 0.58],
+    terrain: [0.42, 0.62],
+    halo: [0.5, 0.5],
+    pulse: [0.5, 0.5],
+    aura: [0.5, 0.5],
+    orb: [0.5, 0.5],
+    field: [0.5, 0.5],
+    dunes: [0.38, 0.3]
+  }[style];
   const hx = w * hazeAt[0];
   const hy = h * hazeAt[1];
   const haze = g.createRadialGradient(hx, hy, 0, hx, hy, Math.max(w, h) * 0.62);
-  haze.addColorStop(0, C.haze);
-  haze.addColorStop(0.55, vzCss(R.haze, 0.35));
+  // (Aura's picture is black behind its blue halo, so its haze is fainter.)
+  const hazeK = style === 'aura' ? 0.4 : style === 'dunes' ? 0.5 : 1;
+  haze.addColorStop(0, vzCss(R.haze, hazeK));
+  haze.addColorStop(0.55, vzCss(R.haze, 0.35 * hazeK));
   haze.addColorStop(1, vzCss(R.haze, 0));
   g.fillStyle = haze;
   g.fillRect(0, 0, w, h);
@@ -6725,6 +7279,26 @@ function vzBackground(style) {
   }
   if (style === 'terrain') {
     vzTerrainFloor(g);
+  }
+  // A faint pool of cyan light lying on Field's plane, under the dots.
+  if (style === 'field') {
+    const { project } = vzFieldView();
+    const [fx, fy] = project(0, 0, 0);
+    const [ex] = project(1, 0, 0);
+    const [, ny] = project(0, 0, -1);
+    const [, fary] = project(0, 0, 1);
+    const rx = (ex - fx) * 1.05;
+    const ry = (ny - fary) / 2 * 1.05;
+    g.save();
+    g.translate(fx, (ny + fary) / 2);
+    g.scale(1, ry / rx);
+    const pool = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+    pool.addColorStop(0, vzCss(R.cool, C.dark ? 0.13 : 0.1));
+    pool.addColorStop(0.6, vzCss(R.cool, C.dark ? 0.06 : 0.05));
+    pool.addColorStop(1, vzCss(R.cool, 0));
+    g.fillStyle = pool;
+    g.fillRect(-rx, -rx, rx * 2, rx * 2);
+    g.restore();
   }
   return [c, true];
 }
@@ -6747,6 +7321,7 @@ const VG = {
   small: [0, 0]
 };
 const VG_FLOATS = 9;          // x, y, normal x, normal y, side, half width, alpha, ramp position, ramp row
+const VG_DOT_FLOATS = 7;      // dots: x, y, radius, softness, alpha, ramp position, ramp row
 const VG_RAMP_W = 64;
 const VG_RAMP_ROWS = 256;
 
@@ -6792,6 +7367,60 @@ varying vec2 v_ramp;
 varying float v_alpha;
 void main() {
   float cover = v_half < 0.0 ? 1.0 : clamp(v_half + 0.5 - abs(v_dist), 0.0, 1.0);
+  vec2 uv = vec2((clamp(v_ramp.x, 0.0, 1.0) * ${VG_RAMP_W - 1}.0 + 0.5) / ${VG_RAMP_W}.0, (v_ramp.y + 0.5) / ${VG_RAMP_ROWS}.0);
+  vec4 c = texture2D(u_rampTex, uv);
+  float a = c.a * v_alpha * cover;
+  gl_FragColor = vec4(c.rgb * a, a);
+}`;
+
+/* Dots (Orb's spray, Field and Dunes) are drawn as points: the GPU gives each one a small
+   square and the fragment shader cuts a round dot out of it. `soft` widens the dot's edge
+   from a pixel to its whole radius, for dots that are out of focus. A dot smaller than
+   u_minR is drawn at that size but fainter, so it keeps the same amount of light instead
+   of flickering as it crosses pixels. */
+const VG_DOT_VS = `
+attribute vec2 a_pos;
+attribute vec2 a_size;
+attribute float a_alpha;
+attribute vec2 a_ramp;
+uniform vec2 u_res;
+uniform float u_scale;
+uniform float u_minR;
+uniform float u_maxR;
+varying vec2 v_ramp;
+varying float v_alpha;
+varying float v_r;
+varying float v_edge;
+varying float v_box;
+void main() {
+  float r = a_size.x * u_scale;
+  float drawn = clamp(r, u_minR, u_maxR);
+  float keep = min(1.0, r / drawn);
+  v_alpha = a_alpha * keep * keep;
+  v_r = drawn;
+  v_edge = 1.0 + a_size.y * drawn;
+  v_box = 2.0 * drawn + v_edge + 1.0;
+  v_ramp = a_ramp;
+  gl_PointSize = v_box;
+  vec2 clip = a_pos / u_res * 2.0 - 1.0;
+  gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
+}`;
+
+const VG_DOT_FS = `
+precision mediump float;
+uniform sampler2D u_rampTex;
+varying vec2 v_ramp;
+varying float v_alpha;
+varying float v_r;
+varying float v_edge;
+varying float v_box;
+void main() {
+  float dist = length(gl_PointCoord - 0.5) * v_box;
+  float cover = clamp(0.5 + (v_r - dist) / v_edge, 0.0, 1.0);
+  if (cover <= 0.0) {
+    discard;
+  }
+  cover = cover * cover * (3.0 - 2.0 * cover);
   vec2 uv = vec2((clamp(v_ramp.x, 0.0, 1.0) * ${VG_RAMP_W - 1}.0 + 0.5) / ${VG_RAMP_W}.0, (v_ramp.y + 0.5) / ${VG_RAMP_ROWS}.0);
   vec4 c = texture2D(u_rampTex, uv);
   float a = c.a * v_alpha * cover;
@@ -6902,8 +7531,14 @@ function vgReady() {
     VG.shape = vgProgram(gl, VG_SHAPE_VS, VG_SHAPE_FS, ['a_pos', 'a_nrm', 'a_line', 'a_ramp'], ['u_res', 'u_scale', 'u_minHalf', 'u_rampTex']);
     VG.image = vgProgram(gl, VG_IMAGE_VS, VG_IMAGE_FS, ['a_pos', 'a_uv', 'a_alpha'], ['u_res', 'u_tex']);
     VG.blur = vgProgram(gl, VG_IMAGE_VS, VG_BLUR_FS, ['a_pos', 'a_uv', 'a_alpha'], ['u_res', 'u_tex', 'u_step']);
+    VG.dot = vgProgram(gl, VG_DOT_VS, VG_DOT_FS, ['a_pos', 'a_size', 'a_alpha', 'a_ramp'], ['u_res', 'u_scale', 'u_minR', 'u_maxR', 'u_rampTex']);
     VG.shapeBuf = gl.createBuffer();
+    VG.dotBuf = gl.createBuffer();
     VG.imageBuf = gl.createBuffer();
+    // The biggest point the GPU draws (dots are kept under it) and how many vertex
+    // inputs it has (all are switched off before each program sets up its own).
+    VG.maxPoint = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1] || 64;
+    VG.attribs = Math.min(16, gl.getParameter(gl.MAX_VERTEX_ATTRIBS));
     VG.rampTex = vgTexture(gl);
     VG.rampData = new Uint8Array(VG_RAMP_W * VG_RAMP_ROWS * 4);
     VG.bgTex = vgTexture(gl);
@@ -6924,7 +7559,9 @@ function vgScene() {
   return {
     data: VG.verts || (VG.verts = new Float32Array(VG_FLOATS * 65536)),
     count: 0,          // vertices so far
-    batches: [],       // { blend: 'over' | 'add', first, count }
+    dots: VG.dotData || (VG.dotData = new Float32Array(VG_DOT_FLOATS * 16384)),
+    dotCount: 0,       // dots so far
+    batches: [],       // { blend: 'over' | 'add', kind: 'shapes' | 'dots', first, count }
     rows: 0,           // ramp rows used
     joinNext: false
   };
@@ -6954,10 +7591,32 @@ function vgRow(sc, stops) {
   return row;
 }
 
-/* Start a batch of shapes drawn with one kind of blending ('add' = light adds up). */
-function vgBatch(sc, blend) {
-  sc.batches.push({ blend, first: sc.count, count: 0 });
+/* Start a batch of shapes (lines and bands) or of dots, drawn with one kind of blending
+   ('add' = light adds up). */
+function vgBatch(sc, blend, kind = 'shapes') {
+  sc.batches.push({ blend, kind, first: kind === 'dots' ? sc.dotCount : sc.count, count: 0 });
   sc.joinNext = false;
+}
+
+/* A round dot (in a 'dots' batch): radius in stage pixels, softness 0 (crisp edge) to 1
+   (fades over its whole radius, like a light out of focus). */
+function vgDot(sc, x, y, r, alpha, soft, s, row) {
+  let i = sc.dotCount * VG_DOT_FLOATS;
+  if (i + VG_DOT_FLOATS > sc.dots.length) {
+    const bigger = new Float32Array(sc.dots.length * 2);
+    bigger.set(sc.dots);
+    sc.dots = VG.dotData = bigger;
+  }
+  const d = sc.dots;
+  d[i++] = x;
+  d[i++] = y;
+  d[i++] = r;
+  d[i++] = soft;
+  d[i++] = alpha;
+  d[i++] = s;
+  d[i] = row;
+  sc.dotCount++;
+  sc.batches[sc.batches.length - 1].count++;
 }
 
 /* Make room for more vertices. */
@@ -6997,17 +7656,23 @@ function vgJoin(sc, x, y, nx, ny, side, half, alpha, s, row) {
   sc.joinNext = true;
 }
 
-/* A line through pts [x0, y0, x1, y1, …], `half` pixels either side of it. `sAt(x, y)`
-   gives the position along the color row for each point. */
-function vgLine(sc, pts, half, alpha, row, sAt) {
+/* A line through pts [x0, y0, x1, y1, …], `half` pixels either side of it. `sAt(x, y, i)`
+   gives the position along the color row for point i. `half` and `alpha` are one number
+   for the whole line, or one per point (so a line can thin out or fade along its length).
+   A closed line joins its last point back to the first, smoothly. */
+function vgLine(sc, pts, half, alpha, row, sAt, closed = false) {
   const n = pts.length / 2;
   if (n < 2) {
     return;
   }
-  vgRoom(sc, n * 2);
-  for (let i = 0; i < n; i++) {
-    const a = Math.max(0, i - 1);
-    const b = Math.min(n - 1, i + 1);
+  const halves = typeof half === 'number' ? null : half;
+  const alphas = typeof alpha === 'number' ? null : alpha;
+  const steps = closed ? n + 1 : n;
+  vgRoom(sc, steps * 2);
+  for (let k = 0; k < steps; k++) {
+    const i = k % n;
+    const a = closed ? (i + n - 1) % n : Math.max(0, i - 1);
+    const b = closed ? (i + 1) % n : Math.min(n - 1, i + 1);
     let tx = pts[b * 2] - pts[a * 2];
     let ty = pts[b * 2 + 1] - pts[a * 2 + 1];
     const len = Math.hypot(tx, ty) || 1;
@@ -7015,13 +7680,35 @@ function vgLine(sc, pts, half, alpha, row, sAt) {
     ty /= len;
     const x = pts[i * 2];
     const y = pts[i * 2 + 1];
-    const s = sAt(x, y);
-    if (i === 0) {
-      vgJoin(sc, x, y, -ty, tx, -1, half, alpha, s, row);
+    const s = sAt(x, y, i);
+    const hw = halves ? halves[i] : half;
+    const al = alphas ? alphas[i] : alpha;
+    if (k === 0) {
+      vgJoin(sc, x, y, -ty, tx, -1, hw, al, s, row);
     }
-    vgVert(sc, x, y, -ty, tx, -1, half, alpha, s, row);
-    vgVert(sc, x, y, -ty, tx, 1, half, alpha, s, row);
+    vgVert(sc, x, y, -ty, tx, -1, hw, al, s, row);
+    vgVert(sc, x, y, -ty, tx, 1, hw, al, s, row);
   }
+}
+
+/* A soft round light: an ellipse (rx × ry) whose color comes from `row`, read from its
+   middle (0) out to its edge (1). Give the row a fading alpha for a glow. */
+function vgDisc(sc, cx, cy, rx, ry, alpha, row, steps = 64) {
+  const rim = new Float32Array((steps + 1) * 2);
+  const mid = new Float32Array((steps + 1) * 2);
+  for (let i = 0; i <= steps; i++) {
+    const a = i / steps * Math.PI * 2;
+    rim[i * 2] = cx + Math.cos(a) * rx;
+    rim[i * 2 + 1] = cy + Math.sin(a) * ry;
+    mid[i * 2] = cx;
+    mid[i * 2 + 1] = cy;
+  }
+  vgBand(sc, mid, rim, alpha, row, () => 0, () => 1);
+}
+
+/* The alpha steps of a soft glow (strong in the middle, gone at the edge) in one color. */
+function vzGlowStops(c, strength = 1) {
+  return [[0, vzFade(c, strength)], [0.25, vzFade(c, strength * 0.72)], [0.5, vzFade(c, strength * 0.36)], [0.75, vzFade(c, strength * 0.1)], [1, vzFade(c, 0)]];
 }
 
 /* A filled band between two edges given as matching points: top [x, y, …] and bottom
@@ -7042,38 +7729,55 @@ function vgBand(sc, top, bottom, alpha, row, sTop, sBottom) {
   }
 }
 
-/* Draw the scene's batches into whatever is bound, at `scale` target pixels per stage pixel. */
-function vgDrawScene(sc, scale, minHalf) {
+/* Switch to a program and point its inputs at a buffer: fields are [name, floats, offset].
+   Every input is switched off first, so one left on by another program can't get in the way. */
+function vgPointers(prog, buf, stride, fields) {
   const gl = VG.gl;
-  const P = VG.shape;
-  gl.useProgram(P.p);
-  gl.bindBuffer(gl.ARRAY_BUFFER, VG.shapeBuf);
-  const stride = VG_FLOATS * 4;
-  gl.enableVertexAttribArray(P.a.a_pos);
-  gl.vertexAttribPointer(P.a.a_pos, 2, gl.FLOAT, false, stride, 0);
-  gl.enableVertexAttribArray(P.a.a_nrm);
-  gl.vertexAttribPointer(P.a.a_nrm, 2, gl.FLOAT, false, stride, 8);
-  gl.enableVertexAttribArray(P.a.a_line);
-  gl.vertexAttribPointer(P.a.a_line, 3, gl.FLOAT, false, stride, 16);
-  gl.enableVertexAttribArray(P.a.a_ramp);
-  gl.vertexAttribPointer(P.a.a_ramp, 2, gl.FLOAT, false, stride, 28);
-  gl.uniform2f(P.u.u_res, Viz.w, Viz.h);
-  gl.uniform1f(P.u.u_scale, scale);
-  gl.uniform1f(P.u.u_minHalf, minHalf);
+  gl.useProgram(prog.p);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  for (let i = 0; i < VG.attribs; i++) {
+    gl.disableVertexAttribArray(i);
+  }
+  for (const [name, size, offset] of fields) {
+    const loc = prog.a[name];
+    if (loc >= 0) {
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, offset);
+    }
+  }
+}
+
+/* Draw the scene's batches into whatever is bound, at `scale` target pixels per stage
+   pixel. Lines are kept at least minHalf wide and dots minR round (see the shaders). */
+function vgDrawScene(sc, scale, minHalf, minR) {
+  const gl = VG.gl;
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, VG.rampTex);
-  gl.uniform1i(P.u.u_rampTex, 0);
   gl.enable(gl.BLEND);
+  let kind = '';
   for (const b of sc.batches) {
-    if (b.count < 3) {
+    const dots = b.kind === 'dots';
+    if (b.count < (dots ? 1 : 3)) {
       continue;
     }
+    if (b.kind !== kind) {
+      kind = b.kind;
+      const P = dots ? VG.dot : VG.shape;
+      if (dots) {
+        vgPointers(P, VG.dotBuf, VG_DOT_FLOATS * 4, [['a_pos', 2, 0], ['a_size', 2, 8], ['a_alpha', 1, 16], ['a_ramp', 2, 20]]);
+        gl.uniform1f(P.u.u_minR, minR);
+        gl.uniform1f(P.u.u_maxR, Math.max(minR, (VG.maxPoint - 2) / 3));
+      } else {
+        vgPointers(P, VG.shapeBuf, VG_FLOATS * 4, [['a_pos', 2, 0], ['a_nrm', 2, 8], ['a_line', 3, 16], ['a_ramp', 2, 28]]);
+        gl.uniform1f(P.u.u_minHalf, minHalf);
+      }
+      gl.uniform2f(P.u.u_res, Viz.w, Viz.h);
+      gl.uniform1f(P.u.u_scale, scale);
+      gl.uniform1i(P.u.u_rampTex, 0);
+    }
     gl.blendFunc(gl.ONE, b.blend === 'add' ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
-    gl.drawArrays(gl.TRIANGLE_STRIP, b.first, b.count);
+    gl.drawArrays(dots ? gl.POINTS : gl.TRIANGLE_STRIP, b.first, b.count);
   }
-  gl.disableVertexAttribArray(P.a.a_nrm);
-  gl.disableVertexAttribArray(P.a.a_line);
-  gl.disableVertexAttribArray(P.a.a_ramp);
 }
 
 /* Draw a texture onto a rectangle of the target. Corners: [x0, y0, x1, y1] in target
@@ -7088,22 +7792,13 @@ function vgImage(prog, tex, tw, th, rect, uv, alphaTop, alphaBottom) {
     x0, y1, u0, v1, alphaBottom,
     x1, y1, u1, v1, alphaBottom
   ]);
-  gl.useProgram(prog.p);
-  gl.bindBuffer(gl.ARRAY_BUFFER, VG.imageBuf);
+  vgPointers(prog, VG.imageBuf, 20, [['a_pos', 2, 0], ['a_uv', 2, 8], ['a_alpha', 1, 16]]);
   gl.bufferData(gl.ARRAY_BUFFER, q, gl.STREAM_DRAW);
-  gl.enableVertexAttribArray(prog.a.a_pos);
-  gl.vertexAttribPointer(prog.a.a_pos, 2, gl.FLOAT, false, 20, 0);
-  gl.enableVertexAttribArray(prog.a.a_uv);
-  gl.vertexAttribPointer(prog.a.a_uv, 2, gl.FLOAT, false, 20, 8);
-  gl.enableVertexAttribArray(prog.a.a_alpha);
-  gl.vertexAttribPointer(prog.a.a_alpha, 1, gl.FLOAT, false, 20, 16);
   gl.uniform2f(prog.u.u_res, tw, th);
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.uniform1i(prog.u.u_tex, 0);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  gl.disableVertexAttribArray(prog.a.a_uv);
-  gl.disableVertexAttribArray(prog.a.a_alpha);
 }
 
 /* Render a style's scene: background, reflection and glow from a small blurred copy,
@@ -7126,6 +7821,10 @@ function vgRender(style, sc, { reflectAt = 0, reflectAlpha = 0, reflectDepth = 0
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, VG_RAMP_W, VG_RAMP_ROWS, 0, gl.RGBA, gl.UNSIGNED_BYTE, VG.rampData);
   gl.bindBuffer(gl.ARRAY_BUFFER, VG.shapeBuf);
   gl.bufferData(gl.ARRAY_BUFFER, sc.data.subarray(0, sc.count * VG_FLOATS), gl.STREAM_DRAW);
+  if (sc.dotCount) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, VG.dotBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, sc.dots.subarray(0, sc.dotCount * VG_DOT_FLOATS), gl.STREAM_DRAW);
+  }
   // The background picture, re-sent only after it's repainted.
   const [bg, fresh] = vzBackground(style);
   if (fresh || VG.bgKey !== Viz.bgKey) {
@@ -7156,7 +7855,7 @@ function vgRender(style, sc, { reflectAt = 0, reflectAlpha = 0, reflectDepth = 0
     gl.viewport(0, 0, sw, sh);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    vgDrawScene(sc, sw / w, 0.6);
+    vgDrawScene(sc, sw / w, 0.6, 0.6);
     // Blurred across into B, then down back into A. Wider blurs take a second round.
     gl.disable(gl.BLEND);
     const sigma = Math.max(0.5, blur * dpr / 4);
@@ -7195,7 +7894,7 @@ function vgRender(style, sc, { reflectAt = 0, reflectAlpha = 0, reflectDepth = 0
     gl.blendFunc(gl.ONE, gl.ONE);
     vgImage(VG.image, A.tex, cw, ch, [0, 0, cw, ch], [0, 1, 1, 0], glow, glow);
   }
-  vgDrawScene(sc, cw / w, 0.5);
+  vgDrawScene(sc, cw / w, 0.5, 0.5);
 }
 
 /* Keep the motion smooth: if frames keep taking longer than ~24 ms (under ~40 fps), draw
@@ -7496,11 +8195,636 @@ function vzPulse() {
   vgRender('pulse', sc, { glow: 0.9, blur: 7 });
 }
 
+/* ---------- Aura: a ribbon of glowing strands in a loop ----------
+   Thin strands run side by side around a rounded square. On one side the ribbon fans out
+   wide, its strands spread like a sheet; on the other it pinches to a bright point, where
+   the cyan light falls. The sound pushes the loop out (bass at the top, highs at the
+   bottom, mirrored left and right), the mids fan the ribbon wider, the fan drifts round
+   faster on the beat, and a deep blue glow hugging the loop swells with the bass. */
+const vzAuraBands = {
+  live: new Float32Array(VIZ_SPEC_BANDS),
+  echo: new Float32Array(VIZ_SPEC_BANDS)
+};
+
+function vzAura() {
+  const { w, h, dpr } = Viz;
+  const R = Viz.colors.rgb;
+  const dark = Viz.colors.dark;
+  const sc = vgScene();
+  const m = Math.min(w, h);
+  const cx = w / 2;
+  const cy = h / 2;
+  const t = Viz.t;
+  const bass = vzRange(Viz.lift, 0, 0.1);
+  const mids = vzRange(Viz.lift, 0.25, 0.65);
+  const highs = vzRange(Viz.lift, 0.65, 1);
+  // Blurred over a few bands, so the loop swells in smooth waves instead of spikes. The
+  // inner strands follow the live sound and the outer ones its slower echo, so the ribbon
+  // spreads as a hit fades.
+  const live = vzBlurBands(Viz.lift, 8, vzAuraBands.live);
+  const echo = vzBlurBands(Viz.liftEcho, 8, vzAuraBands.echo);
+  const ring = m * 0.29 * (1 + 0.06 * bass);
+  const push = m * 0.07;                                 // how far the loudest band pushes the loop out
+  const fan = m * (0.075 + 0.07 * Math.pow(mids, 1.2)); // the ribbon's width where it fans out
+  const wide = 1.9 + Viz.flow * 0.12;                    // where it fans out (0 = up, clockwise)
+  const turn = 0.35 + t * 0.03;                          // the square, turned a little, turns very slowly
+  const strands = 18;
+  const P = Math.max(160, Math.min(320, Math.round(Math.PI * 2 * ring / (5 * dpr))));
+  // Tipped back a little and rocking gently, seen from five loop-sizes away: where the
+  // ribbon fans out, its strands also spread up and down, like a sheet seen at an angle.
+  const tip = 0.22 + 0.06 * Math.sin(t * 0.21);
+  const cosT = Math.cos(tip);
+  const sinT = Math.sin(tip);
+  const eye = 5 * ring;
+  const view = (px, py, up, out, i) => {
+    const y = py * cosT - up * sinT;
+    const z = py * sinT + up * cosT;
+    const k = eye / (eye - z);
+    out[i * 2] = cx + px * k;
+    out[i * 2 + 1] = cy + y * k;
+    return z;
+  };
+  // Everything that's the same for every strand, once per point around the loop.
+  const dirX = new Float32Array(P);
+  const dirY = new Float32Array(P);
+  const base = new Float32Array(P);
+  const soundLive = new Float32Array(P);
+  const soundEcho = new Float32Array(P);
+  const spread = new Float32Array(P);
+  const lean = new Float32Array(P);
+  const light = new Float32Array(P);
+  for (let i = 0; i < P; i++) {
+    const a = i / P * Math.PI * 2;
+    dirX[i] = Math.sin(a);
+    dirY[i] = -Math.cos(a);
+    // A rounded square (a superellipse): about 12 % further out at the corners.
+    const c = Math.abs(Math.cos(a - turn));
+    const s = Math.abs(Math.sin(a - turn));
+    base[i] = ring * Math.pow(Math.pow(c, 3.2) + Math.pow(s, 3.2), -1 / 3.2) / 1.06;
+    const u = (a <= Math.PI ? a : Math.PI * 2 - a) / Math.PI * 0.92;
+    // Curved so the loudest parts of the range push out much further than the rest.
+    soundLive[i] = Math.pow(vzAt(live, u), 1.8);
+    soundEcho[i] = Math.pow(vzAt(echo, u), 1.8);
+    // Widest at `wide`, with a smaller fan further round, narrowing smoothly to a point
+    // on the far side.
+    const open = Math.max(Math.pow((1 + Math.cos(a - wide)) / 2, 1.8), 0.55 * Math.pow((1 + Math.cos(a - wide + 2.2)) / 2, 3));
+    spread[i] = fan * (0.04 + 0.96 * open);
+    lean[i] = Math.sin(a - wide);
+    // The cyan light sits where the strands bunch together, on the side away from the fan.
+    light[i] = Math.pow(1 - open, 2) * Math.pow((1 - Math.cos(a - wide)) / 2, 0.7);
+  }
+  const row = vgRow(sc, dark
+    ? [[0, vzMix(R.mid, R.peak, 0.2)], [0.4, vzMix(R.mid, R.cool, 0.5)], [0.7, R.cool], [1, vzMix(R.cool, R.peak, 0.6)]]
+    : [[0, R.mid], [0.55, vzMix(R.mid, R.cool, 0.5)], [1, R.cool]]);
+  vgBatch(sc, dark ? 'add' : 'over');
+  // A deep blue glow hugging the loop (on both sides of it), swelling with the bass: a
+  // soft band, strongest along the loop and fading to nothing about half its size away.
+  const blue = dark ? vzMix(R.low, R.cool, 0.25) : vzMix(R.mid, R.cool, 0.3);
+  const glowRow = vgRow(sc, [[0, vzFade(blue, 0)], [0.4, vzFade(blue, 0.12)], [0.7, vzFade(blue, 0.45)], [1, blue]]);
+  const reach = ring * 0.45;
+  const inner = new Float32Array((P + 1) * 2);
+  const middle = new Float32Array((P + 1) * 2);
+  const outer = new Float32Array((P + 1) * 2);
+  for (let k = 0; k <= P; k++) {
+    const i = k % P;
+    const r = base[i] + push * soundLive[i];
+    view(dirX[i] * (r - reach), dirY[i] * (r - reach), 0, inner, k);
+    view(dirX[i] * r, dirY[i] * r, 0, middle, k);
+    view(dirX[i] * (r + reach), dirY[i] * (r + reach), 0, outer, k);
+  }
+  const glow = dark ? 0.3 + 0.35 * bass : 0.06 + 0.08 * bass;
+  vgBand(sc, inner, middle, glow, glowRow, () => 0, () => 1);
+  vgBand(sc, middle, outer, glow, glowRow, () => 1, () => 0);
+  // The strands.
+  const pts = new Float32Array(P * 2);
+  const alpha = new Float32Array(P);
+  const half = new Float32Array(P);
+  const sAt = new Float32Array(P);
+  const ripple = m * 0.0015 * (0.5 + 1.5 * highs);
+  for (let j = 0; j < strands; j++) {
+    const o = j / (strands - 1) - 0.5;         // where the strand runs across the ribbon
+    const lag = 0.1 + 0.8 * (o + 0.5);
+    // Each strand weaves a little on its own, so the ribbon looks woven, not ruled.
+    const waves = 2 + (j * 7) % 4;
+    const speed = 0.5 + 0.13 * (j % 5);
+    for (let i = 0; i < P; i++) {
+      const a = i / P * Math.PI * 2;
+      const sound = soundLive[i] + (soundEcho[i] - soundLive[i]) * lag;
+      const r = base[i] + push * sound + o * spread[i] + ripple * Math.sin(a * waves + t * speed + j * 2.3);
+      // Across the ribbon it also leans out of the loop a little (toward you on one side
+      // of the fan, away on the other), so the strands cross over near the pinch.
+      const up = o * spread[i] * 0.6 * lean[i];
+      const z = view(dirX[i] * r, dirY[i] * r, up, pts, i);
+      const near = Math.max(0, Math.min(1, 0.5 + z / (fan * 0.6 + 1)));
+      alpha[i] = (dark ? 0.5 : 0.55) * (0.6 + 0.4 * near);
+      half[i] = (0.4 + 0.15 * near) * dpr;
+      sAt[i] = light[i] * 0.94 + 0.06 * near;
+    }
+    vgLine(sc, pts, half, alpha, row, (x, y, i) => sAt[i], true);
+  }
+  vgRender('aura', sc, { glow: 0.45, blur: 8 });
+}
+
+/* ---------- Orb: a wireframe ball that bulges with the sound ----------
+   A fine mesh ball turning slowly, its surface crumpled into waves: big slow swells with
+   the bass, smaller ripples with the mids and fine wrinkles with the highs. Twelve spots
+   spread evenly over it each also follow one slice of the range and swell when it's
+   loud. The near side is brighter than the far side seen through it. A haze of dots
+   drifts off its edge, sent further and brighter by the bass the moment each one left.
+   Blue at the top left, violet in the middle, magenta at the bottom right. */
+
+/* Twelve evenly spread directions (the corners of an icosahedron), one per spot. */
+const VZ_ORB_SPOTS = (() => {
+  const g = (1 + Math.sqrt(5)) / 2;
+  const corners = [[0, 1, g], [0, -1, -g], [1, g, 0], [-1, -g, 0], [g, 0, 1], [-g, 0, -1], [0, -1, g], [0, 1, -g], [-1, g, 0], [1, -g, 0], [-g, 0, 1], [g, 0, -1]];
+  return corners.map(v => {
+    const len = Math.hypot(v[0], v[1], v[2]);
+    return [v[0] / len, v[1] / len, v[2] / len];
+  });
+})();
+
+/* The mesh: 48 rings around the ball and 96 lines from pole to pole, each a list of unit
+   directions worked out once. The lines from pole to pole fade out near the poles, where
+   they all meet and would otherwise add up to a white blot. */
+const VZ_ORB_MESH = (() => {
+  const lines = [];
+  const rings = 48;
+  const around = 97;
+  for (let r = 1; r < rings; r++) {
+    const polar = Math.PI * r / rings;
+    const dirs = new Float32Array(around * 3);
+    const weight = new Float32Array(around).fill(1);
+    for (let i = 0; i < around; i++) {
+      const a = i / (around - 1) * Math.PI * 2;
+      dirs[i * 3] = Math.sin(polar) * Math.cos(a);
+      dirs[i * 3 + 1] = Math.cos(polar);
+      dirs[i * 3 + 2] = Math.sin(polar) * Math.sin(a);
+    }
+    lines.push({ dirs, weight });
+  }
+  const meridians = 96;
+  const down = 49;
+  for (let k = 0; k < meridians; k++) {
+    const a = k / meridians * Math.PI * 2;
+    const dirs = new Float32Array(down * 3);
+    const weight = new Float32Array(down);
+    for (let i = 0; i < down; i++) {
+      const polar = Math.PI * i / (down - 1);
+      dirs[i * 3] = Math.sin(polar) * Math.cos(a);
+      dirs[i * 3 + 1] = Math.cos(polar);
+      dirs[i * 3 + 2] = Math.sin(polar) * Math.sin(a);
+      weight[i] = Math.min(1, Math.sin(polar) * 2.5);
+    }
+    lines.push({ dirs, weight });
+  }
+  return lines;
+})();
+
+/* The haze: each dot's direction, speed, size, lifetime and place in that lifetime. */
+const VZ_ORB_SPRAY = (() => {
+  const rnd = vzRandom(23);
+  const dots = [];
+  for (let i = 0; i < 1800; i++) {
+    dots.push({
+      angle: rnd() * Math.PI * 2,
+      swirl: (rnd() - 0.5) * 0.4,
+      speed: 0.3 + rnd() * rnd() * 1.2,
+      size: rnd(),
+      life: 1 + rnd() * 0.85,
+      phase: rnd()
+    });
+  }
+  return dots;
+})();
+
+function vzOrb() {
+  const { w, h, dpr } = Viz;
+  const R = Viz.colors.rgb;
+  const dark = Viz.colors.dark;
+  const sc = vgScene();
+  const m = Math.min(w, h);
+  const cx = w / 2;
+  const cy = h / 2;
+  const t = Viz.t;
+  const bass = vzRange(Viz.lift, 0, 0.1);
+  const mids = vzRange(Viz.lift, 0.25, 0.65);
+  const highs = vzRange(Viz.lift, 0.65, 1);
+  const rad = m * 0.28 * (1 + 0.05 * bass);
+  // How far each spot swells, from its slice's average and loudest band: a slice has to
+  // be near the top of the song's range to swell much, so the loudest parts of the music
+  // stand out as bulges. Spots further up the range get a little help, since the highs
+  // are quieter than the bass in nearly all music and would hardly move otherwise.
+  const swell = VZ_ORB_SPOTS.map((_, k) => {
+    const level = (vzRange(Viz.lift, k / 12, (k + 1) / 12) + vzRangeMax(Viz.lift, k / 12, (k + 1) / 12)) / 2 * (1 + 0.35 * k / 11);
+    const f = Math.max(0, Math.min(1, (level - 0.25) / 0.65));
+    return 0.24 * f * f * (3 - 2 * f);
+  });
+  // The crumple: three sizes of waves over the surface, each moving on its own.
+  const big = 0.08 + 0.07 * bass;
+  const medium = 0.045 + 0.05 * mids;
+  const fine = 0.018 + 0.028 * highs;
+  const bulge = (x, y, z) => {
+    let d = big * Math.sin(2.3 * x + 1.1 * y + t * 0.6) * Math.sin(2.1 * z - 1.3 * y - t * 0.45 + 1)
+      + medium * Math.sin(5.2 * y + 2.1 * z + t * 1.1) * Math.sin(4.7 * x - 1.9 * z - t * 0.8 + 1.7)
+      + fine * Math.sin(9.3 * z - 3.1 * x - t * 1.6) * Math.sin(8.7 * y + 2.9 * x + t * 1.3 + 0.4);
+    for (let k = 0; k < 12; k++) {
+      const s = VZ_ORB_SPOTS[k];
+      const facing = x * s[0] + y * s[1] + z * s[2];
+      if (facing > 0.2 && swell[k] > 0.001) {
+        d += swell[k] * Math.exp((facing - 1) * 5.5);
+      }
+    }
+    return d;
+  };
+  // Turning around its upright axis, tipped toward you so the top shows; seen from 4.2
+  // radii away, so the near side looks a little bigger.
+  const yaw = t * 0.15;
+  const cosY = Math.cos(yaw);
+  const sinY = Math.sin(yaw);
+  const tip = 0.18;
+  const cosT = Math.cos(tip);
+  const sinT = Math.sin(tip);
+  const eye = 4.2;
+  // The color runs diagonally across the ball.
+  const sAt = (x, y) => 0.5 + ((x - cx) + (y - cy)) / (rad * 2.5);
+  const row = vgRow(sc, dark
+    ? [[0, vzMix(R.cool, R.mid, 0.45)], [0.28, vzMix(R.mid, R.cool, 0.3)], [0.5, R.mid], [0.75, vzMix(R.high, R.mid, 0.2)], [1, vzMix(R.high, R.peak, 0.12)]]
+    : [[0, vzMix(R.cool, R.mid, 0.2)], [0.5, R.mid], [1, R.high]]);
+  vgBatch(sc, dark ? 'add' : 'over');
+  // A soft violet light inside the ball, so it reads as round, not flat.
+  const glowRow = vgRow(sc, vzGlowStops(vzMix(R.mid, R.high, 0.35), 1));
+  vgDisc(sc, cx, cy, rad * 1.02, rad * 1.02, dark ? 0.14 + 0.18 * bass : 0.06 + 0.06 * bass, glowRow);
+  // Folds: each point also slides a little across the surface, so the mesh lines bend
+  // and bunch across the face of the ball, not just at its edge. Stronger with the mids.
+  const fold = 0.045 + 0.06 * mids;
+  // The mesh, each point placed on the crumpled, turning ball. Lines fade where they
+  // pass round the far side.
+  const pts = new Float32Array(97 * 2);
+  const alpha = new Float32Array(97);
+  const half = new Float32Array(97);
+  for (const line of VZ_ORB_MESH) {
+    const d = line.dirs;
+    const steps = d.length / 3;
+    for (let i = 0; i < steps; i++) {
+      const x0 = d[i * 3];
+      const y0 = d[i * 3 + 1];
+      const z0 = d[i * 3 + 2];
+      const fx = x0 + fold * Math.sin(3.1 * y0 + 2.3 * z0 + t * 0.7);
+      const fy = y0 + fold * Math.sin(2.7 * z0 + 3.3 * x0 - t * 0.6 + 1);
+      const fz = z0 + fold * Math.sin(2.9 * x0 + 3.7 * y0 + t * 0.5 + 2);
+      const len = Math.hypot(fx, fy, fz);
+      const x = fx / len;
+      const y = fy / len;
+      const z = fz / len;
+      const r = 1 + bulge(x, y, z);
+      const x1 = (x * cosY + z * sinY) * r;
+      const z1 = (z * cosY - x * sinY) * r;
+      const y2 = y * r * cosT - z1 * sinT;
+      const z2 = y * r * sinT + z1 * cosT;
+      const k = eye / (eye - z2);
+      pts[i * 2] = cx + x1 * rad * k;
+      pts[i * 2 + 1] = cy - y2 * rad * k;
+      const f = Math.max(0, Math.min(1, (z2 + 1) / 2));
+      const near = f * f * (3 - 2 * f);
+      alpha[i] = (dark ? 0.7 : 0.55) * (0.3 + 0.7 * near) * line.weight[i];
+      half[i] = (0.32 + 0.3 * near) * dpr;
+    }
+    vgLine(sc, pts.subarray(0, steps * 2), half, alpha, row, sAt);
+  }
+  // The edge of the ball as seen from the front, every 5°: where the haze leaves from.
+  const edge = new Float32Array(73);
+  for (let i = 0; i <= 72; i++) {
+    const a = i / 72 * Math.PI * 2;
+    // The screen direction (up = 0, clockwise), turned back onto the ball.
+    const x1 = Math.sin(a);
+    const y2 = Math.cos(a);
+    const py = y2 * cosT;
+    const z1 = -y2 * sinT;
+    const px = x1 * cosY - z1 * sinY;
+    const pz = x1 * sinY + z1 * cosY;
+    edge[i] = 1 + bulge(px, py, pz);
+  }
+  // The haze. Each dot leaves from the edge and drifts out, slowing as it goes, as far as
+  // the bass sent it the moment it left (read back from the last two seconds), and fades
+  // out. Most stay close, so the edge looks dusty; beats send bursts further out.
+  const bassTrack = vzTrack(0, 0.1);
+  const loudTrack = vzTrack(0, 0.6);
+  vgBatch(sc, dark ? 'add' : 'over', 'dots');
+  for (const d of VZ_ORB_SPRAY) {
+    const age = (t / d.life + d.phase) % 1 * d.life;
+    const born = vzTrackAt(bassTrack, age);
+    const loud = vzTrackAt(loudTrack, age);
+    const left = 1 - age / d.life;
+    const alpha = Math.pow(left, 1.2) * Math.min(1, age / 0.08) * (0.25 + 0.75 * Math.min(1, loud * 1.3));
+    if (alpha < 0.01) {
+      continue;
+    }
+    const a = d.angle + d.swirl * age;
+    const e = (a % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) / (Math.PI * 2) * 72;
+    const ei = Math.floor(e);
+    const from = edge[ei] + (edge[ei + 1] - edge[ei]) * (e - ei);
+    const out = 1 - left * left;
+    const r = rad * (from * 1.02 + out * d.speed * (0.04 + 0.32 * born));
+    const x = cx + Math.sin(a) * r;
+    const y = cy - Math.cos(a) * r;
+    vgDot(sc, x, y, (0.55 + 0.9 * d.size) * dpr, alpha * (dark ? 1 : 0.8), 0.25, sAt(x, y), row);
+  }
+  vgRender('orb', sc, { glow: 1.2, blur: 9 });
+}
+
+/* ---------- Field: a plane of dots raised into peaks by the sound ----------
+   A wide, round plane of dots seen from low down, fading out toward its edge. Nine peaks
+   can rise from it, each following one slice of the range: the bass in the middle and
+   the rest scattered around it, spiralling out from the lows to the highs. A slice only
+   stands up when it's among the loudest, so the plane shows a few soft peaks rather than
+   a wall of hills. Every kick sends a ripple out from the middle. The dots are teal with
+   slowly drifting violet streaks, and run lighter as they rise. */
+const VZ_FIELD_HILLS = (() => {
+  const hills = [{ x: 0, z: 0.04, spread: 0.12, top: 0.34, u0: 0, u1: 0.1 }];
+  for (let k = 0; k < 8; k++) {
+    // Scattered on a spiral (the golden angle apart), so no two line up from the camera
+    // or run together into a ring.
+    const a = 2.4 + k * 2.4;
+    const r = 0.42 + 0.4 * Math.sqrt(k / 7);
+    hills.push({
+      x: Math.cos(a) * r,
+      z: Math.sin(a) * r,
+      spread: 0.085 - 0.012 * k / 7,
+      top: 0.3 - 0.06 * k / 7,
+      u0: 0.1 + 0.9 * k / 8,
+      u1: 0.1 + 0.9 * (k + 1) / 8
+    });
+  }
+  return hills;
+})();
+
+function vzField() {
+  const { dpr } = Viz;
+  const R = Viz.colors.rgb;
+  const dark = Viz.colors.dark;
+  const sc = vgScene();
+  const t = Viz.t;
+  const { project, focal, dist } = vzFieldView();
+  const unit = focal / dist;
+  // Each peak's height now, from its slice's average and loudest band: a slice has to be
+  // near the top of the song's range to stand up (under a third of the way it stays flat),
+  // so the loudest slices stand out as peaks. The highs get a little help, since they're
+  // quieter than the bass in nearly all music.
+  const hills = VZ_FIELD_HILLS.map((hl, k) => {
+    const level = (vzRange(Viz.lift, hl.u0, hl.u1) + vzRangeMax(Viz.lift, hl.u0, hl.u1)) / 2 * (1 + 0.3 * k / 8);
+    const f = Math.max(0, Math.min(1, (level - 0.32) / 0.6));
+    return {
+      ...hl,
+      lift: hl.top * f * f * (3 - 2 * f),
+      inv: 1 / (2 * hl.spread * hl.spread)
+    };
+  }).filter(hl => hl.lift > 0.002); // flat peaks are skipped (it's quicker)
+  // Ripples: wherever the bass jumped up, a low ring travels out from the middle at 0.75
+  // units a second (reaching the edge in about 1.3 s); its height is how much the bass
+  // rose over 0.1 s at the moment the ring set off.
+  const bassTrack = vzTrack(0, 0.1);
+  const RINGS = 48;
+  const ripple = new Float32Array(RINGS + 1);
+  for (let i = 0; i <= RINGS; i++) {
+    const d = i / RINGS * 1.1;
+    const ago = d / 0.75;
+    const rise = Math.max(0, vzTrackAt(bassTrack, ago) - vzTrackAt(bassTrack, ago + 0.1));
+    ripple[i] = 0.05 * rise * (1 - 0.6 * d);
+  }
+  const row = vgRow(sc, dark
+    ? [[0, vzMix(R.mid, R.high, 0.2)], [0.42, R.cool], [0.75, vzMix(R.cool, R.peak, 0.3)], [1, vzMix(R.cool, R.peak, 0.55)]]
+    : [[0, R.mid], [0.42, R.cool], [0.75, vzMix(R.cool, R.low, 0.35)], [1, R.low]]);
+  vgBatch(sc, dark ? 'add' : 'over', 'dots');
+  // About 6 pixels between dots across the plane (fewer, bigger dots on very large
+  // stages, to keep the frame quick). Seen this low, the rows close up, so there are
+  // half as many of them.
+  const span = 1.05;
+  const cols = Math.round(Math.max(110, Math.min(190, unit * span * 2 / (6 * dpr))));
+  const rows = Math.round(cols * 0.5);
+  const dotR = 0.26 * unit * span * 2 / (cols - 1);
+  // From the back to the front, so nearer dots cover the ones behind them.
+  for (let j = rows - 1; j >= 0; j--) {
+    const z = -span + 2 * span * j / (rows - 1);
+    for (let i = 0; i < cols; i++) {
+      const x = -span + 2 * span * i / (cols - 1);
+      const rho = Math.hypot(x, z);
+      if (rho > 1.02) {
+        continue;
+      }
+      const f = Math.max(0, Math.min(1, (rho - 0.6) / 0.42));
+      const fade = 1 - f * f * (3 - 2 * f);
+      let y = 0.018 * Math.sin(5 * x + t * 0.8) * Math.sin(4 * z - t * 0.6);
+      for (const hl of hills) {
+        const dx = x - hl.x;
+        const dz = z - hl.z;
+        const e = (dx * dx + dz * dz) * hl.inv;
+        // Further out than about 3 spreads, a peak adds nothing you could see.
+        if (e < 9) {
+          y += hl.lift * Math.exp(-e);
+        }
+      }
+      const ri = Math.min(RINGS, rho / 1.1 * RINGS);
+      const rf = Math.floor(ri);
+      y += ripple[rf] + (ripple[Math.min(RINGS, rf + 1)] - ripple[rf]) * (ri - rf);
+      const [sx, sy, depth] = project(x, Math.max(0, y), z);
+      const rise = Math.max(0, Math.min(1, y / 0.3));
+      // Violet streaks drifting slowly across the teal.
+      const streak = 0.5 + 0.5 * Math.sin(3.1 * x - 1.3 * z + 0.2 + t * 0.05) * Math.sin(1.7 * x + 2.2 * z - t * 0.04);
+      const p = Math.max(0, Math.min(1, (streak - 0.4) / 0.3));
+      const violet = p * p * (3 - 2 * p) * (1 - rise);
+      const s = 0.42 - 0.42 * violet + 0.58 * rise;
+      const alpha = fade * (dark ? 0.34 + 0.5 * Math.sqrt(rise) : 0.5 + 0.4 * Math.sqrt(rise));
+      if (alpha < 0.01) {
+        continue;
+      }
+      vgDot(sc, sx, sy, dotR * dist / depth, alpha, 0.15, s, row);
+    }
+  }
+  vgRender('field', sc, { glow: 1.1, blur: 10 });
+}
+
+/* ---------- Dunes: rolling hills of dots, close up ----------
+   A grid of dots lying over rolling dunes, seen low and close: near dots are big and
+   blurred as if out of focus, far ones fine and soft, and each dune hides the slope behind
+   it, so dark valleys open up between the crests. The music raises the dunes across the
+   stage (bass on the left, highs on the right), the newest sound in front, flowing back
+   over the last two seconds, so a beat rolls away into the distance; the dunes roll faster
+   on the beat. Cyan up close, blue in the middle, magenta far off to the left. */
+const vzDunesBands = [];
+const vzDunesDots = { data: new Float32Array(6 * 32768), rowEnd: new Int32Array(0) };
+
+function vzDunes() {
+  const { w, h, dpr } = Viz;
+  const R = Viz.colors.rgb;
+  const sc = vgScene();
+  const { project, focal, dist } = vzDunesView();
+  // The live sound and every saved row, each blurred over a few bands so the dunes swell
+  // smoothly across the stage.
+  const sources = [Viz.lift, ...Viz.hist];
+  for (let k = 0; k < sources.length; k++) {
+    vzDunesBands[k] ||= new Float32Array(VIZ_SPEC_BANDS);
+    vzBlurBands(sources[k], 4, vzDunesBands[k]);
+  }
+  const last = sources.length - 1;
+  const roll = Viz.flow * 0.9;
+  const zNear = -9;
+  const zSeen = -4.5;
+  const zFar = 6;
+  const cos = Math.cos(0.18);
+  // The grid: square, dots `step` apart both ways, so near the camera they're far apart
+  // and big, and far away fine and close together, like the real thing. Seen this low,
+  // the rows close up into lines where the ground is flat or slopes away, and open out
+  // where a dune faces you. `gap` is the spacing in pixels where the camera looks (about
+  // 1.6 % of the stage's width on a 4:3 stage; the same share of the view on any other).
+  const gap = focal / dist * 0.047;
+  const step = gap * dist / focal;
+  const margin = gap * 3;
+  // The rows: spaced so that on flat ground they sit 0.75 of a dot gap apart on screen at
+  // every distance (further apart in the world the further away they are). Where a dune
+  // faces you, they open out further, as on a real slope.
+  const sin = Math.sin(0.18);
+  const zs = [];
+  for (let Z = zNear; Z <= zFar && zs.length < 400; Z += 0.75 * step * (dist + Z * cos) / (sin * dist)) {
+    zs.push(Z);
+  }
+  const rows = zs.length;
+  if (vzDunesDots.rowEnd.length < rows) {
+    vzDunesDots.rowEnd = new Int32Array(rows);
+  }
+  // In focus where the camera looks; softer in front of that and far off.
+  const focus = dist;
+  // Hiding what's behind the dunes, with a "floating horizon": for each 2-pixel column of
+  // the stage, the highest point (smallest y) the rows in front have reached. Rows are
+  // worked out front to back, and a dot below that line is behind a nearer dune.
+  const binW = 2 * dpr;
+  const bins = Math.ceil(w / binW) + 1;
+  const horizon = new Float32Array(bins).fill(Infinity);
+  // Each column's height in the row in front, to tell which way the ground slopes:
+  // slopes rising away from you face you and catch the light; the backs of dunes are dim.
+  const before = new Float32Array(2048).fill(NaN);
+  let zBefore = zNear;
+  const store = vzDunesDots;
+  let count = 0;
+  for (let j = 0; j < rows; j++) {
+    const Z = zs[j];
+    // 0 = the front of what shows (rows nearer than that are mostly below the stage, and
+    // only their crests poke up), 1 = the back.
+    const q = Math.max(0, (Z - zSeen) / (zFar - zSeen));
+    // This row shows the sound from q × 1.9 s ago. (Further back than the saved rows
+    // reach reads as silence.)
+    const [ai, af] = vzAgo(q * 1.9);
+    const A = ai <= last ? vzDunesBands[ai] : null;
+    const B = ai + 1 <= last ? vzDunesBands[ai + 1] : null;
+    // Only the dots that can show: the stage's width at this distance, plus a little,
+    // since the dunes lean dots in from the sides.
+    const halfX = (w / 2 + margin) * (dist + Z * cos) / focal;
+    const i0 = Math.ceil(-halfX / step);
+    const i1 = Math.floor(halfX / step);
+    // Each row spreads the whole range across the stage, so a near row (which shows less
+    // ground) packs it into a narrower strip; its sound is kept lower to match, or near
+    // dunes would come out as steep spikes.
+    const near = Math.min(1, (dist + Z * cos) / dist);
+    if ((count + i1 - i0 + 1) * 6 > store.data.length) {
+      const bigger = new Float32Array(store.data.length * 2);
+      bigger.set(store.data);
+      store.data = bigger;
+    }
+    const d = store.data;
+    let px = NaN;
+    let py = 0;
+    const line = [];
+    for (let i = i0; i <= i1; i++) {
+      const X = i * step;
+      const u = Math.max(0, Math.min(1, (X / halfX + 1) / 2));
+      const level = (A ? vzAt(A, u * 0.9) : 0) * (1 - af) + (B ? vzAt(B, u * 0.9) : 0) * af;
+      // Curved, so the loud parts of the music stand much taller than the rest.
+      const f = Math.max(0, Math.min(1, (level - 0.2) / 0.7));
+      const lift = f * f * (3 - 2 * f);
+      // Rolling dunes about a third of the stage wide where the camera looks: three waves
+      // crossing at angles, so they rise into rounded hills where their crests meet. The
+      // hills always stand a little and grow where the music is loud, with a lighter
+      // ripple running over them.
+      const dune = 0.5 + 0.22 * Math.sin(X * 1.9 + Z * 0.7 - roll) + 0.18 * Math.sin(-X * 1.1 + Z * 1.6 + roll * 0.6 + 1.3) + 0.1 * Math.sin(X * 2.9 - Z * 2.1 - roll * 1.2 + 0.5);
+      const ripple = Math.sin(X * 5.1 - Z * 2.3 - roll * 1.3);
+      // (Far dunes stand a little lower, so open sky stays above them.)
+      // (Raised to a power, so the hills come up rounded from wide, low valleys.)
+      const Y = Math.pow(dune, 1.6) * 0.9 * (1 + 0.8 * lift * near) * (1 - 0.35 * q) + 0.012 * ripple;
+      const slot = Math.max(0, Math.min(2047, i + 1024));
+      const rise = isNaN(before[slot]) ? 0 : (Y - before[slot]) / Math.max(0.01, Z - zBefore);
+      before[slot] = Y;
+      const shade = Math.max(0.35, Math.min(1.25, 0.7 + 0.9 * rise));
+      const [x, y, depth] = project(X, Y, Z);
+      line.push(x, y);
+      if (x < -margin || x > w + margin || y > h + margin) {
+        continue;
+      }
+      const b = Math.max(0, Math.min(bins - 1, Math.floor(x / binW)));
+      if (y > horizon[b]) {
+        continue; // behind a nearer dune
+      }
+      // A dot's own size, and how much it's blurred by being out of focus: more in front
+      // of the focus than behind it, like a camera lens close up.
+      const sharp = 0.24 * gap * dist / depth;
+      const blur = gap * dist * Math.abs(1 / depth - 1 / focus) * (depth < focus ? 0.9 : 0.6);
+      const r = Math.hypot(sharp, blur);
+      const loud = Math.min(1, level * 1.3);
+      // Cyan in front, blue in the middle, magenta at the back (most of all on the left).
+      const xs = x / w;
+      const k = count * 6;
+      d[k] = x;
+      d[k + 1] = y;
+      d[k + 2] = r;
+      d[k + 3] = Math.min(1, blur / r * 1.2);
+      // Far rows are packed close on screen, so each dot is fainter there.
+      d[k + 4] = Math.min(1, (0.7 + 0.3 * loud) * Math.max(0.3, Math.pow(sharp / r, 1.2)) * (1 - 0.3 * q) * shade);
+      d[k + 5] = 1.05 - 0.9 * q - 0.45 * (1 - xs) * q + 0.1 * loud + 0.08 * (shade - 0.7);
+      count++;
+    }
+    store.rowEnd[j] = count;
+    zBefore = Z;
+    // This row now hides whatever lies below it on screen, for the rows behind it: the
+    // line between each pair of neighbouring dots is filled into the columns it crosses.
+    for (let k = 2; k < line.length; k += 2) {
+      const x0 = line[k - 2];
+      const y0 = line[k - 1];
+      const x1 = line[k];
+      const y1 = line[k + 1];
+      const b0 = Math.max(0, Math.floor(Math.min(x0, x1) / binW));
+      const b1 = Math.min(bins - 1, Math.floor(Math.max(x0, x1) / binW));
+      for (let b = b0; b <= b1; b++) {
+        const f = x1 === x0 ? 0 : Math.max(0, Math.min(1, ((b + 0.5) * binW - x0) / (x1 - x0)));
+        const y = y0 + (y1 - y0) * f;
+        if (y < horizon[b]) {
+          horizon[b] = y;
+        }
+      }
+    }
+  }
+  const row = vgRow(sc, [[0, vzMix(R.high, R.peak, 0.2)], [0.25, vzMix(R.high, R.mid, 0.5)], [0.45, vzMix(R.mid, R.cool, 0.3)], [0.7, vzMix(R.mid, R.cool, 0.8)], [1, vzMix(R.cool, R.peak, 0.2)]]);
+  // Normal blending, even in the dark theme: the dots are packed close on the far dunes,
+  // and light adding up there would wash the colors out to white. Drawn from the back to
+  // the front, so the nearer (bigger, blurrier) dots cover the ones behind.
+  vgBatch(sc, 'over', 'dots');
+  const d = store.data;
+  for (let j = rows - 1; j >= 0; j--) {
+    const from = j ? store.rowEnd[j - 1] : 0;
+    for (let n = from; n < store.rowEnd[j]; n++) {
+      const k = n * 6;
+      vgDot(sc, d[k], d[k + 1], d[k + 2], d[k + 4], d[k + 3], d[k + 5], row);
+    }
+  }
+  vgRender('dunes', sc, { glow: 0.8, blur: 7 });
+}
+
 const VIZ_DRAW = {
   horizon: vzHorizon,
   terrain: vzTerrain,
   halo: vzHalo,
-  pulse: vzPulse
+  pulse: vzPulse,
+  aura: vzAura,
+  orb: vzOrb,
+  field: vzField,
+  dunes: vzDunes
 };
 
 /* The WebGL layer: a second canvas on the stage, shown instead of the bars' canvas while
@@ -8209,6 +9533,10 @@ async function playIndex(i, autoplay = true, { count = true } = {}) {
   S.index = i;
   save();
   const t = S.queue[i];
+  // Home's Recently played (switching between the video and the saved copy doesn't count).
+  if (count) {
+    noteRecent(t);
+  }
   updateTransport();
   refreshPlayingRows();
   placePlayer();
@@ -8900,10 +10228,10 @@ function renderSide() {
     </nav>`);
 
   $('#side').innerHTML = `
-    <div class="brand">
+    <button class="brand" data-action="home" title="Home" aria-label="Muse home">
       <img class="brand-icon" src="${accentIcon()}" alt="" aria-hidden="true">
       <span class="brand-name">Muse</span>
-    </div>
+    </button>
     <nav class="nav" aria-label="Main">${navButtons}</nav>
     ${localTab}
     <div class="pl-head">
@@ -8967,11 +10295,12 @@ function trackRow(t, i, { lid, ctx, art, start, isCur, playlist }) {
     </div>`;
 }
 
-function trackList(tracks, ctx, { art = true, head = true, pid = null, start = 0, noalb = false, limit = Infinity } = {}) {
+function trackList(tracks, ctx, { art = true, head = true, pid = null, start = 0, noalb = false, limit = Infinity, info = null } = {}) {
   const lid = 'L' + (++listSeq);
   // `limit`: draw only the first rows now; moreRows() adds the rest as the list scrolls.
+  // `info`: the album, mix or playlist the list is, for home's quick tiles (see noteContext).
   const shown = Math.min(tracks.length, limit);
-  LISTS.set(lid, { tracks, ctx, pid, start, art, shown });
+  LISTS.set(lid, { tracks, ctx, pid, start, art, shown, info });
   const c = cur();
   const playlist = ctx === 'playlist' ? getPl(pid) : null;
   const multiDisc = ctx === 'album' && new Set(tracks.map(t => t.disc)).size > 1;
@@ -9015,6 +10344,12 @@ function moreRows(tl, count = 200) {
 
 function refreshPlayingRows() {
   const c = cur();
+  for (const card of $$('.card[data-list]')) {
+    const L = LISTS.get(card.dataset.list);
+    if (L) {
+      card.classList.toggle('cur', sameTrack(L.tracks[+card.dataset.i], c));
+    }
+  }
   for (const tl of $$('.tl')) {
     const L = LISTS.get(tl.dataset.list);
     if (!L) {
@@ -9029,7 +10364,8 @@ function refreshPlayingRows() {
 }
 
 function rowCtx(el) {
-  const r = el.closest('.tr');
+  // A row in a song list, or one of home's song cards.
+  const r = el.closest('.tr, .card[data-list]');
   if (!r) {
     return null;
   }
@@ -9046,9 +10382,11 @@ function playFromList(L, i) {
     playIndex(i + (L.start || 0));
     return;
   }
-  // A playlist (imported Spotify ones too) or an album plays as a whole from this song;
-  // anywhere else only the song itself plays.
-  if (L.ctx === 'playlist' || L.ctx === 'album') {
+  // A playlist (imported Spotify ones too, and the mixes and playlists from home) or an
+  // album plays as a whole from this song; anywhere else only the song itself plays.
+  if (L.ctx === 'playlist' || L.ctx === 'album' || L.ctx === 'collection') {
+    const p = L.ctx === 'playlist' ? getPl(L.pid) : null;
+    noteContext(p ? { kind: 'playlist', id: p.id, name: p.name } : L.info);
     playList(L.tracks, i);
     return;
   }
@@ -9121,6 +10459,7 @@ let viewToken = 0;
 /* Each page's drawing function (defined further down). */
 const VIEWS = {
   search: viewSearch,
+  list: viewList,
   now: viewNow,
   queue: viewQueue,
   playlist: viewPlaylist,
@@ -9182,15 +10521,6 @@ const SEARCH_TYPES = [
   ['youtube', 'YouTube']
 ];
 
-const searchEmptyHTML = `
-  <div class="empty">
-    <h2>Find something to play</h2>
-    <p class="muted">Results appear as you type: artists with their photos, albums in release order,
-      and songs ranked by how much people play them. Every track plays through YouTube,
-      preferring the official music video.</p>
-    <p class="muted">Paste a YouTube link to play it directly. Press <code>/</code> from anywhere to jump here.</p>
-  </div>`;
-
 function searchWarning() {
   if (location.protocol === 'file:') {
     return callout(`Videos won’t play from a file opened directly. Close this window and open Muse
@@ -9249,7 +10579,7 @@ function viewSearch(v) {
   if (S.search.q.trim()) {
     runSearch();
   } else {
-    $('#results').innerHTML = searchEmptyHTML;
+    renderHome($('#results'));
   }
   if (!S.search.q) {
     setTimeout(() => $('#q')?.focus(), 0);
@@ -9298,7 +10628,7 @@ async function runSearch() {
   const tok = ++searchToken;
   const current = () => tok === searchToken;
   if (!q) {
-    box.innerHTML = searchEmptyHTML;
+    renderHome(box);
     return;
   }
 
@@ -9755,6 +11085,7 @@ async function viewAlbumDz(v, tok) {
     // under the big one while that loads.
     const small = dzImg(al.cover_medium);
     const big = dzImg(al.cover_big) || small;
+    const albumCtx = { kind: 'album', id: String(al.id || id), name: al.title, art: small };
     const cover = `
       <div class="art hero-art" style="${small ? `background-image:url('${esc(small)}');background-size:cover` : ''}">
         ${when(big, `<img alt="" decoding="async" fetchpriority="high" src="${esc(big)}" data-fail="hide">`)}
@@ -9778,9 +11109,10 @@ async function viewAlbumDz(v, tok) {
         </div>
       </div>
       ${playButtons('alb', { playlist: true, extra: tracks.length ? dlButtonHTML('alb', tracks) : '' })}
-      ${tracks.length ? trackList(tracks, 'album', { art: false }) : `<p class="muted">No tracklist available for this release.</p>`}
+      ${tracks.length ? trackList(tracks, 'album', { art: false, info: albumCtx }) : `<p class="muted">No tracklist available for this release.</p>`}
       <div id="moreBy"></div>`;
     v._albumTracks = tracks;
+    v._albumCtx = albumCtx;
 
     if (al.artist?.id) {
       artistAlbums(al.artist.id).then(list => {
@@ -9992,6 +11324,835 @@ const searchButton = () =>
 const emptyState = (title, text, button = '') =>
   `<div class="empty"><h2>${title}</h2><p class="muted">${text}</p>${button}</div>`;
 
+/* ================= home ================= */
+/* The search page with nothing typed is Muse's home, laid out like a streaming service's
+   front page: a greeting, quick tiles for what you played lately, then rows of cards that
+   scroll sideways:
+     Recently played        the songs you started lately (S.recent)
+     Made for you           a mix for each artist you play most (Deezer's radio for them)
+     More like …            songs like the artist you played last
+     Trending on YouTube    YouTube's music chart for your country
+     YouTube charts         YouTube Music's Top 100 playlists
+     Popular playlists, Top songs, Popular albums, Popular artists: Deezer's charts
+   Deezer needs no key and costs nothing. The YouTube rows are plain reads (1 unit each of
+   the key's 10,000 a day, not one of the 100 searches) and are kept for 6 hours; their
+   songs come with their video, so playing them never needs a search either. Everything
+   is cached (mp.homeCache), so the page draws at once from the last visit and quietly
+   refreshes whatever is out of date. */
+const HOME_TTL = {
+  dz: 60 * 60e3,      // Deezer's charts: an hour
+  yt: 6 * 60 * 60e3,  // YouTube's: six hours
+  taste: 60 * 60e3    // the mixes, unless the artists you play change first
+};
+const Home = Object.assign({ dz: null, yt: null, taste: null }, store.get('homeCache', {}));
+const homeBusy = {};
+const homeFailed = {};
+
+/* YouTube Music's chart playlists (global, plus the US ones for US listeners). */
+const YT_CHARTS = [
+  ['PL4fGSI1pDJn6puJdseH2Rt9sMvt9E2M4i', 'global'],  // Top 100 Songs Global
+  ['PL4fGSI1pDJn5kI81J1fYWK5eZRl1zJ5kM', 'global'],  // Top 100 Music Videos Global
+  ['PL4fGSI1pDJn6O1LS0XSdF3RyO0Rq_LDeI', 'US'],      // Top 100 Songs United States
+  ['PL4fGSI1pDJn69On1f-8NAvX_CYlx7QyZc', 'US']       // Top 100 Music Videos United States
+];
+
+/* "Good morning" / "Good afternoon" / "Good evening". */
+function greeting() {
+  const h = new Date().getHours();
+  if (h >= 5 && h < 12) {
+    return 'Good morning';
+  }
+  return h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening';
+}
+
+/* Sharper artwork on high-density screens (Deezer serves several sizes). */
+const cardArt = u => devicePixelRatio > 1.25 ? bigArt(u, 500) : u;
+
+/* ---------- what you've been playing ---------- */
+const RECENT_MAX = 40;
+const RECENT_CTX_MAX = 12;
+
+/* A song starting adds it to Recently played (newest first, each song once). */
+function noteRecent(t) {
+  if (!t || (!t.title && !t.ytId)) {
+    return;
+  }
+  const k = trackKey(t);
+  S.recent = [clean(t), ...S.recent.filter(x => trackKey(x) !== k)].slice(0, RECENT_MAX);
+  store.set('recent', S.recent);
+  homeUpdate('recent');
+}
+
+/* Playing a whole playlist, album or mix adds it to the quick tiles at the top of home:
+   { kind: 'playlist' | 'album' | 'dz' | 'yt' | 'mix' | 'local', id, name, art }. */
+function noteContext(c) {
+  if (!c) {
+    return;
+  }
+  S.recentCtx = [c, ...S.recentCtx.filter(x => !(x.kind === c.kind && x.id === c.id))].slice(0, RECENT_CTX_MAX);
+  store.set('recentCtx', S.recentCtx);
+  homeUpdate('quick');
+}
+
+// The first time Muse runs with Recently played, it starts from the songs already played
+// in the queue.
+if (store.get('recent', null) === null && S.index >= 0) {
+  const seen = new Set();
+  S.recent = S.queue.slice(0, S.index + 1).reverse().filter(t => {
+    const k = trackKey(t);
+    if (seen.has(k)) {
+      return false;
+    }
+    seen.add(k);
+    return true;
+  }).slice(0, RECENT_MAX).map(clean);
+  store.set('recent', S.recent);
+}
+
+/* The artists you play most, newest plays counting most: [{ name, id }]. Recently played
+   gives names with Deezer ids; the play counts kept for auto-download add the songs you
+   played before Recently played existed (names only, looked up later). */
+function homeTopArtists(n = 6) {
+  const score = new Map();
+  const add = (name, id, w) => {
+    const k = norm(name);
+    if (!k) {
+      return;
+    }
+    const e = score.get(k) || { name, id: '', s: 0 };
+    e.s += w;
+    if (!e.id && id && !isMbid(id)) {
+      e.id = String(id);
+    }
+    if (e.name === k && name !== k) {
+      e.name = name; // a properly capitalized name beats the lowercased one from the counts
+    }
+    score.set(k, e);
+  };
+  S.recent.forEach((t, i) => add(primaryArtist(t.artist), t.artistId, 1.2 * Math.pow(0.93, i)));
+  for (const [key, count] of Object.entries(S.plays)) {
+    const artist = key.split('|')[0];
+    add(artist.split(/ (?:feat|ft|featuring|with) /)[0], '', 0.35 * Math.log2(1 + count));
+  }
+  return [...score.values()].sort((a, b) => b.s - a.s).slice(0, n);
+}
+
+/* A Deezer artist id for a name ('' when Deezer doesn't know them), remembered. */
+const artistIds = store.get('artistIds', {});
+
+async function artistIdFor(name) {
+  const k = norm(name);
+  if (k in artistIds) {
+    return artistIds[k];
+  }
+  let id = '';
+  try {
+    const r = await dz(`search/artist?q=${enc(name)}&limit=3`);
+    const hit = (r.data || []).find(a => norm(a.name) === k) || (r.data || [])[0];
+    id = hit && norm(hit.name) === k ? String(hit.id) : '';
+  } catch {
+    return '';
+  }
+  artistIds[k] = id;
+  store.set('artistIds', artistIds);
+  return id;
+}
+
+/* ---------- loading ---------- */
+const slimAlbum = a => ({
+  id: String(a.id),
+  title: a.title,
+  artist: a.artist?.name || '',
+  art: dzImg(a.cover_medium)
+});
+
+const slimArtist = a => ({
+  id: String(a.id),
+  name: a.name,
+  pic: dzImg(a.picture_medium)
+});
+
+/* Deezer's charts, all in one request. */
+async function homeFetchDz() {
+  const c = await dz('chart/0?limit=20');
+  return {
+    at: Date.now(),
+    tracks: (c.tracks?.data || []).map(t => clean(dzTrack(t))),
+    albums: (c.albums?.data || []).map(slimAlbum),
+    artists: (c.artists?.data || []).map(slimArtist),
+    playlists: (c.playlists?.data || []).map(p => ({
+      id: String(p.id),
+      title: p.title,
+      n: p.nb_tracks || 0,
+      art: dzImg(p.picture_medium)
+    }))
+  };
+}
+
+/* YouTube's trending music videos and its chart playlists: two 1-unit reads. */
+async function homeFetchYt() {
+  const region = ytRegion();
+  const ids = YT_CHARTS.filter(([, where]) => where === 'global' || where === region).map(([id]) => id);
+  const [trend, lists] = await Promise.all([
+    ytGet('videos', {
+      part: 'snippet,contentDetails,status',
+      chart: 'mostPopular',
+      videoCategoryId: '10',
+      regionCode: region,
+      maxResults: '24'
+    }).catch(() => ({ items: [] })),
+    ytGet('playlists', {
+      part: 'snippet,contentDetails',
+      id: ids.join(','),
+      maxResults: '10'
+    }).catch(() => ({ items: [] }))
+  ]);
+  const order = new Map(ids.map((id, i) => [id, i]));
+  return {
+    at: Date.now(),
+    trending: ytItemsToTracks(trend.items || [], region),
+    charts: (lists.items || []).sort((a, b) => order.get(a.id) - order.get(b.id)).map(p => ({
+      id: p.id,
+      title: decodeHtml(p.snippet?.title || 'YouTube playlist'),
+      n: p.contentDetails?.itemCount || 0,
+      art: p.snippet?.thumbnails?.high?.url || p.snippet?.thumbnails?.medium?.url || ''
+    }))
+  };
+}
+
+/* Video resources (videos.list) → playable tracks with their lengths. */
+function ytItemsToTracks(items, region = ytRegion()) {
+  return items.filter(it => ytPlayable(it, region)).map(it => {
+    const t = ytTrackFromCand({
+      id: it.id,
+      title: decodeHtml(it.snippet?.title || ''),
+      channel: decodeHtml(it.snippet?.channelTitle || ''),
+      thumb: it.snippet?.thumbnails?.medium?.url || ''
+    });
+    t.dur = ytSeconds(it.contentDetails?.duration) * 1000;
+    return clean(t);
+  });
+}
+
+/* Your mixes and "More like …", from the artists you play most. */
+async function homeFetchTaste(top, key) {
+  for (const a of top) {
+    if (!a.id) {
+      a.id = await artistIdFor(a.name);
+    }
+  }
+  const known = top.filter(a => a.id);
+  const mixes = await Promise.all(known.slice(0, 6).map(async a => {
+    const [info, rel] = await Promise.all([
+      dz(`artist/${a.id}`).catch(() => null),
+      dz(`artist/${a.id}/related?limit=3`).catch(() => null)
+    ]);
+    return {
+      id: a.id,
+      name: info?.name || a.name,
+      art: dzImg(info?.picture_big) || dzImg(info?.picture_medium),
+      with: (rel?.data || []).map(r => r.name).filter(n => norm(n) !== norm(info?.name || a.name)).slice(0, 3)
+    };
+  }));
+  // "More like …" follows the artist of the song you played last (or your favorite).
+  let seed = null;
+  const last = S.recent.find(t => t.source !== 'local' || t.artist);
+  if (last) {
+    const name = primaryArtist(last.artist);
+    const id = last.artistId && !isMbid(last.artistId) ? String(last.artistId) : await artistIdFor(name);
+    seed = id ? { id, name } : null;
+  }
+  seed ||= known[0] ? { id: known[0].id, name: mixes[0]?.name || known[0].name } : null;
+  let like = null;
+  if (seed) {
+    const r = await dz(`artist/${seed.id}/radio?limit=40`).catch(() => null);
+    const played = new Set(S.recent.map(trackKey));
+    let own = 0;
+    const tracks = (r?.data || []).map(t => clean(dzTrack(t))).filter(t => {
+      if (played.has(trackKey(t))) {
+        return false;
+      }
+      // A few of the artist's own songs, mostly others like them.
+      if (t.artistId === seed.id) {
+        own++;
+        return own <= 3;
+      }
+      return true;
+    }).slice(0, 16);
+    like = { artist: seed.name, id: seed.id, tracks };
+  }
+  return { at: Date.now(), key, mixes, like };
+}
+
+/* Fetch one part of the page, keep it, and redraw the rows that show it. A part that fails
+   keeps what it had (or stays hidden) and isn't asked for again for five minutes. */
+async function homeGet(part, fetcher, sections) {
+  if (homeBusy[part] || Date.now() - (homeFailed[part] || 0) < 5 * 60e3) {
+    return;
+  }
+  homeBusy[part] = true;
+  homeUpdate(...sections); // shows the loading cards where nothing is cached yet
+  try {
+    Home[part] = await fetcher();
+    store.set('homeCache', { dz: Home.dz, yt: Home.yt, taste: Home.taste });
+  } catch (e) {
+    console.info('Home: couldn’t load', part, e.message); // the row just stays hidden
+    homeFailed[part] = Date.now();
+  } finally {
+    homeBusy[part] = false;
+    homeUpdate(...sections);
+  }
+}
+
+/* Refresh whatever is missing or out of date. */
+function homeLoad() {
+  const now = Date.now();
+  if (!Home.dz || now - Home.dz.at > HOME_TTL.dz) {
+    homeGet('dz', homeFetchDz, ['dzpl', 'top', 'albums', 'artists']);
+  }
+  if (S.settings.ytKey && (!Home.yt || now - Home.yt.at > HOME_TTL.yt)) {
+    homeGet('yt', homeFetchYt, ['trending', 'ytpl']);
+  }
+  const top = homeTopArtists();
+  const key = top.map(a => norm(a.name)).join('|') + '#' + (S.recent[0] ? norm(primaryArtist(S.recent[0].artist)) : '');
+  if (top.length && (!Home.taste || Home.taste.key !== key || now - Home.taste.at > HOME_TTL.taste)) {
+    homeGet('taste', () => homeFetchTaste(top, key), ['mixes', 'like', 'quick']);
+  }
+}
+
+/* ---------- drawing ---------- */
+/* Song cards: clicking one plays that song on its own (like a search result); ⋯ has the
+   usual song menu. They're registered as a list, so the row actions work on them. */
+function songCards(tracks) {
+  const lid = 'L' + (++listSeq);
+  LISTS.set(lid, { tracks, ctx: 'search', start: 0, art: true, shown: tracks.length });
+  const c = cur();
+  return tracks.map((t, i) => `
+    <div class="card ${sameTrack(t, c) ? 'cur' : ''}" data-list="${lid}" data-i="${i}" data-action="row-play" role="button" tabindex="0">
+      <div class="card-art">
+        ${artHTML(cardArt(t.art))}
+        <span class="card-play" aria-hidden="true">${svg('play', 'f')}</span>
+      </div>
+      <div class="card-t1">${esc(t.title)}</div>
+      <div class="card-t2">${esc(t.artist)}</div>
+      <button class="card-more" data-action="row-menu" aria-label="More options for ${esc(t.title)}">${svg('more')}</button>
+    </div>`).join('');
+}
+
+/* A card that opens a page (playlist, mix, album, artist), with a play button for the
+   whole thing. */
+function pageCard({ view, arg, play, art, t1, t2, round = false }) {
+  return `
+    <div class="card" data-action="nav" data-view="${view}" data-arg="${esc(arg)}" role="button" tabindex="0">
+      <div class="card-art ${round ? 'round' : ''}">
+        ${art}
+        <button class="card-play" ${play} aria-label="Play ${esc(t1)}">${svg('play', 'f')}</button>
+      </div>
+      <div class="card-t1">${esc(t1)}</div>
+      <div class="card-t2">${t2}</div>
+    </div>`;
+}
+
+/* A mix's cover: the artist's photo with the accent color's band and their name. */
+const mixArt = (m, cls = '') => `
+  <div class="art mix-art ${cls}">
+    ${m.art ? `<img loading="lazy" decoding="async" alt="" src="${esc(m.art)}" data-fail="hide">` : ''}
+    <span class="mix-tag">Mix</span>
+    <span class="mix-band">${esc(m.name)}</span>
+  </div>`;
+
+/* "Radiohead, Portishead, Massive Attack and more" (each name once). */
+const withList = names => {
+  const once = [...new Set(names.filter(Boolean))];
+  return once.length ? `${once.join(', ')} and more` : '';
+};
+
+/* A titled row of cards. `more` adds Show all (a page argument for the list view). */
+function shelf(key, title, cards, { more = '', kicker = '' } = {}) {
+  const head = `
+    <div class="rsec-head">
+      <h2>${when(kicker, `<span class="kicker">${esc(kicker)}</span> `)}${esc(title)}</h2>
+      ${when(more, `<button data-action="nav" data-view="list" data-arg="${esc(more)}">Show all</button>`)}
+    </div>`;
+  return `
+    <section class="home-sec" data-sec="${key}">
+      ${head}
+      <div class="shelf-wrap">
+        <button class="shelf-btn prev" data-action="shelf" data-dir="-1" aria-label="Scroll back">${svg('back')}</button>
+        <div class="shelf">${cards}</div>
+        <button class="shelf-btn next" data-action="shelf" data-dir="1" aria-label="Scroll on">${svg('back')}</button>
+      </div>
+    </section>`;
+}
+
+const skelCards = (n = 7) => `
+  <div class="card skel-card"><div class="skel" style="aspect-ratio:1"></div>
+    <div class="skel" style="height:12px;width:80%;margin-top:8px"></div>
+    <div class="skel" style="height:10px;width:55%;margin-top:6px"></div></div>`.repeat(n);
+
+/* An empty placeholder keeps each row's place on the page, so it can be filled in later. */
+const homeSlot = key => `<section class="home-sec" data-sec="${key}" hidden></section>`;
+
+/* One row of the page, from what's cached (loading cards while the first copy loads). */
+function homeSection(key) {
+  const loadingDz = !Home.dz && homeBusy.dz;
+  const loadingYt = !Home.yt && homeBusy.yt;
+  const loadingTaste = !Home.taste && homeBusy.taste;
+  if (key === 'recent') {
+    const list = S.recent.slice(0, 20);
+    return list.length ? shelf('recent', 'Recently played', songCards(list), { more: 'recent' }) : homeSlot(key);
+  }
+  if (key === 'mixes') {
+    const mixes = Home.taste?.mixes || [];
+    if (!mixes.length) {
+      return loadingTaste ? shelf(key, 'Made for you', skelCards(5)) : homeSlot(key);
+    }
+    return shelf(key, 'Made for you', mixes.map(m => pageCard({
+      view: 'list',
+      arg: 'mix:' + m.id,
+      play: `data-action="home-play" data-kind="mix" data-id="${esc(m.id)}"`,
+      art: mixArt(m),
+      t1: `${m.name} Mix`,
+      t2: esc(withList([m.name, ...m.with].slice(0, 3)))
+    })).join(''));
+  }
+  if (key === 'like') {
+    const like = Home.taste?.like;
+    return like?.tracks?.length
+      ? shelf(key, like.artist, songCards(like.tracks), { kicker: 'More like' })
+      : homeSlot(key);
+  }
+  if (key === 'trending') {
+    const list = Home.yt?.trending || [];
+    if (!list.length) {
+      return loadingYt ? shelf(key, 'Trending on YouTube', skelCards()) : homeSlot(key);
+    }
+    return shelf(key, 'Trending on YouTube', songCards(list), { more: 'yt:trending' });
+  }
+  if (key === 'ytpl') {
+    const list = Home.yt?.charts || [];
+    return list.length ? shelf(key, 'YouTube charts', list.map(p => pageCard({
+      view: 'list',
+      arg: 'yt:' + p.id,
+      play: `data-action="home-play" data-kind="yt" data-id="${esc(p.id)}"`,
+      art: artHTML(p.art),
+      t1: p.title,
+      t2: `YouTube Music${p.n ? ` · ${p.n} songs` : ''}`
+    })).join('')) : homeSlot(key);
+  }
+  if (key === 'dzpl') {
+    const list = Home.dz?.playlists || [];
+    if (!list.length) {
+      return loadingDz ? shelf(key, 'Popular playlists', skelCards()) : homeSlot(key);
+    }
+    return shelf(key, 'Popular playlists', list.map(p => pageCard({
+      view: 'list',
+      arg: 'dz:' + p.id,
+      play: `data-action="home-play" data-kind="dz" data-id="${esc(p.id)}"`,
+      art: artHTML(cardArt(p.art)),
+      t1: p.title,
+      t2: `Playlist${p.n ? ` · ${p.n} songs` : ''}`
+    })).join(''));
+  }
+  if (key === 'top') {
+    const list = Home.dz?.tracks || [];
+    return list.length ? shelf(key, 'Top songs right now', songCards(list), { more: 'dz:chart' }) : homeSlot(key);
+  }
+  if (key === 'albums') {
+    const list = Home.dz?.albums || [];
+    return list.length ? shelf(key, 'Popular albums', list.map(a => pageCard({
+      view: 'album',
+      arg: a.id,
+      play: `data-action="album-play" data-id="${esc(a.id)}"`,
+      art: artHTML(cardArt(a.art)),
+      t1: a.title,
+      t2: esc(a.artist)
+    })).join('')) : homeSlot(key);
+  }
+  if (key === 'artists') {
+    const list = Home.dz?.artists || [];
+    return list.length ? shelf(key, 'Popular artists', list.map(a => pageCard({
+      view: 'artist',
+      arg: a.id,
+      play: `data-action="artist-play" data-id="${esc(a.id)}"`,
+      art: faceHTML(a.name, cardArt(a.pic), 40),
+      t1: a.name,
+      t2: 'Artist',
+      round: true
+    })).join('')) : homeSlot(key);
+  }
+  return homeSlot(key);
+}
+
+/* The quick tiles: what you played lately, then your playlists, then your mixes (up to 8). */
+function homeQuickItems() {
+  const items = [];
+  const seen = new Set();
+  const add = it => {
+    const k = it.kind + ':' + it.id;
+    if (!seen.has(k) && items.length < 8) {
+      seen.add(k);
+      items.push(it);
+    }
+  };
+  const fromPlaylist = p => ({ kind: 'playlist', id: p.id, name: p.name, p });
+  const local = { kind: 'local', id: 'local', name: 'Local files' };
+  for (const c of S.recentCtx) {
+    if (c.kind === 'playlist') {
+      const p = getPl(c.id);
+      if (p) {
+        add(fromPlaylist(p));
+      }
+    } else if (c.kind === 'local') {
+      if (LocalLib.meta.size) {
+        add(local);
+      }
+    } else {
+      add(c);
+    }
+  }
+  for (const p of [...S.playlists].reverse()) {
+    add(fromPlaylist(p));
+  }
+  for (const m of Home.taste?.mixes || []) {
+    add({ kind: 'mix', id: m.id, name: `${m.name} Mix`, art: m.art });
+  }
+  if (LocalLib.meta.size) {
+    add(local);
+  }
+  return items;
+}
+
+function quickTile(it) {
+  let art;
+  let nav;
+  if (it.kind === 'playlist') {
+    const arts = [...new Set(it.p.tracks.map(t => t.art).filter(Boolean))].slice(0, 4);
+    art = it.p.cover
+      ? artHTML(it.p.cover)
+      : arts.length >= 4 ? `<div class="mosaic">${arts.map(a => artHTML(a)).join('')}</div>` : artHTML(arts[0] || '');
+    nav = `data-view="playlist" data-arg="${esc(it.id)}"`;
+  } else if (it.kind === 'local') {
+    art = '';
+    nav = `data-view="local"`;
+  } else if (it.kind === 'album') {
+    art = artHTML(it.art);
+    nav = `data-view="album" data-arg="${esc(it.id)}"`;
+  } else {
+    art = artHTML(it.art);
+    nav = `data-view="list" data-arg="${esc(it.kind + ':' + it.id)}"`;
+  }
+  const artBox = it.kind === 'local'
+    ? `<div class="qt-art icon">${svg('note')}</div>`
+    : `<div class="qt-art">${art}</div>`;
+  return `
+    <div class="qt" data-action="nav" ${nav} role="button" tabindex="0">
+      ${artBox}
+      <span class="qt-name">${esc(it.name)}</span>
+      <button class="qt-play" data-action="home-play" data-kind="${it.kind}" data-id="${esc(it.id)}" aria-label="Play ${esc(it.name)}">${svg('play', 'f')}</button>
+    </div>`;
+}
+
+function homeQuickHTML() {
+  const items = homeQuickItems();
+  return items.length
+    ? `<div class="quick" data-sec="quick">${items.map(quickTile).join('')}</div>`
+    : `<div class="quick" data-sec="quick" hidden></div>`;
+}
+
+const HOME_ORDER = ['recent', 'mixes', 'like', 'trending', 'dzpl', 'ytpl', 'top', 'albums', 'artists'];
+
+function homeHTML() {
+  const fresh = !S.recent.length && !S.playlists.length;
+  return `
+    <div class="home" id="home">
+      <h1 class="home-hi">${greeting()}</h1>
+      ${when(fresh, `<p class="home-note">Play a few songs and Muse will start making mixes for you.</p>`)}
+      ${homeQuickHTML()}
+      ${HOME_ORDER.map(homeSection).join('')}
+    </div>`;
+}
+
+/* Draw home into the search page's results box and refresh what's out of date. */
+function renderHome(box) {
+  box.dataset.q = '';
+  box.innerHTML = homeHTML();
+  shelfEdges();
+  homeLoad();
+}
+
+/* Redraw some rows in place (when home is showing), keeping the others' scroll positions. */
+function homeUpdate(...keys) {
+  const home = $('#home');
+  if (!home || !home.isConnected) {
+    return;
+  }
+  for (const k of keys) {
+    const old = home.querySelector(`[data-sec="${k}"]`);
+    if (old) {
+      old.outerHTML = k === 'quick' ? homeQuickHTML() : homeSection(k);
+    }
+  }
+  shelfEdges();
+}
+
+/* The scroll arrows show only where there's more to see. */
+function shelfEdges(root = document) {
+  for (const s of $$('.shelf', root)) {
+    const w = s.parentElement;
+    w.classList.toggle('can-prev', s.scrollLeft > 4);
+    w.classList.toggle('can-next', s.scrollLeft + s.clientWidth < s.scrollWidth - 4);
+  }
+}
+
+document.addEventListener('scroll', e => {
+  if (e.target.classList?.contains('shelf')) {
+    const w = e.target.parentElement;
+    w.classList.toggle('can-prev', e.target.scrollLeft > 4);
+    w.classList.toggle('can-next', e.target.scrollLeft + e.target.clientWidth < e.target.scrollWidth - 4);
+  }
+}, true);
+
+let shelfT = 0;
+addEventListener('resize', () => {
+  clearTimeout(shelfT);
+  shelfT = setTimeout(() => shelfEdges(), 150);
+});
+
+/* ---------- playlist, mix and chart pages ---------- */
+/* What a list page shows, by its argument:
+     recent       Recently played
+     mix:<id>     an artist's mix (Deezer's radio for them)
+     dz:<id>      a Deezer playlist; dz:chart is Deezer's top 100
+     yt:<id>      a YouTube playlist; yt:trending is YouTube's trending music
+   Loaded pages are kept for half an hour. */
+const collCache = new Map();
+
+async function collLoad(arg) {
+  const hit = collCache.get(arg);
+  if (hit && Date.now() - hit.at < 30 * 60e3) {
+    return hit;
+  }
+  const [kind, id] = arg.includes(':') ? [arg.slice(0, arg.indexOf(':')), arg.slice(arg.indexOf(':') + 1)] : [arg, ''];
+  let c;
+  if (kind === 'recent') {
+    c = {
+      label: 'Your history',
+      title: 'Recently played',
+      tracks: S.recent.slice(),
+      rowCtx: 'search', // a song here plays on its own, like in search
+      cover: artHTML(S.recent[0]?.art || '', 'hero-art'),
+      noCache: true
+    };
+  } else if (kind === 'mix') {
+    const [info, radio, top] = await Promise.all([
+      dz(`artist/${id}`),
+      dz(`artist/${id}/radio?limit=50`),
+      dz(`artist/${id}/top?limit=3`).catch(() => null)
+    ]);
+    // The artist's best-known song first, then the radio (no repeats).
+    const tracks = [];
+    const seen = new Set();
+    for (const t of [...(top?.data || []).slice(0, 1), ...(radio.data || [])]) {
+      const x = dzTrack(t);
+      if (!seen.has(trackKey(x))) {
+        seen.add(trackKey(x));
+        tracks.push(x);
+      }
+    }
+    const rel = (await dz(`artist/${id}/related?limit=3`).catch(() => null))?.data || [];
+    const m = { name: info.name, art: dzImg(info.picture_big) || dzImg(info.picture_medium) };
+    c = {
+      label: 'Mix',
+      title: `${info.name} Mix`,
+      desc: withList([info.name, ...rel.map(r => r.name)]),
+      tracks,
+      cover: mixArt(m, 'hero-art'),
+      coverUrl: m.art,
+      ctx: { kind: 'mix', id, name: `${info.name} Mix`, art: m.art }
+    };
+  } else if (kind === 'dz' && id === 'chart') {
+    const r = await dz('chart/0/tracks?limit=100');
+    const tracks = (r.data || []).map(t => dzTrack(t));
+    c = {
+      label: 'Chart',
+      title: 'Top songs right now',
+      by: 'Deezer',
+      tracks,
+      cover: artHTML(cardArt(tracks[0]?.art || ''), 'hero-art'),
+      ctx: null
+    };
+  } else if (kind === 'dz') {
+    const p = await dz(`playlist/${id}`);
+    let tracks = (p.tracks?.data || []).map(t => dzTrack(t));
+    // Long playlists come in pages.
+    let next = p.tracks?.next;
+    while (next && tracks.length < 500) {
+      const more = await dz(dzPath(next));
+      tracks = tracks.concat((more.data || []).map(t => dzTrack(t)));
+      next = more.next;
+    }
+    const art = dzImg(p.picture_big) || dzImg(p.picture_medium);
+    c = {
+      label: 'Playlist',
+      title: p.title,
+      desc: p.description || '',
+      by: p.creator?.name || p.user?.name || '',
+      tracks,
+      cover: artHTML(art, 'hero-art'),
+      coverUrl: art,
+      ctx: { kind: 'dz', id, name: p.title, art: dzImg(p.picture_medium) }
+    };
+  } else if (kind === 'yt' && id === 'trending') {
+    const r = await ytGet('videos', {
+      part: 'snippet,contentDetails,status',
+      chart: 'mostPopular',
+      videoCategoryId: '10',
+      regionCode: ytRegion(),
+      maxResults: '50'
+    });
+    const tracks = ytItemsToTracks(r.items || []);
+    c = {
+      label: 'YouTube',
+      title: 'Trending on YouTube',
+      by: 'YouTube',
+      tracks,
+      cover: artHTML(tracks[0]?.art || '', 'hero-art'),
+      ctx: null
+    };
+  } else if (kind === 'yt') {
+    const [meta, tracks] = await Promise.all([
+      ytGet('playlists', { part: 'snippet,contentDetails', id }),
+      ytPlaylistTracks(id)
+    ]);
+    const sn = meta.items?.[0]?.snippet || {};
+    const art = sn.thumbnails?.high?.url || sn.thumbnails?.medium?.url || '';
+    c = {
+      label: 'YouTube playlist',
+      title: decodeHtml(sn.title || 'YouTube playlist'),
+      desc: decodeHtml(sn.description || '').split('\n')[0],
+      by: decodeHtml(sn.channelTitle || ''),
+      tracks,
+      cover: artHTML(art, 'hero-art'),
+      coverUrl: art,
+      ctx: { kind: 'yt', id, name: decodeHtml(sn.title || 'YouTube playlist'), art }
+    };
+  } else {
+    throw new Error('Unknown page');
+  }
+  c.arg = arg;
+  c.at = Date.now();
+  c.rowCtx ||= 'collection';
+  if (!c.noCache) {
+    collCache.set(arg, c);
+  }
+  return c;
+}
+
+/* A YouTube playlist's songs (up to 200), with lengths, minus anything that can't play
+   here (private, deleted, embedding off, age-restricted, blocked in this country). Reads
+   are 50 at a time, 1 unit each. */
+async function ytPlaylistTracks(id, max = 200) {
+  const items = [];
+  let page = '';
+  do {
+    const j = await ytGet('playlistItems', {
+      part: 'snippet,status',
+      playlistId: id,
+      maxResults: '50',
+      ...(page ? { pageToken: page } : {})
+    });
+    for (const it of j.items || []) {
+      const vid = it.snippet?.resourceId?.videoId;
+      if (vid && it.status?.privacyStatus !== 'private' && !/^(private|deleted) video$/i.test(it.snippet?.title || '')) {
+        items.push(vid);
+      }
+    }
+    page = j.nextPageToken || '';
+  } while (page && items.length < max);
+  const out = [];
+  for (let k = 0; k < items.length; k += 50) {
+    const j = await ytGet('videos', {
+      part: 'snippet,contentDetails,status',
+      id: items.slice(k, k + 50).join(',')
+    });
+    out.push(...ytItemsToTracks(j.items || []));
+  }
+  return out;
+}
+
+async function viewList(v, tok) {
+  const arg = String(S.arg || '');
+  v.innerHTML = `${backBtn()}${heroSkeleton(false)}${`<div class="skel" style="height:46px;margin:6px 0"></div>`.repeat(8)}`;
+  let c;
+  try {
+    c = await collLoad(arg);
+  } catch (e) {
+    if (live(tok)) {
+      v.innerHTML = backBtn() + emptyState('Couldn’t load this page', esc(e.message));
+    }
+    return;
+  }
+  if (!live(tok)) {
+    return;
+  }
+  const n = c.tracks.length;
+  const total = c.tracks.reduce((s, t) => s + (t.dur || 0), 0);
+  const saveButton = c.rowCtx === 'collection'
+    ? `<button class="btn ghost" data-action="coll" data-op="save">${svg('plus')}Save to my playlists</button>`
+    : '';
+  v.innerHTML = `${backBtn()}
+    <div class="hero">
+      ${c.cover}
+      <div class="hero-meta">
+        <span class="muted">${esc(c.label)}</span>
+        <h1>${esc(c.title)}</h1>
+        ${when(c.desc, `<p class="hero-desc">${esc(c.desc)}</p>`)}
+        <div class="hero-sub">
+          ${when(c.by, `<span>${esc(c.by)}</span>`)}
+          <span>${n} song${n === 1 ? '' : 's'}</span>
+          ${when(total, `<span>${fmt(total)}</span>`)}
+        </div>
+      </div>
+    </div>
+    ${playButtons('coll', { playlist: true, disabled: !n, extra: saveButton })}
+    ${n ? trackList(c.tracks, c.rowCtx, { info: c.ctx }) : emptyState('Nothing here yet', 'Songs you play show up here.')}`;
+  v._coll = c;
+}
+
+/* Play a whole playlist, album, mix or Local files from home (the round play buttons). */
+async function homePlay(kind, id) {
+  try {
+    if (kind === 'playlist') {
+      const p = getPl(id);
+      if (p?.tracks.length) {
+        noteContext({ kind: 'playlist', id: p.id, name: p.name });
+        playList(p.tracks, 0, { shuffle: false });
+      }
+      return;
+    }
+    if (kind === 'local') {
+      const tr = localTracks();
+      if (tr.length) {
+        noteContext({ kind: 'local', id: 'local', name: 'Local files' });
+        playList(tr, 0, { shuffle: false });
+      }
+      return;
+    }
+    if (kind === 'album') {
+      await A['album-play']({ dataset: { id } });
+      return;
+    }
+    const c = await collLoad(`${kind}:${id}`);
+    if (c.tracks.length) {
+      noteContext(c.ctx);
+      playList(c.tracks, 0, { shuffle: false });
+    }
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
 /* ================= playlist ================= */
 function viewPlaylist(v) {
   const p = getPl(S.arg);
@@ -10175,6 +12336,8 @@ function viewSettings(v) {
       </label>
       <p class="note" id="vizStyleNote" style="margin:-6px 0 16px" hidden>This browser can't draw the other styles
         (WebGL, its graphics-card drawing, is turned off), so the bars show instead.</p>
+      <p class="note" id="vizVioletNote" style="margin:-6px 0 16px" hidden>Aura, Orb, Field and Dunes come in
+        Muse Violet colors so far. Switch the accent color to Muse Violet to use them.</p>
       <button class="btn ghost" data-action="toggle-panel">Now playing panel: ${S.panel ? 'on' : 'off'}</button>
     </section>
     ${fileWarning}
@@ -10182,9 +12345,9 @@ function viewSettings(v) {
     <section class="sec">
       <h2>YouTube</h2>
       <p class="note">Create an API key in Google Cloud Console with YouTube Data API v3 enabled, and restrict it to
-        <code>${esc(location.origin)}/*</code>. Finding the music video for a new song uses about 100 of the default
-        10,000 daily quota units (about 200 when the first search turns up no real video). Matches are saved,
-        so replaying a song costs nothing.</p>
+        <code>${esc(location.origin)}/*</code> (README.md has step-by-step instructions). Finding the music video
+        for a new song uses one of the 100 YouTube searches Google allows per day (two when the first search turns
+        up no real video), so about 50–100 new songs a day. Matches are saved, so replaying a song costs nothing.</p>
       <label class="field"><span>API key</span>
         <input class="input" id="ytKey" type="password" value="${esc(S.settings.ytKey)}" autocomplete="off" spellcheck="false">
       </label>
@@ -10242,7 +12405,16 @@ function viewSettings(v) {
     applyTheme();
   };
   const vizSel = $('#vizStyleSel');
-  vizSel.value = vizStyle();
+  // The violet-only styles can't be picked under the other accents (see vizStyle).
+  const vizOptions = () => {
+    const violet = accentName() === 'violet';
+    for (const opt of vizSel.options) {
+      opt.disabled = !violet && !!VIZ_STYLES.find(st => st.id === opt.value)?.violet;
+    }
+    vizSel.value = vizStyle();
+    $('#vizVioletNote').hidden = violet || !vgReady();
+  };
+  vizOptions();
   $('#vizStyleNote').hidden = vgReady();
   vizSel.onchange = () => {
     S.settings.vizStyle = vizSel.value;
@@ -10258,6 +12430,7 @@ function viewSettings(v) {
     S.accent = accentSel.value;
     save();
     applyTheme();
+    vizOptions();
   };
   $('#dlAuto').onchange = e => {
     S.settings.autoDownload = e.target.checked;
@@ -10486,8 +12659,12 @@ function parseTracklist(text) {
 
 /* ================= actions ================= */
 /* The Play / Shuffle / Add to queue / Download / Add to playlist buttons above a list of songs.
-   A playlist's own Download saves into its folder. */
-function listOp(op, tracks, el, playlist = null) {
+   A playlist's own Download saves into its folder. `ctx` is what the list is (see noteContext). */
+function listOp(op, tracks, el, playlist = null, ctx = null) {
+  // Playing a whole album, playlist or mix puts it among home's quick tiles.
+  if (ctx && (op === 'play' || op === 'shuffle')) {
+    noteContext(ctx);
+  }
   if (op === 'play') {
     playList(tracks, 0, { shuffle: false });
   } else if (op === 'shuffle') {
@@ -10504,6 +12681,38 @@ function listOp(op, tracks, el, playlist = null) {
 const A = {
   nav: el => nav(el.dataset.view, el.dataset.arg || null),
   back: () => back(),
+  // The logo and name go home (the search page with nothing typed).
+  home: () => {
+    S.search.q = '';
+    if (S.view === 'search') {
+      renderView();
+    } else {
+      nav('search');
+    }
+    $('#view').scrollTop = 0;
+  },
+  'home-play': el => homePlay(el.dataset.kind, el.dataset.id),
+  shelf: el => {
+    const row = el.parentElement.querySelector('.shelf');
+    row?.scrollBy({ left: +el.dataset.dir * row.clientWidth * 0.85, behavior: 'smooth' });
+  },
+  // The buttons on a playlist, mix or chart page from home.
+  coll: el => {
+    const c = $('#view')._coll;
+    if (!c?.tracks.length) {
+      return;
+    }
+    if (el.dataset.op === 'save') {
+      const p = newPlaylist(c.title, c.tracks);
+      if (c.coverUrl) {
+        p.cover = c.coverUrl;
+        save();
+      }
+      toast(`Saved “${c.title}” to your playlists`);
+      return;
+    }
+    listOp(el.dataset.op, c.tracks, el, null, c.ctx);
+  },
   'local-bring': () => bringLocalFilesHome(),
   'dl-video': () => watchVideoInstead(),
   'row-dl': el => {
@@ -10628,7 +12837,7 @@ const A = {
   'local-op': el => {
     const tr = localFiltered(); // while searching, the buttons act on the matches
     if (tr.length) {
-      listOp(el.dataset.op, tr, el);
+      listOp(el.dataset.op, tr, el, null, { kind: 'local', id: 'local', name: 'Local files' });
     }
   },
   'top-track': () => {
@@ -10655,6 +12864,7 @@ const A = {
       const [al, tr] = await Promise.all([dz(`album/${id}`), dz(`album/${id}/tracks?limit=500`)]);
       const list = (tr.data || []).map(t => dzTrack(t, al));
       if (list.length) {
+        noteContext({ kind: 'album', id: String(id), name: al.title, art: dzImg(al.cover_medium) });
         playList(list, 0, { shuffle: false });
       }
     } catch (e) {
@@ -10692,7 +12902,7 @@ const A = {
   alb: el => {
     const tr = $('#view')._albumTracks || [];
     if (tr.length) {
-      listOp(el.dataset.op, tr, el);
+      listOp(el.dataset.op, tr, el, null, $('#view')._albumCtx);
     }
   },
   pl: el => {
@@ -10701,7 +12911,7 @@ const A = {
       return;
     }
     if (el.dataset.op !== 'menu') {
-      listOp(el.dataset.op, p.tracks, el, p);
+      listOp(el.dataset.op, p.tracks, el, p, { kind: 'playlist', id: p.id, name: p.name });
     } else {
       const savedHere = p.tracks.filter(t => dlSavedIn(t, p));
       openMenu(el, [
@@ -10934,7 +13144,8 @@ document.addEventListener('click', e => {
 });
 
 document.addEventListener('dblclick', e => {
-  if (e.target.closest('button,a,input')) {
+  // (Home's song cards already play on a single click.)
+  if (e.target.closest('button,a,input,.card')) {
     return;
   }
   const x = rowCtx(e.target);

@@ -4,13 +4,14 @@ Muse is a local music player that combines catalog search, YouTube playback, loc
 
 ## Features
 
+- A home page with your recently played songs, mixes made from the artists you play most, and popular playlists and charts from Deezer and YouTube.
 - Search songs, artists, and albums using Deezer, with MusicBrainz metadata support.
 - Play YouTube videos, imported audio, or downloaded copies.
 - Manage playlists and a queue with shuffle, repeat, drag-to-reorder, and play next.
 - Import public Spotify links or text/CSV tracklists.
 - Use the now-playing panel, theater view, fullscreen, and keyboard shortcuts.
 - Choose dark, light, or system mode with Cherry, Aqua, or Muse Violet accents in **Settings → Appearance**. The full color reference is in `assets/palette.html`.
-- Show an audio-reactive visualizer for local and downloaded files, in five styles. YouTube tracks show their video instead.
+- Show an audio-reactive visualizer for local and downloaded files, in nine styles. YouTube tracks show their video instead.
 - Back up and restore playlists and saved video matches.
 
 ## Setup
@@ -75,6 +76,20 @@ This keeps anyone else from using your key if it ever leaks.
 
 Finding the video for a song you haven't played before uses one YouTube search (two if the first search doesn't turn up a real music video). Google allows **100 searches a day** per project, so that's about 50–100 new songs a day. The count resets at midnight Pacific time. Muse saves every match, so replaying songs, saved downloads, and local files cost nothing. If you hit the limit, Muse says so, and songs that are already matched keep playing.
 
+## Home
+
+The Search page doubles as Muse's home: with nothing typed in the search box, it shows a home page like a streaming service's. Click the Muse logo or name at the top of the sidebar to go back to it from anywhere.
+
+- **Quick tiles** at the top: the playlists, albums and mixes you played lately, then your other playlists. Hover a tile and click its play button to play it right away.
+- **Recently played**: the songs you started lately, newest first.
+- **Made for you**: a mix for each artist you play most, built from Deezer's radio for that artist. **More like …** suggests songs like the artist you played last. These appear after you've played a few songs.
+- **Trending on YouTube** and **YouTube charts**: YouTube's music charts for your country and YouTube Music's Top 100 playlists.
+- **Popular playlists**, **Top songs right now**, **Popular albums** and **Popular artists**: Deezer's charts.
+
+Click a song card to play that song on its own, the same as a search result. Click a playlist or mix to open it, then play it, shuffle it, add it to the queue, or **Save to my playlists** to keep a copy in the sidebar. Right-click a song card for the usual song menu.
+
+Songs from the YouTube rows play their video directly, so they don't use any of your 100 daily YouTube searches. Loading those rows uses a few of the key's separate 10,000 daily units, and Muse keeps them for 6 hours. Songs from the Deezer rows are matched to a video the first time you play them, like any other song. The Deezer rows need no key.
+
 ## Imports and local audio
 
 ### Spotify and tracklists
@@ -105,8 +120,12 @@ Choose a style in **Settings → Appearance → Visualizer**:
 | Terrain (3D landscape) | The last two seconds of sound as mountain rows curving away over a grid, under stars |
 | Halo (ring of bars) | Bars standing out from a ring on a field of stars |
 | Pulse (mirrored lines) | Thin lines mirrored above and below a glowing center line |
+| Aura (ribbon ring) | A ribbon of glowing strands around a rounded square, fanning out on one side and pinched to a cyan point on the other, pushed out by the music, with a blue glow that swells with the bass |
+| Orb (mesh sphere) | A turning wireframe ball, crumpled and bulging with each part of the music, with dust drifting off its edge on the beat |
+| Field (dot plain) | A round plane of dots where the loudest parts of the music rise as peaks and each kick sends out a ripple |
+| Dunes (dot waves) | Close-up dunes covered in dots, ridge behind ridge, raised by the music, with the newest sound in front rolling away into the distance |
 
-Every style follows your accent color (Cherry, Aqua or Muse Violet) and light or dark mode. The styles adjust to each song’s loudness. The four newer ones are drawn on the graphics card (WebGL) so they stay smooth at full screen; if a browser has WebGL turned off, the bars show instead.
+The styles adjust to each song’s loudness and follow light or dark mode. The first five follow your accent color (Cherry, Aqua or Muse Violet). Aura, Orb, Field and Dunes come in Muse Violet colors only so far: with another accent on, they’re greyed out in Settings and the bars show instead. Every style except the bars is drawn on the graphics card (WebGL) so it stays smooth at full screen; if a browser has WebGL turned off, the bars show instead.
 
 ## Downloads
 
