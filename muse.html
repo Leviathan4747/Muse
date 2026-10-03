@@ -6396,8 +6396,7 @@ function seekTo(sec) {
    The audio graph is only built once Chrome has let the AudioContext run: if it were
    connected while suspended, the file would play silently.
    Settings → Appearance → Visualizer can swap the bars for one of eight other styles
-   (see "visualizer styles" below). Styles marked violet are only drawn in Muse Violet's
-   colors so far; under the other accents the bars stand in. */
+   (see "visualizer styles" below), in every accent's colors. */
 const VIZ_STYLES = [
   { id: 'spectrum', name: 'Spectrum (bars)' },
   { id: 'horizon', name: 'Horizon (layered waves)' },
@@ -6406,8 +6405,8 @@ const VIZ_STYLES = [
   { id: 'pulse', name: 'Pulse (mirrored lines)' },
   { id: 'crown', name: 'Crown (floating ring)' },
   { id: 'nova', name: 'Nova (sparking circle)' },
-  { id: 'orb', name: 'Orb (mesh sphere)', violet: true },
-  { id: 'field', name: 'Field (dot plain)', violet: true }
+  { id: 'orb', name: 'Orb (mesh sphere)' },
+  { id: 'field', name: 'Field (dot plain)' }
 ];
 const VIZ_SPEC_BANDS = 96;     // bands the other styles read, whatever the stage size
 const VIZ_HISTORY = 40;        // past spectra kept for Horizon and Terrain…
@@ -6462,11 +6461,6 @@ function vizStyle() {
   const id = S.settings.vizStyle;
   const style = VIZ_STYLES.find(s => s.id === id);
   if (!style || id === 'spectrum') {
-    return 'spectrum';
-  }
-  // The newest styles only have Muse Violet colors so far. The choice is kept, so they
-  // come back when the accent is switched back to violet.
-  if (style.violet && accentName() !== 'violet') {
     return 'spectrum';
   }
   // The other styles are drawn with WebGL; without it, the bars stand in.
@@ -6529,7 +6523,7 @@ function vizColors() {
     haze: v('--viz-haze'),
     grid: v('--viz-grid'),
     star: v('--viz-star'),
-    // the cyan of the Violet-only styles (Orb and Field; the mid color elsewhere)
+    // Muse Violet's cyan for Orb and Field (the other accents have none: their main color)
     cool: v('--viz-cool') || v('--viz-mid'),
     dark: document.documentElement.dataset.theme !== 'light'
   };
@@ -6824,9 +6818,10 @@ function vizPlace(slot, showViz, showToggle) {
      Pulse    thin lines mirrored above and below a glowing center line
      Crown    a ring of glowing spikes floating over a mirror floor that ripples on the beat
      Nova     a glowing circle with jagged bursts and sparks, in front of a band of stars
-   and, so far in Muse Violet only (they also use its cyan, --viz-cool):
      Orb      a crumpled wireframe ball that spikes with the sound, dust drifting off its edge
      Field    a round plane of dots raised into peaks, rippling out on each kick
+   Orb and Field also use Muse Violet's cyan (--viz-cool); the other accents have none, so
+   there they take the accent's main color instead.
    All of them read the same 96 bands, turned up to fill the stage (Viz.lift); the styles
    with depth or motion also read the last two seconds of them (Viz.hist).
    They're drawn with WebGL on the graphics card (the "visualizer GPU" section below): the
@@ -6917,6 +6912,8 @@ function vzRGB(css) {
 const vzMix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const vzCss = (c, alpha = 1) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${Math.max(0, Math.min(1, c[3] * alpha)).toFixed(3)})`;
 const vzFade = (c, alpha) => [c[0], c[1], c[2], c[3] * alpha];
+// How bright a color looks, 0 (black) to 1 (white).
+const vzLum = c => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
 
 /* A value from a band array at position u (0 = lowest band, 1 = highest), interpolated. */
 function vzAt(arr, u) {
@@ -7266,8 +7263,8 @@ function vzFieldView() {
 }
 
 /* Nova's backdrop: a faint band of cloud in the accent's colors crossing the stage
-   behind the circle, like the Milky Way: a broad glow, wisps along it, darker lanes of
-   dust through the middle, and specks thickest along it. */
+   behind the circle, like the Milky Way: a broad glow, wisps along it, lanes of dust
+   through the middle, and specks thickest along it. */
 function vzNebula(g) {
   const { w, h, dpr } = Viz;
   const C = Viz.colors;
@@ -7285,46 +7282,112 @@ function vzNebula(g) {
     const o = (wander(t) + off) * m;
     return [w / 2 + along[0] * d + across[0] * o, h / 2 + along[1] * d + across[1] * o];
   };
-  // A soft round puff, stretched `long` times along the band.
-  const puff = (x, y, r, tone, a, long) => {
-    g.save();
-    g.translate(x, y);
-    g.rotate(-0.5);
-    g.scale(long, 1);
-    const cloud = g.createRadialGradient(0, 0, 0, 0, 0, r);
-    cloud.addColorStop(0, vzCss(tone, a));
-    cloud.addColorStop(0.6, vzCss(tone, a * 0.4));
-    cloud.addColorStop(1, vzCss(tone, 0));
-    g.fillStyle = cloud;
-    g.fillRect(-r, -r, r * 2, r * 2);
-    g.restore();
+  // The clouds are worked out in floating point on a small grid (a quarter of the stage's
+  // size, or less on very big stages), then drawn stretched to fit. (Painting their two
+  // hundred faint gradients straight onto the canvas left a fine checked pattern: Chrome
+  // dithers every gradient a little, and the dither piled up.)
+  const scale = Math.min(0.25, 520 / w);
+  const qw = Math.max(1, Math.round(w * scale));
+  const qh = Math.max(1, Math.round(h * scale));
+  const sx = qw / w;
+  const sy = qh / h;
+  const light = new Float32Array(qw * qh * 3);   // color, multiplied by how covered
+  const cover = new Float32Array(qw * qh);
+  const cosB = Math.cos(0.5);
+  const sinB = Math.sin(0.5);
+  // A soft puff, strongest in the middle and fading evenly to nothing at its edge,
+  // stretched `long` times along the band. 'add' adds its light (the dark theme), 'over'
+  // lays it over like a tint (the light theme), 'cut' rubs out what's there.
+  const puff = (x, y, r, tone, a, long, mode) => {
+    const rl = r * long;
+    const ex = Math.sqrt((rl * cosB) ** 2 + (r * sinB) ** 2);
+    const ey = Math.sqrt((rl * sinB) ** 2 + (r * cosB) ** 2);
+    const x0 = Math.max(0, Math.floor((x - ex) * sx));
+    const x1 = Math.min(qw - 1, Math.ceil((x + ex) * sx));
+    const y0 = Math.max(0, Math.floor((y - ey) * sy));
+    const y1 = Math.min(qh - 1, Math.ceil((y + ey) * sy));
+    for (let py = y0; py <= y1; py++) {
+      const Y = (py + 0.5) / sy - y;
+      for (let px = x0; px <= x1; px++) {
+        const X = (px + 0.5) / sx - x;
+        // How far out from the middle, 0..1, along and across the band.
+        const u = (X * cosB - Y * sinB) / rl;
+        const v = (X * sinB + Y * cosB) / r;
+        const t2 = u * u + v * v;
+        if (t2 >= 1) {
+          continue;
+        }
+        const al = a * (1 - Math.sqrt(t2));
+        const i = py * qw + px;
+        if (mode === 'add') {
+          light[i * 3] += tone[0] * al;
+          light[i * 3 + 1] += tone[1] * al;
+          light[i * 3 + 2] += tone[2] * al;
+          cover[i] += al;
+        } else if (mode === 'over') {
+          light[i * 3] = tone[0] * al + light[i * 3] * (1 - al);
+          light[i * 3 + 1] = tone[1] * al + light[i * 3 + 1] * (1 - al);
+          light[i * 3 + 2] = tone[2] * al + light[i * 3 + 2] * (1 - al);
+          cover[i] = al + cover[i] * (1 - al);
+        } else {
+          light[i * 3] *= 1 - al;
+          light[i * 3 + 1] *= 1 - al;
+          light[i * 3 + 2] *= 1 - al;
+          cover[i] *= 1 - al;
+        }
+      }
+    }
   };
   // (A rough bell curve: the sum of three random numbers, -1.5..1.5.)
   const bell = () => rnd() + rnd() + rnd() - 1.5;
   const tones = [R.low, R.mid, R.high, R.mid];
-  g.save();
   // On the dark background the clouds are light adding up; on the light one, faint tints.
-  g.globalCompositeOperation = C.dark ? 'lighter' : 'source-over';
+  const mode = C.dark ? 'add' : 'over';
   const k = C.dark ? 1 : 0.6;
   for (let i = 0; i < 18; i++) {
     const t = (i + rnd()) / 18;
     const [x, y] = spot(t, bell() * 0.04);
-    puff(x, y, m * (0.16 + rnd() * 0.1), R.mid, 0.03 * k * Math.sin(t * Math.PI), 1.6);
+    puff(x, y, m * (0.16 + rnd() * 0.1), R.mid, 0.03 * k * Math.sin(t * Math.PI), 1.6, mode);
   }
   for (let i = 0; i < 160; i++) {
     const t = rnd();
     const [x, y] = spot(t, bell() * 0.09);
     const r = m * (0.025 + rnd() * 0.06);
     const tone = tones[Math.floor(rnd() * tones.length)];
-    puff(x, y, r, tone, 0.06 * k * (0.4 + rnd()) * Math.sin(t * Math.PI), 1.5 + rnd() * 1.5);
+    puff(x, y, r, tone, 0.06 * k * (0.4 + rnd()) * Math.sin(t * Math.PI), 1.5 + rnd() * 1.5, mode);
   }
-  g.restore();
-  // Darker lanes of dust down the middle of the band.
+  // Lanes of dust down the middle of the band. On the dark background they block the
+  // clouds' light; on the light one they're a deeper tint, since lanes of the
+  // background's own color would show as white streaks there.
   for (let i = 0; i < 60; i++) {
     const t = 0.08 + rnd() * 0.84;
     const [x, y] = spot(t, 0.012 + bell() * 0.014);
-    puff(x, y, m * (0.015 + rnd() * 0.03), R.bg, 0.16 + rnd() * 0.16, 2 + rnd() * 2);
+    const r = m * (0.015 + rnd() * 0.03);
+    const a = C.dark ? 0.16 + rnd() * 0.16 : 0.03 + rnd() * 0.03;
+    puff(x, y, r, R.low, a, 2 + rnd() * 2, C.dark ? 'cut' : 'over');
   }
+  // Into a small picture (color and coverage), then stretched over the stage: added on
+  // as light in the dark theme, laid over in the light one.
+  const layer = vzLayer('nebula', qw, qh);
+  const q = layer.getContext('2d');
+  const img = q.createImageData(qw, qh);
+  const px = img.data;
+  for (let i = 0; i < qw * qh; i++) {
+    const c = cover[i];
+    if (c > 0.0005) {
+      px[i * 4] = light[i * 3] / c;
+      px[i * 4 + 1] = light[i * 3 + 1] / c;
+      px[i * 4 + 2] = light[i * 3 + 2] / c;
+      px[i * 4 + 3] = Math.min(1, c) * 255;
+    }
+  }
+  q.putImageData(img, 0, 0);
+  g.save();
+  g.globalCompositeOperation = C.dark ? 'lighter' : 'source-over';
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(layer, 0, 0, w, h);
+  g.restore();
   // Specks: two in three along the band, the rest anywhere.
   const count = Math.round(w * h / 3000 / dpr / dpr);
   for (let i = 0; i < count; i++) {
@@ -8179,6 +8242,10 @@ function vzTerrain() {
     const near = 1 - depth / slots;
     const fog = Math.pow(1 - near, 1.3) * (dark ? 0.72 : 0.6);
     const Z = z0 + dz * depth;
+    // The hills rise from a little under the row's average level: in a song that's loud
+    // across the whole range, the parts that aren't standing out sink into valleys, so
+    // the row stays a range of mountains you can see past, not a solid wall.
+    const floor = Math.max(0, vzRange(data, 0, 1) - 0.15);
     const Xs = [];
     const Hs = [];
     for (let i = 0; i <= P; i++) {
@@ -8188,8 +8255,9 @@ function vzTerrain() {
       for (let s = -2; s <= 2; s++) {
         level += vzAt(data, u + s / 150) * (3 - Math.abs(s)) / 9;
       }
+      const rise = Math.max(0, (level - floor) / (1 - floor));
       Xs.push((u - 0.5) * span);
-      Hs.push(maxH * Math.pow(level, 1.15) * vzTaper(u, 0.035));
+      Hs.push(maxH * Math.pow(rise, 1.15) * vzTaper(u, 0.035));
     }
     // The hill line is smoothed, then each point is placed in the scene with the ground
     // right below it, so the wall fills down to the floor.
@@ -8218,6 +8286,16 @@ function vzTerrain() {
     const byHeight = (x, y) => (footY - y) / (footY - peakY);
     // The row at the back fades out as it leaves, instead of vanishing at once.
     const alpha = Math.min(1, slots - depth);
+    // The ground from this row back to the next, in the color of the hills' feet: where
+    // a valley dips to the floor you see ground between the rows, not a hole through to
+    // the floor (which shows pale in the light theme).
+    const behind = new Float32Array(sx.length * 2);
+    for (let i = 0; i < sx.length; i++) {
+      const [gx, gy] = project(sx[i], 0, Z + dz);
+      behind[i * 2] = gx;
+      behind[i * 2 + 1] = gy;
+    }
+    vgBand(sc, behind, bottom, alpha, wallRow, () => 0, () => 0);
     vgBand(sc, top, bottom, alpha, wallRow, byHeight, byHeight);
     // Faint facets down the faces of the nearer hills, and a bright ridge on top.
     if (near > 0.4) {
@@ -8332,9 +8410,11 @@ function vzPulse() {
   const maxH = h * 0.38;
   const sweepRow = vgRow(sc, vzSweepStops());
   const byX = (x) => (x - pad) / (w - pad * 2);
-  // Lines are brightest where they cross the center and soften toward their tips.
+  // Lines are brightest where they cross the center and soften toward their tips (a
+  // little less on the light background, where faint colors wash out).
   const reach = maxH * 1.15;
-  const fadeStops = [[0, 0.25], [0.4, 0.85], [0.5, 1], [0.6, 0.85], [1, 0.25]];
+  const tip = dark ? 0.25 : 0.45;
+  const fadeStops = [[0, tip], [0.4, 0.85], [0.5, 1], [0.6, 0.85], [1, tip]];
   const fadeAt = (y) => {
     const t = Math.max(0, Math.min(1, (y - (cy - reach)) / (reach * 2)));
     for (let i = 1; i < fadeStops.length; i++) {
@@ -8344,7 +8424,7 @@ function vzPulse() {
         return fa + (fb - fa) * (t - a) / (b - a);
       }
     }
-    return 0.25;
+    return tip;
   };
   vgBatch(sc, dark ? 'add' : 'over');
   for (let i = 0; i < n; i++) {
@@ -8355,7 +8435,7 @@ function vzPulse() {
     const back = i % 2 === 1;   // every other line is a taller, dimmer echo
     const v = vzAt(back ? Viz.liftEcho : Viz.lift, u * 0.9);
     const len = Math.max(dpr, maxH * edge * Math.pow(v, 1.05) * (back ? 1.12 : 1));
-    const lineAlpha = back ? 0.32 : 1;
+    const lineAlpha = back ? (dark ? 0.32 : 0.42) : 1;
     // The line in pieces at the fade's steps, so its brightness follows the fade.
     const ys = [cy - len];
     for (const [t] of fadeStops) {
@@ -8393,8 +8473,10 @@ function vzPulse() {
    spread over it each follow one slice of the range, and a spot shoots out into a spike
    when its slice jumps above the rest of the music, sinking back over about 0.4 s. The
    near side is brighter than the far side seen through it. A haze of dots drifts off its
-   edge, sent further and brighter by the bass the moment each one left. Blue at the top
-   left, violet in the middle, magenta at the bottom right. */
+   edge, sent further and brighter by the bass the moment each one left. The color runs
+   diagonally across it: in Muse Violet blue at the top left, violet in the middle and
+   magenta at the bottom right; in the other accents their main color into their bright
+   one. */
 
 /* Forty directions spread evenly over the ball (a Fibonacci spiral from top to bottom),
    one per spike, each with the slice of the range it follows. The slices are dealt out
@@ -8417,12 +8499,14 @@ const vzOrbBands = {
 };
 
 /* The mesh: 48 rings around the ball and 96 lines from pole to pole, each a list of unit
-   directions worked out once. The lines from pole to pole fade out near the poles, where
-   they all meet and would otherwise add up to a white blot. */
+   directions worked out once, a point every 2.5° (finer than the grid, so the rounded
+   spikes come out smooth instead of faceted). The lines from pole to pole fade out near
+   the poles, where they all meet and would otherwise add up to a white blot. */
+const VZ_ORB_STEPS = 145;
 const VZ_ORB_MESH = (() => {
   const lines = [];
   const rings = 48;
-  const around = 97;
+  const around = VZ_ORB_STEPS;
   for (let r = 1; r < rings; r++) {
     const polar = Math.PI * r / rings;
     const dirs = new Float32Array(around * 3);
@@ -8436,7 +8520,7 @@ const VZ_ORB_MESH = (() => {
     lines.push({ dirs, weight });
   }
   const meridians = 96;
-  const down = 49;
+  const down = (VZ_ORB_STEPS + 1) / 2;
   for (let k = 0; k < meridians; k++) {
     const a = k / meridians * Math.PI * 2;
     const dirs = new Float32Array(down * 3);
@@ -8493,9 +8577,13 @@ function vzOrb() {
       spikes.push(sp.dir[0], sp.dir[1], sp.dir[2], 0.4 * size);
     }
   }
-  // A spike is a cone with curved sides, about 40° across at its foot.
-  const foot = 0.34;
+  // A spike is a cone about 40° across at its foot, with its tip rounded off and its sides
+  // filled out a little, so it pushes out as a soft point rather than a needle. `round`
+  // is how much of it is rounded (a third, from the tip down).
+  const foot = 0.36;
   const footCos = Math.cos(foot);
+  const round = 0.35;
+  const roundTo = Math.sqrt(1 + round * round) - round;
   // The crumple: three sizes of waves over the surface, each moving on its own.
   const big = 0.08 + 0.07 * bass;
   const medium = 0.045 + 0.05 * mids;
@@ -8507,8 +8595,12 @@ function vzOrb() {
     for (let k = 0; k < spikes.length; k += 4) {
       const facing = x * spikes[k] + y * spikes[k + 1] + z * spikes[k + 2];
       if (facing > footCos) {
-        const f = 1 - Math.acos(Math.min(1, facing)) / foot;
-        d += spikes[k + 3] * f * f;
+        // How far from the spike's middle (0) to its foot (1), measured along a curve that
+        // flattens at the middle, so the tip comes out round. (Kept at 0 or more: a hair
+        // below would make the power NaN.)
+        const x = Math.acos(Math.min(1, facing)) / foot;
+        const f = Math.max(0, 1 - (Math.sqrt(x * x + round * round) - round) / roundTo);
+        d += spikes[k + 3] * f * Math.sqrt(f);
       }
     }
     return d;
@@ -8524,11 +8616,19 @@ function vzOrb() {
   const eye = 4.2;
   // The color runs diagonally across the ball.
   const sAt = (x, y) => 0.5 + ((x - cx) + (y - cy)) / (rad * 2.5);
+  // It starts from Muse Violet's cyan; the other accents have none, so they start from
+  // their main color deepened toward their darkest (which also keeps a bright main
+  // color like Aqua's from glaring where the lines pile up).
+  const ownCool = R.cool.some((v, i) => v !== R.mid[i]);
+  const first = ownCool ? R.cool : vzMix(R.mid, R.low, 0.45);
+  // On the dark background the lines add up, so an accent whose main color is much
+  // brighter than Muse Violet's (Aqua's cyan) is turned down to match, or the ball glares.
+  const tame = dark ? Math.min(1, 0.4 / vzLum(R.mid)) : 1;
   const row = vgRow(sc, dark
-    ? [[0, vzMix(R.cool, R.mid, 0.45)], [0.28, vzMix(R.mid, R.cool, 0.3)], [0.5, R.mid], [0.75, vzMix(R.high, R.mid, 0.2)], [1, vzMix(R.high, R.peak, 0.12)]]
-    : [[0, vzMix(R.cool, R.mid, 0.2)], [0.5, R.mid], [1, R.high]]);
+    ? [[0, vzMix(first, R.mid, 0.45)], [0.28, vzMix(R.mid, first, 0.3)], [0.5, R.mid], [0.75, vzMix(R.high, R.mid, 0.2)], [1, vzMix(R.high, R.peak, 0.12)]]
+    : [[0, vzMix(first, R.mid, 0.2)], [0.5, R.mid], [1, R.high]]);
   vgBatch(sc, dark ? 'add' : 'over');
-  // A soft violet light inside the ball, so it reads as round, not flat.
+  // A soft light inside the ball, so it reads as round, not flat.
   const glowRow = vgRow(sc, vzGlowStops(vzMix(R.mid, R.high, 0.35), 1));
   vgDisc(sc, cx, cy, rad * 1.02, rad * 1.02, dark ? 0.14 + 0.18 * bass : 0.06 + 0.06 * bass, glowRow);
   // Folds: each point also slides a little across the surface, so the mesh lines bend
@@ -8536,9 +8636,9 @@ function vzOrb() {
   const fold = 0.045 + 0.06 * mids;
   // The mesh, each point placed on the crumpled, turning ball. Lines fade where they
   // pass round the far side.
-  const pts = new Float32Array(97 * 2);
-  const alpha = new Float32Array(97);
-  const half = new Float32Array(97);
+  const pts = new Float32Array(VZ_ORB_STEPS * 2);
+  const alpha = new Float32Array(VZ_ORB_STEPS);
+  const half = new Float32Array(VZ_ORB_STEPS);
   for (const line of VZ_ORB_MESH) {
     const d = line.dirs;
     const steps = d.length / 3;
@@ -8563,7 +8663,7 @@ function vzOrb() {
       pts[i * 2 + 1] = cy - y2 * rad * k;
       const f = Math.max(0, Math.min(1, (z2 + 1) / 2));
       const near = f * f * (3 - 2 * f);
-      alpha[i] = (dark ? 0.7 : 0.55) * (0.3 + 0.7 * near) * line.weight[i];
+      alpha[i] = (dark ? 0.7 * tame : 0.55) * (0.3 + 0.7 * near) * line.weight[i];
       half[i] = (0.32 + 0.3 * near) * dpr;
     }
     vgLine(sc, pts.subarray(0, steps * 2), half, alpha, row, sAt);
@@ -8606,7 +8706,7 @@ function vzOrb() {
     const y = cy - Math.cos(a) * r;
     vgDot(sc, x, y, (0.55 + 0.9 * d.size) * dpr, alpha * (dark ? 1 : 0.8), 0.25, sAt(x, y), row);
   }
-  vgRender('orb', sc, { glow: 1.2, blur: 9 });
+  vgRender('orb', sc, { glow: 1.2 * tame, blur: 9 });
 }
 
 /* ---------- Field: a plane of dots raised into peaks by the sound ----------
@@ -8614,8 +8714,10 @@ function vzOrb() {
    can rise from it, each following one slice of the range: the bass in the middle and
    the rest scattered around it, spiralling out from the lows to the highs. A slice only
    stands up when it's among the loudest, so the plane shows a few soft peaks rather than
-   a wall of hills. Every kick sends a ripple out from the middle. The dots are teal with
-   slowly drifting violet streaks, and run lighter as they rise. */
+   a wall of hills. Every kick sends a ripple out from the middle. The dots run lighter as
+   they rise; in Muse Violet they're cyan with slowly drifting streaks of violet, and in
+   the other accents (which have no cyan) the accent's main color with streaks of its
+   bright one. */
 const VZ_FIELD_HILLS = (() => {
   const hills = [{ x: 0, z: 0.04, spread: 0.12, top: 0.34, u0: 0, u1: 0.1 }];
   for (let k = 0; k < 8; k++) {
@@ -8668,9 +8770,13 @@ function vzField() {
     const rise = Math.max(0, vzTrackAt(bassTrack, ago) - vzTrackAt(bassTrack, ago + 0.1));
     ripple[i] = 0.05 * rise * (1 - 0.6 * d);
   }
+  // (Without its own cyan an accent's "cool" is its main color, so the streaks need
+  // another of its colors to show.)
+  const ownCool = R.cool.some((v, i) => v !== R.mid[i]);
+  const streak = dark ? (ownCool ? vzMix(R.mid, R.high, 0.2) : R.high) : (ownCool ? R.mid : R.high);
   const row = vgRow(sc, dark
-    ? [[0, vzMix(R.mid, R.high, 0.2)], [0.42, R.cool], [0.75, vzMix(R.cool, R.peak, 0.3)], [1, vzMix(R.cool, R.peak, 0.55)]]
-    : [[0, R.mid], [0.42, R.cool], [0.75, vzMix(R.cool, R.low, 0.35)], [1, R.low]]);
+    ? [[0, streak], [0.42, R.cool], [0.75, vzMix(R.cool, R.peak, 0.3)], [1, vzMix(R.cool, R.peak, 0.55)]]
+    : [[0, streak], [0.42, R.cool], [0.75, vzMix(R.cool, R.low, 0.35)], [1, R.low]]);
   vgBatch(sc, dark ? 'add' : 'over', 'dots');
   // About 6 pixels between dots across the plane (fewer, bigger dots on very large
   // stages, to keep the frame quick). Seen this low, the rows close up, so there are
@@ -8705,11 +8811,11 @@ function vzField() {
       y += ripple[rf] + (ripple[Math.min(RINGS, rf + 1)] - ripple[rf]) * (ri - rf);
       const [sx, sy, depth] = project(x, Math.max(0, y), z);
       const rise = Math.max(0, Math.min(1, y / 0.3));
-      // Violet streaks drifting slowly across the teal.
-      const streak = 0.5 + 0.5 * Math.sin(3.1 * x - 1.3 * z + 0.2 + t * 0.05) * Math.sin(1.7 * x + 2.2 * z - t * 0.04);
-      const p = Math.max(0, Math.min(1, (streak - 0.4) / 0.3));
-      const violet = p * p * (3 - 2 * p) * (1 - rise);
-      const s = 0.42 - 0.42 * violet + 0.58 * rise;
+      // Streaks drifting slowly across the plane.
+      const band = 0.5 + 0.5 * Math.sin(3.1 * x - 1.3 * z + 0.2 + t * 0.05) * Math.sin(1.7 * x + 2.2 * z - t * 0.04);
+      const p = Math.max(0, Math.min(1, (band - 0.4) / 0.3));
+      const streaked = p * p * (3 - 2 * p) * (1 - rise);
+      const s = 0.42 - 0.42 * streaked + 0.58 * rise;
       const alpha = fade * (dark ? 0.34 + 0.5 * Math.sqrt(rise) : 0.5 + 0.4 * Math.sqrt(rise));
       if (alpha < 0.01) {
         continue;
@@ -8884,9 +8990,11 @@ function vzCrown() {
   // The specks: each rises from the floor to a little above the ring, fading in and out
   // on the way, brighter when the music is loud.
   vgBatch(sc, dark ? 'add' : 'over', 'dots');
+  // Warm sparks of light in the dark theme; on the light background (where the warm
+  // color is a dull brown) small flecks of the accent's bright color instead.
   const speckRow = vgRow(sc, dark
     ? [[0, vzMix(R.top, R.peak, 0.5)], [1, vzMix(R.top, R.peak, 0.2)]]
-    : [[0, vzMix(R.top, R.low, 0.2)], [1, vzMix(R.top, R.low, 0.4)]]);
+    : [[0, R.high], [1, vzMix(R.high, R.low, 0.3)]]);
   for (const mo of VZ_CROWN_MOTES) {
     const p = (mo.phase + Viz.t * mo.speed) % 1;
     const [x, y, k] = place(mo.a + turn * 0.5, floor + p * 1.2, mo.d);
@@ -12569,8 +12677,6 @@ function viewSettings(v) {
       </label>
       <p class="note" id="vizStyleNote" style="margin:-6px 0 16px" hidden>This browser can't draw the other styles
         (WebGL, its graphics-card drawing, is turned off), so the bars show instead.</p>
-      <p class="note" id="vizVioletNote" style="margin:-6px 0 16px" hidden>Orb and Field come in Muse Violet
-        colors so far. Switch the accent color to Muse Violet to use them.</p>
       <button class="btn ghost" data-action="toggle-panel">Now playing panel: ${S.panel ? 'on' : 'off'}</button>
     </section>
     ${fileWarning}
@@ -12638,16 +12744,7 @@ function viewSettings(v) {
     applyTheme();
   };
   const vizSel = $('#vizStyleSel');
-  // The violet-only styles can't be picked under the other accents (see vizStyle).
-  const vizOptions = () => {
-    const violet = accentName() === 'violet';
-    for (const opt of vizSel.options) {
-      opt.disabled = !violet && !!VIZ_STYLES.find(st => st.id === opt.value)?.violet;
-    }
-    vizSel.value = vizStyle();
-    $('#vizVioletNote').hidden = violet || !vgReady();
-  };
-  vizOptions();
+  vizSel.value = vizStyle();
   $('#vizStyleNote').hidden = vgReady();
   vizSel.onchange = () => {
     S.settings.vizStyle = vizSel.value;
@@ -12663,7 +12760,6 @@ function viewSettings(v) {
     S.accent = accentSel.value;
     save();
     applyTheme();
-    vizOptions();
   };
   $('#dlAuto').onchange = e => {
     S.settings.autoDownload = e.target.checked;

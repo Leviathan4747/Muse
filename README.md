@@ -122,10 +122,10 @@ Choose a style in **Settings → Appearance → Visualizer**:
 | Pulse (mirrored lines) | Thin lines mirrored above and below a glowing center line |
 | Crown (floating ring) | A ring of glowing spikes floating over a dark mirror floor; the loud parts rise as tall spikes, every kick drum sends ripples across the floor, and specks of light drift up around it |
 | Nova (sparking circle) | A glowing circle that bursts into jagged spikes where the music is loudest, throwing off sparks, with a small star inside that swells with the bass, in front of a faint band of stars |
-| Orb (mesh sphere) | A turning wireframe ball, crumpled by the music, with spikes shooting out of it wherever part of the music jumps above the rest, and dust drifting off its edge on the beat |
+| Orb (mesh sphere) | A turning wireframe ball, crumpled by the music, with big rounded spikes pushing out of it wherever part of the music jumps above the rest, and dust drifting off its edge on the beat |
 | Field (dot plain) | A round plane of dots where the loudest parts of the music rise as peaks and each kick sends out a ripple |
 
-The styles adjust to each song’s loudness and follow light or dark mode. The first seven follow your accent color (Cherry, Aqua or Muse Violet). Orb and Field come in Muse Violet colors only so far: with another accent on, they’re greyed out in Settings and the bars show instead. Every style except the bars is drawn on the graphics card (WebGL) so it stays smooth at full screen; if a browser has WebGL turned off, the bars show instead.
+The styles adjust to each song’s loudness and follow light or dark mode. All of them follow your accent color (Muse Violet, Cherry or Aqua); in Muse Violet, Orb and Field also use its cyan. Every style except the bars is drawn on the graphics card (WebGL) so it stays smooth at full screen; if a browser has WebGL turned off, the bars show instead.
 
 ## Downloads
 
