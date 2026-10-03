@@ -273,7 +273,7 @@ try {
   --viz-haze: rgba(89,67,237,.2);      /* soft light behind the shapes */
   --viz-grid: rgba(116,80,255,.3);     /* Terrain's floor grid */
   --viz-star: rgba(243,237,255,.75);   /* Halo and Terrain stars */
-  --viz-cool: #4fd2ff;                 /* cyan for Aura, Orb, Field and Dunes */
+  --viz-cool: #4fd2ff;                 /* cyan for Orb and Field */
 }
 :root[data-theme="light"][data-accent="violet"] {
   --accent: #5037df;
@@ -6404,10 +6404,10 @@ const VIZ_STYLES = [
   { id: 'terrain', name: 'Terrain (3D landscape)' },
   { id: 'halo', name: 'Halo (ring of bars)' },
   { id: 'pulse', name: 'Pulse (mirrored lines)' },
-  { id: 'aura', name: 'Aura (ribbon ring)', violet: true },
+  { id: 'crown', name: 'Crown (floating ring)' },
+  { id: 'nova', name: 'Nova (sparking circle)' },
   { id: 'orb', name: 'Orb (mesh sphere)', violet: true },
-  { id: 'field', name: 'Field (dot plain)', violet: true },
-  { id: 'dunes', name: 'Dunes (dot waves)', violet: true }
+  { id: 'field', name: 'Field (dot plain)', violet: true }
 ];
 const VIZ_SPEC_BANDS = 96;     // bands the other styles read, whatever the stage size
 const VIZ_HISTORY = 40;        // past spectra kept for Horizon and Terrain…
@@ -6529,7 +6529,7 @@ function vizColors() {
     haze: v('--viz-haze'),
     grid: v('--viz-grid'),
     star: v('--viz-star'),
-    // Aura, Orb, Field and Dunes' cyan (Muse Violet only so far; the mid color elsewhere)
+    // the cyan of the Violet-only styles (Orb and Field; the mid color elsewhere)
     cool: v('--viz-cool') || v('--viz-mid'),
     dark: document.documentElement.dataset.theme !== 'light'
   };
@@ -6822,11 +6822,11 @@ function vizPlace(slot, showViz, showToggle) {
      Terrain  a 3D landscape of the last two seconds, curving away over a grid
      Halo     bars standing out from a ring on a field of stars
      Pulse    thin lines mirrored above and below a glowing center line
+     Crown    a ring of glowing spikes floating over a mirror floor that ripples on the beat
+     Nova     a glowing circle with jagged bursts and sparks, in front of a band of stars
    and, so far in Muse Violet only (they also use its cyan, --viz-cool):
-     Aura     a ribbon of glowing strands around a rounded square, fanning out on one side
-     Orb      a crumpled wireframe ball that bulges with the sound, dust drifting off its edge
+     Orb      a crumpled wireframe ball that spikes with the sound, dust drifting off its edge
      Field    a round plane of dots raised into peaks, rippling out on each kick
-     Dunes    a grid of dots over rolling dunes, close up, the near and far ones out of focus
    All of them read the same 96 bands, turned up to fill the stage (Viz.lift); the styles
    with depth or motion also read the last two seconds of them (Viz.hist).
    They're drawn with WebGL on the graphics card (the "visualizer GPU" section below): the
@@ -6869,8 +6869,8 @@ function vizStepBands(dt, raw) {
     }
   }
   // A clock that runs faster when the bass is loud (a quarter speed in silence, up to
-  // 1.75× on a full kick): Aura's twist and Dunes' waves move on it, so they surge with
-  // the beat and drift in quiet parts.
+  // 1.75× on a full kick): Nova's zigzags move on it, so they surge with the beat and
+  // drift in quiet parts.
   let bass = 0;
   for (let i = 0; i < 10; i++) {
     bass += Viz.lift[i] / 10;
@@ -6999,6 +6999,63 @@ function vzTrackAt(track, ago) {
     return i === last ? track[last] * (1 - f) : 0;
   }
   return track[i] + (track[i + 1] - track[i]) * f;
+}
+
+/* Every band's level as it was `delay` seconds ago, held: it jumps up with the sound and
+   sinks back at `fall` of the range a second, instead of dropping as fast as the
+   analyser does. It's the loudest of that moment and every moment before it, each
+   lowered by how much longer ago it was. Shapes that follow it pop out on a hit and
+   settle smoothly. Written into `out`. */
+function vzHeld(fall, delay, out) {
+  const n = out.length;
+  const rows = Viz.hist;
+  // A moment in the history: 0 = now, j = the j-th saved row (newest first).
+  const at = j => j === 0 ? Viz.lift : rows[j - 1];
+  const ageOf = j => j === 0 ? 0 : Viz.histAcc + (j - 1) * VIZ_HISTORY_STEP;
+  const last = rows.length;
+  // The sound `delay` ago, between the two moments around it.
+  const [j, f] = vzAgo(delay);
+  const a = at(Math.min(j, last));
+  const b = at(Math.min(j + 1, last));
+  for (let i = 0; i < n; i++) {
+    out[i] = a[i] + (b[i] - a[i]) * f;
+  }
+  // Older moments, lowered by how long before `delay` they were.
+  for (let k = j + 1; k <= last; k++) {
+    const drop = fall * (ageOf(k) - delay);
+    if (drop >= 1) {
+      break;
+    }
+    const row = at(k);
+    for (let i = 0; i < n; i++) {
+      const v = row[i] - drop;
+      if (v > out[i]) {
+        out[i] = v;
+      }
+    }
+  }
+  return out;
+}
+
+/* How far each of `count` slices of the range (0..reach of it) stands out right now,
+   0..1. A slice's level is its loudest band; it pops once it's `above` over the average
+   slice (and over `floor`), fully once it's well above. Measured against the average, so
+   only the parts that stand out pop, in quiet songs and loud ones alike. Slices further
+   up the range get up to `tilt` more, since the highs are quieter than the bass in
+   nearly all music and would hardly ever pop otherwise. */
+function vzPops(src, count, reach, floor, above, tilt, out) {
+  let sum = 0;
+  for (let k = 0; k < count; k++) {
+    out[k] = vzRangeMax(src, k / count * reach, (k + 1) / count * reach) * (1 + tilt * k / Math.max(1, count - 1));
+    sum += out[k];
+  }
+  const from = Math.max(floor, sum / count + above);
+  const span = Math.max(0.2, (1 - from) * 0.8);
+  for (let k = 0; k < count; k++) {
+    const f = Math.max(0, Math.min(1, (out[k] - from) / span));
+    out[k] = f * f * (3 - 2 * f);
+  }
+  return out;
 }
 
 /* 0 at the very ends of a line, 1 once `edge` of the way in: shapes rise from the floor. */
@@ -7185,7 +7242,7 @@ function vzTerrainFloor(g) {
 /* A camera above a flat surface, looking down at it at `tilt` radians from `dist` away
    (in the surface's units), with the point it looks at drawn at (cx, cy) and one unit
    there `unit` pixels wide. project(X, Y, Z) → [x, y, depth]: X to the right, Y up,
-   Z away from the camera. Field and Dunes use it. */
+   Z away from the camera. Field uses it. */
 function vzCamera(cx, cy, unit, dist, tilt) {
   const cos = Math.cos(tilt);
   const sin = Math.sin(tilt);
@@ -7208,16 +7265,87 @@ function vzFieldView() {
   return vzCamera(w / 2, h * 0.62, Math.min(w, h * 2.4) * 0.6, 4, 0.22);
 }
 
-/* Dunes' camera: low over the dunes (about 10°) and far back with a long lens, like a
-   close-up photo taken from a distance: the ridges stack up one behind another, and
-   near dots are only a few times the size of far ones. */
-function vzDunesView() {
-  const { w, h } = Viz;
-  return vzCamera(w / 2, h * 0.63, Math.min(w, h * 1.3) * 0.34, 14, 0.18);
+/* Nova's backdrop: a faint band of cloud in the accent's colors crossing the stage
+   behind the circle, like the Milky Way: a broad glow, wisps along it, darker lanes of
+   dust through the middle, and specks thickest along it. */
+function vzNebula(g) {
+  const { w, h, dpr } = Viz;
+  const C = Viz.colors;
+  const R = C.rgb;
+  const m = Math.min(w, h);
+  const rnd = vzRandom(17);
+  // The band runs from low on the left to high on the right, wandering a little.
+  // spot(t, off): t = 0..1 along it, off = how far across (in stage sizes).
+  const len = Math.hypot(w, h);
+  const along = [Math.cos(-0.5), Math.sin(-0.5)];
+  const across = [-along[1], along[0]];
+  const wander = t => Math.sin(t * 5.1) * 0.05 + Math.sin(t * 2.3 + 1) * 0.07;
+  const spot = (t, off) => {
+    const d = (t - 0.5) * len;
+    const o = (wander(t) + off) * m;
+    return [w / 2 + along[0] * d + across[0] * o, h / 2 + along[1] * d + across[1] * o];
+  };
+  // A soft round puff, stretched `long` times along the band.
+  const puff = (x, y, r, tone, a, long) => {
+    g.save();
+    g.translate(x, y);
+    g.rotate(-0.5);
+    g.scale(long, 1);
+    const cloud = g.createRadialGradient(0, 0, 0, 0, 0, r);
+    cloud.addColorStop(0, vzCss(tone, a));
+    cloud.addColorStop(0.6, vzCss(tone, a * 0.4));
+    cloud.addColorStop(1, vzCss(tone, 0));
+    g.fillStyle = cloud;
+    g.fillRect(-r, -r, r * 2, r * 2);
+    g.restore();
+  };
+  // (A rough bell curve: the sum of three random numbers, -1.5..1.5.)
+  const bell = () => rnd() + rnd() + rnd() - 1.5;
+  const tones = [R.low, R.mid, R.high, R.mid];
+  g.save();
+  // On the dark background the clouds are light adding up; on the light one, faint tints.
+  g.globalCompositeOperation = C.dark ? 'lighter' : 'source-over';
+  const k = C.dark ? 1 : 0.6;
+  for (let i = 0; i < 18; i++) {
+    const t = (i + rnd()) / 18;
+    const [x, y] = spot(t, bell() * 0.04);
+    puff(x, y, m * (0.16 + rnd() * 0.1), R.mid, 0.03 * k * Math.sin(t * Math.PI), 1.6);
+  }
+  for (let i = 0; i < 160; i++) {
+    const t = rnd();
+    const [x, y] = spot(t, bell() * 0.09);
+    const r = m * (0.025 + rnd() * 0.06);
+    const tone = tones[Math.floor(rnd() * tones.length)];
+    puff(x, y, r, tone, 0.06 * k * (0.4 + rnd()) * Math.sin(t * Math.PI), 1.5 + rnd() * 1.5);
+  }
+  g.restore();
+  // Darker lanes of dust down the middle of the band.
+  for (let i = 0; i < 60; i++) {
+    const t = 0.08 + rnd() * 0.84;
+    const [x, y] = spot(t, 0.012 + bell() * 0.014);
+    puff(x, y, m * (0.015 + rnd() * 0.03), R.bg, 0.16 + rnd() * 0.16, 2 + rnd() * 2);
+  }
+  // Specks: two in three along the band, the rest anywhere.
+  const count = Math.round(w * h / 3000 / dpr / dpr);
+  for (let i = 0; i < count; i++) {
+    let x;
+    let y;
+    if (i % 3) {
+      [x, y] = spot(rnd(), bell() * 0.12);
+    } else {
+      x = rnd() * w;
+      y = rnd() * h;
+    }
+    const bright = rnd();
+    g.fillStyle = vzCss(R.star, 0.08 + bright * bright * 0.6);
+    const size = (bright > 0.95 ? 1.6 : 1) * dpr;
+    g.fillRect(x, y, size, size);
+  }
 }
 
-/* The style's background (fill, haze, stars, Terrain's floor). Returns the canvas and
-   whether it was just repainted (so the GPU copy needs refreshing). */
+/* The style's background (fill, haze, stars, Terrain's floor, Field's pool, Nova's band of
+   cloud). Returns the canvas and whether it was just repainted (so the GPU copy needs
+   refreshing). */
 function vzBackground(style) {
   const { w, h, dpr } = Viz;
   const C = Viz.colors;
@@ -7232,34 +7360,22 @@ function vzBackground(style) {
   g.globalCompositeOperation = 'source-over';
   g.fillStyle = C.bg;
   g.fillRect(0, 0, w, h);
-  // Dunes sits in deep indigo blue, like the night water in its reference picture.
-  if (style === 'dunes') {
-    const deep = C.dark ? vzMix(R.low, R.cool, 0.08) : R.cool;
-    const tint = g.createLinearGradient(0, 0, 0, h);
-    tint.addColorStop(0, vzCss(deep, C.dark ? 0.62 : 0.08));
-    tint.addColorStop(0.55, vzCss(deep, C.dark ? 0.4 : 0.05));
-    tint.addColorStop(1, vzCss(deep, C.dark ? 0.22 : 0.03));
-    g.fillStyle = tint;
-    g.fillRect(0, 0, w, h);
-  }
   // Soft light in the accent's color behind the shapes, like the glow behind each reference image.
   const hazeAt = {
     horizon: [0.5, 0.58],
     terrain: [0.42, 0.62],
     halo: [0.5, 0.5],
     pulse: [0.5, 0.5],
-    aura: [0.5, 0.5],
     orb: [0.5, 0.5],
     field: [0.5, 0.5],
-    dunes: [0.38, 0.3]
+    crown: [0.5, 0.48],
+    nova: [0.5, 0.5]
   }[style];
   const hx = w * hazeAt[0];
   const hy = h * hazeAt[1];
   const haze = g.createRadialGradient(hx, hy, 0, hx, hy, Math.max(w, h) * 0.62);
-  // (Aura's picture is black behind its blue halo, so its haze is fainter.)
-  const hazeK = style === 'aura' ? 0.4 : style === 'dunes' ? 0.5 : 1;
-  haze.addColorStop(0, vzCss(R.haze, hazeK));
-  haze.addColorStop(0.55, vzCss(R.haze, 0.35 * hazeK));
+  haze.addColorStop(0, vzCss(R.haze));
+  haze.addColorStop(0.55, vzCss(R.haze, 0.35));
   haze.addColorStop(1, vzCss(R.haze, 0));
   g.fillStyle = haze;
   g.fillRect(0, 0, w, h);
@@ -7279,6 +7395,9 @@ function vzBackground(style) {
   }
   if (style === 'terrain') {
     vzTerrainFloor(g);
+  }
+  if (style === 'nova') {
+    vzNebula(g);
   }
   // A faint pool of cyan light lying on Field's plane, under the dots.
   if (style === 'field') {
@@ -7373,11 +7492,11 @@ void main() {
   gl_FragColor = vec4(c.rgb * a, a);
 }`;
 
-/* Dots (Orb's spray, Field and Dunes) are drawn as points: the GPU gives each one a small
-   square and the fragment shader cuts a round dot out of it. `soft` widens the dot's edge
-   from a pixel to its whole radius, for dots that are out of focus. A dot smaller than
-   u_minR is drawn at that size but fainter, so it keeps the same amount of light instead
-   of flickering as it crosses pixels. */
+/* Dots (Orb's spray, Field, Crown's specks, Nova's beads) are drawn as points: the GPU
+   gives each one a small square and the fragment shader cuts a round dot out of it.
+   `soft` widens the dot's edge from a pixel to its whole radius, for dots that are out of
+   focus. A dot smaller than u_minR is drawn at that size but fainter, so it keeps the
+   same amount of light instead of flickering as it crosses pixels. */
 const VG_DOT_VS = `
 attribute vec2 a_pos;
 attribute vec2 a_size;
@@ -7542,7 +7661,7 @@ function vgReady() {
     VG.rampTex = vgTexture(gl);
     VG.rampData = new Uint8Array(VG_RAMP_W * VG_RAMP_ROWS * 4);
     VG.bgTex = vgTexture(gl);
-    VG.fbo = [0, 1].map(() => ({ tex: vgTexture(gl), fb: gl.createFramebuffer() }));
+    VG.fbo = [0, 1, 2].map(() => ({ tex: vgTexture(gl), fb: gl.createFramebuffer() }));
     VG.bgKey = '';
     VG.small = [0, 0];
     VG.ok = true;
@@ -7592,9 +7711,10 @@ function vgRow(sc, stops) {
 }
 
 /* Start a batch of shapes (lines and bands) or of dots, drawn with one kind of blending
-   ('add' = light adds up). */
-function vgBatch(sc, blend, kind = 'shapes') {
-  sc.batches.push({ blend, kind, first: kind === 'dots' ? sc.dotCount : sc.count, count: 0 });
+   ('add' = light adds up). A 'soft' batch is drawn out of focus: only blurred, under the
+   sharp batches (Crown's reflection and the light on its floor). */
+function vgBatch(sc, blend, kind = 'shapes', layer = 'sharp') {
+  sc.batches.push({ blend, kind, soft: layer === 'soft', first: kind === 'dots' ? sc.dotCount : sc.count, count: 0 });
   sc.joinNext = false;
 }
 
@@ -7691,6 +7811,17 @@ function vgLine(sc, pts, half, alpha, row, sAt, closed = false) {
   }
 }
 
+/* A four-sided flat shape (one of Crown's diamonds): corners in order around it, each
+   with its position along the color row. */
+function vgQuad(sc, x0, y0, s0, x1, y1, s1, x2, y2, s2, x3, y3, s3, alpha, row) {
+  vgRoom(sc, 6);
+  vgJoin(sc, x0, y0, 0, 0, 0, -1, alpha, s0, row);
+  vgVert(sc, x0, y0, 0, 0, 0, -1, alpha, s0, row);
+  vgVert(sc, x1, y1, 0, 0, 0, -1, alpha, s1, row);
+  vgVert(sc, x3, y3, 0, 0, 0, -1, alpha, s3, row);
+  vgVert(sc, x2, y2, 0, 0, 0, -1, alpha, s2, row);
+}
+
 /* A soft round light: an ellipse (rx × ry) whose color comes from `row`, read from its
    middle (0) out to its edge (1). Give the row a fading alpha for a glow. */
 function vgDisc(sc, cx, cy, rx, ry, alpha, row, steps = 64) {
@@ -7748,8 +7879,9 @@ function vgPointers(prog, buf, stride, fields) {
 }
 
 /* Draw the scene's batches into whatever is bound, at `scale` target pixels per stage
-   pixel. Lines are kept at least minHalf wide and dots minR round (see the shaders). */
-function vgDrawScene(sc, scale, minHalf, minR) {
+   pixel. Lines are kept at least minHalf wide and dots minR round (see the shaders).
+   `layer` 'sharp' or 'soft' draws only those batches (by default, all of them). */
+function vgDrawScene(sc, scale, minHalf, minR, layer = '') {
   const gl = VG.gl;
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, VG.rampTex);
@@ -7757,7 +7889,7 @@ function vgDrawScene(sc, scale, minHalf, minR) {
   let kind = '';
   for (const b of sc.batches) {
     const dots = b.kind === 'dots';
-    if (b.count < (dots ? 1 : 3)) {
+    if (b.count < (dots ? 1 : 3) || (layer && b.soft !== (layer === 'soft'))) {
       continue;
     }
     if (b.kind !== kind) {
@@ -7801,9 +7933,29 @@ function vgImage(prog, tex, tw, th, rect, uv, alphaTop, alphaBottom) {
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 
-/* Render a style's scene: background, reflection and glow from a small blurred copy,
-   then the sharp shapes. Textures are stored bottom-up, so v = 1 is the top edge. */
-function vgRender(style, sc, { reflectAt = 0, reflectAlpha = 0, reflectDepth = 0, squash = 1, glow = 0.8, blur = 6 } = {}) {
+/* Blur a small framebuffer F in place (T is scratch): a Gaussian of `sigma` small pixels,
+   across then down. Wider blurs take a second round. */
+function vgBlur(F, T, sigma, sw, sh) {
+  const gl = VG.gl;
+  gl.disable(gl.BLEND);
+  const rounds = sigma > 2.5 ? 2 : 1;
+  const stepPx = sigma / (2 * Math.sqrt(rounds));
+  for (let r = 0; r < rounds; r++) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, T.fb);
+    gl.useProgram(VG.blur.p);
+    gl.uniform2f(VG.blur.u.u_step, stepPx / sw, 0);
+    vgImage(VG.blur, F.tex, sw, sh, [0, 0, sw, sh], [0, 1, 1, 0], 1, 1);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, F.fb);
+    gl.useProgram(VG.blur.p);
+    gl.uniform2f(VG.blur.u.u_step, 0, stepPx / sh);
+    vgImage(VG.blur, T.tex, sw, sh, [0, 0, sw, sh], [0, 1, 1, 0], 1, 1);
+  }
+}
+
+/* Render a style's scene: background, the out-of-focus layer, reflection and glow from
+   small blurred copies, then the sharp shapes. Textures are stored bottom-up, so v = 1 is
+   the top edge. */
+function vgRender(style, sc, { reflectAt = 0, reflectAlpha = 0, reflectDepth = 0, squash = 1, glow = 0.8, blur = 6, softBlur = 10 } = {}) {
   const gl = VG.gl;
   const { w, h, dpr } = Viz;
   const dark = Viz.colors.dark;
@@ -7837,8 +7989,9 @@ function vgRender(style, sc, { reflectAt = 0, reflectAlpha = 0, reflectDepth = 0
   }
   // Glow is light added on top, so it only makes sense on the dark background.
   const glowing = dark && glow > 0;
-  const [A, B] = VG.fbo;
-  if (reflectAt || glowing) {
+  const soft = sc.batches.some(b => b.soft && b.count);
+  const [A, B, C] = VG.fbo;
+  if (reflectAt || glowing || soft) {
     const sw = Math.max(1, Math.round(w / 4));
     const sh = Math.max(1, Math.round(h / 4));
     if (VG.small[0] !== sw || VG.small[1] !== sh) {
@@ -7850,26 +8003,24 @@ function vgRender(style, sc, { reflectAt = 0, reflectAlpha = 0, reflectDepth = 0
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, f.tex, 0);
       }
     }
-    // The shapes, a quarter size (thin lines are kept at least a pixel wide).
-    gl.bindFramebuffer(gl.FRAMEBUFFER, A.fb);
-    gl.viewport(0, 0, sw, sh);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    vgDrawScene(sc, sw / w, 0.6, 0.6);
-    // Blurred across into B, then down back into A. Wider blurs take a second round.
-    gl.disable(gl.BLEND);
-    const sigma = Math.max(0.5, blur * dpr / 4);
-    const rounds = sigma > 2.5 ? 2 : 1;
-    const stepPx = sigma / (2 * Math.sqrt(rounds));
-    for (let r = 0; r < rounds; r++) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, B.fb);
-      gl.useProgram(VG.blur.p);
-      gl.uniform2f(VG.blur.u.u_step, stepPx / sw, 0);
-      vgImage(VG.blur, A.tex, sw, sh, [0, 0, sw, sh], [0, 1, 1, 0], 1, 1);
+    // The out-of-focus shapes on their own, a quarter size, blurred into C.
+    if (soft) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, C.fb);
+      gl.viewport(0, 0, sw, sh);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      vgDrawScene(sc, sw / w, 0.6, 0.6, 'soft');
+      vgBlur(C, B, Math.max(0.5, softBlur * dpr / 4), sw, sh);
+    }
+    // All the shapes, a quarter size (thin lines are kept at least a pixel wide), blurred
+    // into A for the glow and reflection.
+    if (reflectAt || glowing) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, A.fb);
-      gl.useProgram(VG.blur.p);
-      gl.uniform2f(VG.blur.u.u_step, 0, stepPx / sh);
-      vgImage(VG.blur, B.tex, sw, sh, [0, 0, sw, sh], [0, 1, 1, 0], 1, 1);
+      gl.viewport(0, 0, sw, sh);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      vgDrawScene(sc, sw / w, 0.6, 0.6);
+      vgBlur(A, B, Math.max(0.5, blur * dpr / 4), sw, sh);
     }
   }
   // The stage.
@@ -7878,6 +8029,10 @@ function vgRender(style, sc, { reflectAt = 0, reflectAlpha = 0, reflectDepth = 0
   gl.disable(gl.BLEND);
   vgImage(VG.image, VG.bgTex, cw, ch, [0, 0, cw, ch], [0, 1, 1, 0], 1, 1);
   gl.enable(gl.BLEND);
+  if (soft) {
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    vgImage(VG.image, C.tex, cw, ch, [0, 0, cw, ch], [0, 1, 1, 0], 1, 1);
+  }
   if (reflectAt) {
     // Everything above the floor, flipped below it (squashed, as if seen at a low angle)
     // and fading out `reflectDepth` below.
@@ -7894,7 +8049,7 @@ function vgRender(style, sc, { reflectAt = 0, reflectAlpha = 0, reflectDepth = 0
     gl.blendFunc(gl.ONE, gl.ONE);
     vgImage(VG.image, A.tex, cw, ch, [0, 0, cw, ch], [0, 1, 1, 0], glow, glow);
   }
-  vgDrawScene(sc, cw / w, 0.5, 0.5);
+  vgDrawScene(sc, cw / w, 0.5, 0.5, 'sharp');
 }
 
 /* Keep the motion smooth: if frames keep taking longer than ~24 ms (under ~40 fps), draw
@@ -8081,7 +8236,18 @@ function vzTerrain() {
   vgRender('terrain', sc, { glow: 0.5, blur: 8 });
 }
 
-/* ---------- Halo: bars standing out from a ring ---------- */
+/* ---------- Halo: bars standing out from a ring ----------
+   The ring breathes with the bass and the bars follow the sound, both through smoothers
+   that keep their state from frame to frame (vzHaloState): the ring swells quickly on a
+   kick and settles back gently, and each bar shoots up with the music and falls back at
+   a steady speed instead of snapping to every flicker of the analyser. The number of bars depends only on the stage size: when it changed with the
+   bass, every bar jumped to a new place on each kick. */
+const vzHaloState = {
+  t: -1,                         // Viz.t at the last frame drawn
+  bass: 0,                       // the smoothed bass (0..1)
+  bars: new Float32Array(0)      // each bar's smoothed level (0..1)
+};
+
 function vzHalo() {
   const { w, h, dpr } = Viz;
   const R = Viz.colors.rgb;
@@ -8090,28 +8256,54 @@ function vzHalo() {
   const m = Math.min(w, h);
   const cx = w / 2;
   const cy = h / 2;
-  // The ring breathes a little with the bass.
+  const rest = m * 0.21;
+  const N = Math.max(40, Math.min(112, 2 * Math.round(Math.PI * rest / (13 * dpr))));
+  const half = N / 2;
+  // Each bar's level now: mirrored around the ring (lows at the top, highs at the
+  // bottom); the right half shows the sound from a moment ago, so the two sides never
+  // quite match.
+  const target = i => {
+    const onRight = i < half;
+    const u = onRight ? i / half : (N - i) / half;
+    return vzAt(onRight ? Viz.liftEcho : Viz.lift, u * 0.94);
+  };
   let bass = 0;
   for (let i = 0; i < 8; i++) {
     bass += Viz.lift[i] / 8;
   }
-  const ring = m * 0.21 * (1 + bass * 0.05);
-  const N = Math.max(40, Math.min(112, 2 * Math.round(Math.PI * ring / (13 * dpr))));
+  // Time since the last frame. After a gap (first frame, another style was on, the
+  // stage was hidden) or a new bar count, start from the sound as it is now.
+  const st = vzHaloState;
+  const dt = Viz.t - st.t;
+  st.t = Viz.t;
+  if (st.bars.length !== N || dt < 0 || dt > 0.25) {
+    st.bars = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      st.bars[i] = target(i);
+    }
+    st.bass = bass;
+  } else {
+    // The ring: swells over about 50 ms, settles back over about 200 ms.
+    st.bass += (bass - st.bass) * (1 - Math.exp(-dt * (bass > st.bass ? 20 : 5)));
+    // The bars: rise over about 25 ms, fall at most 3 lengths a second (a full bar is
+    // down in a third of a second, between beats).
+    const rise = 1 - Math.exp(-dt * 40);
+    for (let i = 0; i < N; i++) {
+      const v = target(i);
+      const was = st.bars[i];
+      st.bars[i] = v > was ? was + (v - was) * rise : Math.max(v, was - dt * 3);
+    }
+  }
+  const ring = rest * (1 + st.bass * 0.05);
   const bw = 2 * Math.PI * ring / N * 0.74 / 2;
   const maxL = m * 0.25;
   const minL = m * 0.012;
   const spin = Viz.t * 0.05;
-  const half = N / 2;
   // Bright where a bar leaves the ring, deepening toward its tip.
   const barRow = vgRow(sc, [[0, vzMix(R.high, R.peak, dark ? 0.22 : 0)], [0.45, vzMix(R.high, R.mid, 0.5)], [1, dark ? vzMix(R.mid, R.low, 0.6) : R.low]]);
   vgBatch(sc, 'over');
   for (let i = 0; i < N; i++) {
-    // Mirrored around the ring (lows at the top, highs at the bottom); the right half
-    // shows the sound from a moment ago, so the two sides never quite match.
-    const onRight = i < half;
-    const u = onRight ? i / half : (N - i) / half;
-    const v = vzAt(onRight ? Viz.liftEcho : Viz.lift, u * 0.94);
-    const len = minL + maxL * Math.pow(v, 1.2);
+    const len = minL + maxL * Math.pow(st.bars[i], 1.2);
     const ang = spin + i / N * Math.PI * 2;
     const cos = Math.cos(ang);
     const sin = Math.sin(ang);
@@ -8195,153 +8387,34 @@ function vzPulse() {
   vgRender('pulse', sc, { glow: 0.9, blur: 7 });
 }
 
-/* ---------- Aura: a ribbon of glowing strands in a loop ----------
-   Thin strands run side by side around a rounded square. On one side the ribbon fans out
-   wide, its strands spread like a sheet; on the other it pinches to a bright point, where
-   the cyan light falls. The sound pushes the loop out (bass at the top, highs at the
-   bottom, mirrored left and right), the mids fan the ribbon wider, the fan drifts round
-   faster on the beat, and a deep blue glow hugging the loop swells with the bass. */
-const vzAuraBands = {
-  live: new Float32Array(VIZ_SPEC_BANDS),
-  echo: new Float32Array(VIZ_SPEC_BANDS)
-};
-
-function vzAura() {
-  const { w, h, dpr } = Viz;
-  const R = Viz.colors.rgb;
-  const dark = Viz.colors.dark;
-  const sc = vgScene();
-  const m = Math.min(w, h);
-  const cx = w / 2;
-  const cy = h / 2;
-  const t = Viz.t;
-  const bass = vzRange(Viz.lift, 0, 0.1);
-  const mids = vzRange(Viz.lift, 0.25, 0.65);
-  const highs = vzRange(Viz.lift, 0.65, 1);
-  // Blurred over a few bands, so the loop swells in smooth waves instead of spikes. The
-  // inner strands follow the live sound and the outer ones its slower echo, so the ribbon
-  // spreads as a hit fades.
-  const live = vzBlurBands(Viz.lift, 8, vzAuraBands.live);
-  const echo = vzBlurBands(Viz.liftEcho, 8, vzAuraBands.echo);
-  const ring = m * 0.29 * (1 + 0.06 * bass);
-  const push = m * 0.07;                                 // how far the loudest band pushes the loop out
-  const fan = m * (0.075 + 0.07 * Math.pow(mids, 1.2)); // the ribbon's width where it fans out
-  const wide = 1.9 + Viz.flow * 0.12;                    // where it fans out (0 = up, clockwise)
-  const turn = 0.35 + t * 0.03;                          // the square, turned a little, turns very slowly
-  const strands = 18;
-  const P = Math.max(160, Math.min(320, Math.round(Math.PI * 2 * ring / (5 * dpr))));
-  // Tipped back a little and rocking gently, seen from five loop-sizes away: where the
-  // ribbon fans out, its strands also spread up and down, like a sheet seen at an angle.
-  const tip = 0.22 + 0.06 * Math.sin(t * 0.21);
-  const cosT = Math.cos(tip);
-  const sinT = Math.sin(tip);
-  const eye = 5 * ring;
-  const view = (px, py, up, out, i) => {
-    const y = py * cosT - up * sinT;
-    const z = py * sinT + up * cosT;
-    const k = eye / (eye - z);
-    out[i * 2] = cx + px * k;
-    out[i * 2 + 1] = cy + y * k;
-    return z;
-  };
-  // Everything that's the same for every strand, once per point around the loop.
-  const dirX = new Float32Array(P);
-  const dirY = new Float32Array(P);
-  const base = new Float32Array(P);
-  const soundLive = new Float32Array(P);
-  const soundEcho = new Float32Array(P);
-  const spread = new Float32Array(P);
-  const lean = new Float32Array(P);
-  const light = new Float32Array(P);
-  for (let i = 0; i < P; i++) {
-    const a = i / P * Math.PI * 2;
-    dirX[i] = Math.sin(a);
-    dirY[i] = -Math.cos(a);
-    // A rounded square (a superellipse): about 12 % further out at the corners.
-    const c = Math.abs(Math.cos(a - turn));
-    const s = Math.abs(Math.sin(a - turn));
-    base[i] = ring * Math.pow(Math.pow(c, 3.2) + Math.pow(s, 3.2), -1 / 3.2) / 1.06;
-    const u = (a <= Math.PI ? a : Math.PI * 2 - a) / Math.PI * 0.92;
-    // Curved so the loudest parts of the range push out much further than the rest.
-    soundLive[i] = Math.pow(vzAt(live, u), 1.8);
-    soundEcho[i] = Math.pow(vzAt(echo, u), 1.8);
-    // Widest at `wide`, with a smaller fan further round, narrowing smoothly to a point
-    // on the far side.
-    const open = Math.max(Math.pow((1 + Math.cos(a - wide)) / 2, 1.8), 0.55 * Math.pow((1 + Math.cos(a - wide + 2.2)) / 2, 3));
-    spread[i] = fan * (0.04 + 0.96 * open);
-    lean[i] = Math.sin(a - wide);
-    // The cyan light sits where the strands bunch together, on the side away from the fan.
-    light[i] = Math.pow(1 - open, 2) * Math.pow((1 - Math.cos(a - wide)) / 2, 0.7);
-  }
-  const row = vgRow(sc, dark
-    ? [[0, vzMix(R.mid, R.peak, 0.2)], [0.4, vzMix(R.mid, R.cool, 0.5)], [0.7, R.cool], [1, vzMix(R.cool, R.peak, 0.6)]]
-    : [[0, R.mid], [0.55, vzMix(R.mid, R.cool, 0.5)], [1, R.cool]]);
-  vgBatch(sc, dark ? 'add' : 'over');
-  // A deep blue glow hugging the loop (on both sides of it), swelling with the bass: a
-  // soft band, strongest along the loop and fading to nothing about half its size away.
-  const blue = dark ? vzMix(R.low, R.cool, 0.25) : vzMix(R.mid, R.cool, 0.3);
-  const glowRow = vgRow(sc, [[0, vzFade(blue, 0)], [0.4, vzFade(blue, 0.12)], [0.7, vzFade(blue, 0.45)], [1, blue]]);
-  const reach = ring * 0.45;
-  const inner = new Float32Array((P + 1) * 2);
-  const middle = new Float32Array((P + 1) * 2);
-  const outer = new Float32Array((P + 1) * 2);
-  for (let k = 0; k <= P; k++) {
-    const i = k % P;
-    const r = base[i] + push * soundLive[i];
-    view(dirX[i] * (r - reach), dirY[i] * (r - reach), 0, inner, k);
-    view(dirX[i] * r, dirY[i] * r, 0, middle, k);
-    view(dirX[i] * (r + reach), dirY[i] * (r + reach), 0, outer, k);
-  }
-  const glow = dark ? 0.3 + 0.35 * bass : 0.06 + 0.08 * bass;
-  vgBand(sc, inner, middle, glow, glowRow, () => 0, () => 1);
-  vgBand(sc, middle, outer, glow, glowRow, () => 1, () => 0);
-  // The strands.
-  const pts = new Float32Array(P * 2);
-  const alpha = new Float32Array(P);
-  const half = new Float32Array(P);
-  const sAt = new Float32Array(P);
-  const ripple = m * 0.0015 * (0.5 + 1.5 * highs);
-  for (let j = 0; j < strands; j++) {
-    const o = j / (strands - 1) - 0.5;         // where the strand runs across the ribbon
-    const lag = 0.1 + 0.8 * (o + 0.5);
-    // Each strand weaves a little on its own, so the ribbon looks woven, not ruled.
-    const waves = 2 + (j * 7) % 4;
-    const speed = 0.5 + 0.13 * (j % 5);
-    for (let i = 0; i < P; i++) {
-      const a = i / P * Math.PI * 2;
-      const sound = soundLive[i] + (soundEcho[i] - soundLive[i]) * lag;
-      const r = base[i] + push * sound + o * spread[i] + ripple * Math.sin(a * waves + t * speed + j * 2.3);
-      // Across the ribbon it also leans out of the loop a little (toward you on one side
-      // of the fan, away on the other), so the strands cross over near the pinch.
-      const up = o * spread[i] * 0.6 * lean[i];
-      const z = view(dirX[i] * r, dirY[i] * r, up, pts, i);
-      const near = Math.max(0, Math.min(1, 0.5 + z / (fan * 0.6 + 1)));
-      alpha[i] = (dark ? 0.5 : 0.55) * (0.6 + 0.4 * near);
-      half[i] = (0.4 + 0.15 * near) * dpr;
-      sAt[i] = light[i] * 0.94 + 0.06 * near;
-    }
-    vgLine(sc, pts, half, alpha, row, (x, y, i) => sAt[i], true);
-  }
-  vgRender('aura', sc, { glow: 0.45, blur: 8 });
-}
-
-/* ---------- Orb: a wireframe ball that bulges with the sound ----------
+/* ---------- Orb: a wireframe ball that spikes with the sound ----------
    A fine mesh ball turning slowly, its surface crumpled into waves: big slow swells with
-   the bass, smaller ripples with the mids and fine wrinkles with the highs. Twelve spots
-   spread evenly over it each also follow one slice of the range and swell when it's
-   loud. The near side is brighter than the far side seen through it. A haze of dots
-   drifts off its edge, sent further and brighter by the bass the moment each one left.
-   Blue at the top left, violet in the middle, magenta at the bottom right. */
+   the bass, smaller ripples with the mids and fine wrinkles with the highs. Forty spots
+   spread over it each follow one slice of the range, and a spot shoots out into a spike
+   when its slice jumps above the rest of the music, sinking back over about 0.4 s. The
+   near side is brighter than the far side seen through it. A haze of dots drifts off its
+   edge, sent further and brighter by the bass the moment each one left. Blue at the top
+   left, violet in the middle, magenta at the bottom right. */
 
-/* Twelve evenly spread directions (the corners of an icosahedron), one per spot. */
-const VZ_ORB_SPOTS = (() => {
-  const g = (1 + Math.sqrt(5)) / 2;
-  const corners = [[0, 1, g], [0, -1, -g], [1, g, 0], [-1, -g, 0], [g, 0, 1], [-g, 0, -1], [0, -1, g], [0, 1, -g], [-1, g, 0], [1, -g, 0], [-g, 0, 1], [g, 0, -1]];
-  return corners.map(v => {
-    const len = Math.hypot(v[0], v[1], v[2]);
-    return [v[0] / len, v[1] / len, v[2] / len];
-  });
+/* Forty directions spread evenly over the ball (a Fibonacci spiral from top to bottom),
+   one per spike, each with the slice of the range it follows. The slices are dealt out
+   in a shuffled order, so the bass and the highs spike all over the ball, not just at
+   its top and bottom. */
+const VZ_ORB_SPIKES = (() => {
+  const count = 40;
+  const spikes = [];
+  for (let k = 0; k < count; k++) {
+    const y = 1 - (k + 0.5) / count * 2;
+    const r = Math.sqrt(1 - y * y);
+    const a = k * Math.PI * (3 - Math.sqrt(5));
+    spikes.push({ dir: [r * Math.cos(a), y, r * Math.sin(a)], slice: k * 17 % count });
+  }
+  return spikes;
 })();
+const vzOrbBands = {
+  held: new Float32Array(VIZ_SPEC_BANDS),
+  pops: new Float32Array(VZ_ORB_SPIKES.length)
+};
 
 /* The mesh: 48 rings around the ball and 96 lines from pole to pole, each a list of unit
    directions worked out once. The lines from pole to pole fade out near the poles, where
@@ -8409,16 +8482,20 @@ function vzOrb() {
   const bass = vzRange(Viz.lift, 0, 0.1);
   const mids = vzRange(Viz.lift, 0.25, 0.65);
   const highs = vzRange(Viz.lift, 0.65, 1);
-  const rad = m * 0.28 * (1 + 0.05 * bass);
-  // How far each spot swells, from its slice's average and loudest band: a slice has to
-  // be near the top of the song's range to swell much, so the loudest parts of the music
-  // stand out as bulges. Spots further up the range get a little help, since the highs
-  // are quieter than the bass in nearly all music and would hardly move otherwise.
-  const swell = VZ_ORB_SPOTS.map((_, k) => {
-    const level = (vzRange(Viz.lift, k / 12, (k + 1) / 12) + vzRangeMax(Viz.lift, k / 12, (k + 1) / 12)) / 2 * (1 + 0.35 * k / 11);
-    const f = Math.max(0, Math.min(1, (level - 0.25) / 0.65));
-    return 0.24 * f * f * (3 - 2 * f);
-  });
+  const rad = m * 0.26 * (1 + 0.05 * bass);
+  // How far each spike shoots out (in ball radii): its slice held, so it pops out on a
+  // hit and sinks back smoothly, and only once the slice stands out from the rest.
+  const pops = vzPops(vzHeld(2.4, 0, vzOrbBands.held), VZ_ORB_SPIKES.length, 0.92, 0.28, 0, 0.35, vzOrbBands.pops);
+  const spikes = [];
+  for (const sp of VZ_ORB_SPIKES) {
+    const size = pops[sp.slice];
+    if (size > 0.002) {
+      spikes.push(sp.dir[0], sp.dir[1], sp.dir[2], 0.4 * size);
+    }
+  }
+  // A spike is a cone with curved sides, about 40° across at its foot.
+  const foot = 0.34;
+  const footCos = Math.cos(foot);
   // The crumple: three sizes of waves over the surface, each moving on its own.
   const big = 0.08 + 0.07 * bass;
   const medium = 0.045 + 0.05 * mids;
@@ -8427,11 +8504,11 @@ function vzOrb() {
     let d = big * Math.sin(2.3 * x + 1.1 * y + t * 0.6) * Math.sin(2.1 * z - 1.3 * y - t * 0.45 + 1)
       + medium * Math.sin(5.2 * y + 2.1 * z + t * 1.1) * Math.sin(4.7 * x - 1.9 * z - t * 0.8 + 1.7)
       + fine * Math.sin(9.3 * z - 3.1 * x - t * 1.6) * Math.sin(8.7 * y + 2.9 * x + t * 1.3 + 0.4);
-    for (let k = 0; k < 12; k++) {
-      const s = VZ_ORB_SPOTS[k];
-      const facing = x * s[0] + y * s[1] + z * s[2];
-      if (facing > 0.2 && swell[k] > 0.001) {
-        d += swell[k] * Math.exp((facing - 1) * 5.5);
+    for (let k = 0; k < spikes.length; k += 4) {
+      const facing = x * spikes[k] + y * spikes[k + 1] + z * spikes[k + 2];
+      if (facing > footCos) {
+        const f = 1 - Math.acos(Math.min(1, facing)) / foot;
+        d += spikes[k + 3] * f * f;
       }
     }
     return d;
@@ -8643,177 +8720,333 @@ function vzField() {
   vgRender('field', sc, { glow: 1.1, blur: 10 });
 }
 
-/* ---------- Dunes: rolling hills of dots, close up ----------
-   A grid of dots lying over rolling dunes, seen low and close: near dots are big and
-   blurred as if out of focus, far ones fine and soft, and each dune hides the slope behind
-   it, so dark valleys open up between the crests. The music raises the dunes across the
-   stage (bass on the left, highs on the right), the newest sound in front, flowing back
-   over the last two seconds, so a beat rolls away into the distance; the dunes roll faster
-   on the beat. Cyan up close, blue in the middle, magenta far off to the left. */
-const vzDunesBands = [];
-const vzDunesDots = { data: new Float32Array(6 * 32768), rowEnd: new Int32Array(0) };
+/* ---------- Crown: a ring of glowing spikes floating over a dark mirror floor ----------
+   A ring of thin glowing diamonds floats, tipped toward you and turning slowly, a little
+   above a dark glassy floor that mirrors it. Each diamond stands up from the ring as far
+   as its slice of the range is loud, so the loud parts rise as clusters of tall spikes,
+   white-hot in the middle, and quiet parts shrink back to a dotted ring. The range runs
+   twice around the ring (bass, then highs, then back again: bass on opposite sides), the
+   second half showing the sound a moment earlier, so the two sides never quite match.
+   Every kick drum sends ripples out across the floor, and the light the ring throws on
+   the floor swells with the music. */
+const vzCrownBands = {
+  live: new Float32Array(VIZ_SPEC_BANDS),
+  echo: new Float32Array(VIZ_SPEC_BANDS)
+};
 
-function vzDunes() {
+// Specks of light drifting up through the ring's glow: where each one rises (angle and
+// distance from the middle, in ring-sizes), when, how fast and how big.
+const VZ_CROWN_MOTES = (() => {
+  const rnd = vzRandom(23);
+  const list = [];
+  for (let i = 0; i < 44; i++) {
+    list.push({
+      a: rnd() * Math.PI * 2,
+      d: 0.35 + Math.sqrt(rnd()) * 1.15,
+      phase: rnd(),
+      speed: 0.06 + rnd() * 0.07,
+      size: rnd()
+    });
+  }
+  return list;
+})();
+
+function vzCrown() {
   const { w, h, dpr } = Viz;
   const R = Viz.colors.rgb;
+  const dark = Viz.colors.dark;
   const sc = vgScene();
-  const { project, focal, dist } = vzDunesView();
-  // The live sound and every saved row, each blurred over a few bands so the dunes swell
-  // smoothly across the stage.
-  const sources = [Viz.lift, ...Viz.hist];
-  for (let k = 0; k < sources.length; k++) {
-    vzDunesBands[k] ||= new Float32Array(VIZ_SPEC_BANDS);
-    vzBlurBands(sources[k], 4, vzDunesBands[k]);
+  const m = Math.min(w, h);
+  const cx = w * 0.5;
+  const cy = h * 0.4;
+  const N = 88;
+  const radius = m * 0.3;
+  // Seen from about 30° above the ring and four ring-sizes away.
+  const tilt = 0.52;
+  const cosT = Math.cos(tilt);
+  const sinT = Math.sin(tilt);
+  const eye = 4;
+  const turn = Viz.t * 0.12;
+  // The floor lies half a ring-size below the ring, which bobs gently as if floating.
+  const floor = -0.5;
+  const hover = 0.03 * Math.sin(Viz.t * 0.9);
+  // A point at angle a (0 = nearest you), d ring-sizes out from the middle and y up →
+  // [screen x, screen y, how much bigger it looks for being near].
+  const place = (a, y, d = 1) => {
+    const X = Math.sin(a) * d;
+    const Z = -Math.cos(a) * d;
+    const k = eye / (eye + Z * cosT - y * sinT);
+    return [cx + X * radius * k, cy - (y * cosT + Z * sinT) * radius * k, k];
+  };
+  // A color row for each eighth of the range: the accent's bright color at the bass,
+  // turning toward its main color at the highs. Each diamond is hot in the middle
+  // (white-hot when it's loud) and fades to its tips.
+  const shades = 8;
+  const rows = [];
+  for (let j = 0; j < shades; j++) {
+    const base = vzMix(R.high, R.mid, j / (shades - 1) * 0.7);
+    rows.push(vgRow(sc, dark
+      ? [[0, vzFade(base, 0.12)], [0.5, base], [0.8, vzMix(base, R.peak, 0.5)], [1, R.peak]]
+      : [[0, vzFade(vzMix(base, R.low, 0.2), 0.3)], [0.5, vzMix(base, R.low, 0.25)], [1, vzMix(base, R.low, 0.6)]]));
   }
-  const last = sources.length - 1;
-  const roll = Viz.flow * 0.9;
-  const zNear = -9;
-  const zSeen = -4.5;
-  const zFar = 6;
-  const cos = Math.cos(0.18);
-  // The grid: square, dots `step` apart both ways, so near the camera they're far apart
-  // and big, and far away fine and close together, like the real thing. Seen this low,
-  // the rows close up into lines where the ground is flat or slopes away, and open out
-  // where a dune faces you. `gap` is the spacing in pixels where the camera looks (about
-  // 1.6 % of the stage's width on a 4:3 stage; the same share of the view on any other).
-  const gap = focal / dist * 0.047;
-  const step = gap * dist / focal;
-  const margin = gap * 3;
-  // The rows: spaced so that on flat ground they sit 0.75 of a dot gap apart on screen at
-  // every distance (further apart in the world the further away they are). Where a dune
-  // faces you, they open out further, as on a real slope.
-  const sin = Math.sin(0.18);
-  const zs = [];
-  for (let Z = zNear; Z <= zFar && zs.length < 400; Z += 0.75 * step * (dist + Z * cos) / (sin * dist)) {
-    zs.push(Z);
+  // Blurred over a few bands, so neighbouring diamonds rise together in clusters.
+  const live = vzBlurBands(Viz.lift, 4, vzCrownBands.live);
+  const echo = vzBlurBands(Viz.liftEcho, 4, vzCrownBands.echo);
+  // Only the parts louder than the rest of the music right now rise: a diamond stays a
+  // dot until its level passes the average (and a quarter of the song's range), and the
+  // loudest stand taller than the ring is wide. Measured against the average, so a song
+  // that's loud everywhere still shows clusters, not a solid wall.
+  const riseFrom = src => Math.max(0.25, vzRange(src, 0, 0.94));
+  const liveFrom = riseFrom(live);
+  const echoFrom = riseFrom(echo);
+  const items = [];
+  for (let i = 0; i < N; i++) {
+    const a = i / N * Math.PI * 2 + turn;
+    // Twice around the range: bass at 0° and 180° (of the ring itself), highs at 90° and
+    // 270°; the second half reads the slower echo.
+    const f = i / N * 2;
+    const u = 1 - Math.abs((f % 1) * 2 - 1);
+    const level = vzAt(f < 1 ? live : echo, u * 0.94);
+    const from = f < 1 ? liveFrom : echoFrom;
+    const g = Math.max(0, Math.min(1, (level - from) / Math.max(0.2, (1 - from) * 0.8)));
+    const tall = 0.045 + 1.15 * g * g * (3 - 2 * g);
+    items.push({ a, level, tall, depth: -Math.cos(a), row: rows[Math.round(u * (shades - 1))] });
   }
-  const rows = zs.length;
-  if (vzDunesDots.rowEnd.length < rows) {
-    vzDunesDots.rowEnd = new Int32Array(rows);
+  // From the back of the ring to the front, so nearer diamonds cover the ones behind.
+  items.sort((p, q) => q.depth - p.depth);
+  // One diamond, or its reflection: the same shape mirrored in the floor.
+  const diamond = (it, alpha, mirror) => {
+    const y = v => mirror ? 2 * floor - hover - v : hover + v;
+    const [tx, ty] = place(it.a, y(it.tall * 0.62));
+    const [bx, by] = place(it.a, y(-it.tall * 0.38));
+    const [mx, my, k] = place(it.a, y(it.tall * 0.12));
+    const half = Math.PI / N * 0.5 * radius * k;
+    const core = 0.5 + 0.5 * Math.min(1, it.level * 1.15);
+    vgQuad(sc, tx, ty, 0, mx + half, my, core, bx, by, 0, mx - half, my, core, alpha, it.row);
+  };
+  // The back of the ring is a little dimmer, as if further away.
+  const nearness = it => (dark ? 0.95 : 1) * (0.55 + 0.45 * (1 - (it.depth + 1) / 2));
+  // Out of focus, under everything: the ring's light on the floor (a soft pool that
+  // swells with the music) and the ring mirrored in the floor.
+  vgBatch(sc, dark ? 'add' : 'over', 'shapes', 'soft');
+  const loud = vzRange(Viz.lift, 0, 0.6);
+  const poolRow = vgRow(sc, vzGlowStops(dark ? vzMix(R.mid, R.high, 0.3) : R.mid, 1));
+  const steps = 64;
+  const rim = new Float32Array((steps + 1) * 2);
+  const mid = new Float32Array((steps + 1) * 2);
+  const [fx, fy] = place(0, floor, 0);
+  for (let j = 0; j <= steps; j++) {
+    const [x, y] = place(j / steps * Math.PI * 2, floor, 1.45);
+    rim[j * 2] = x;
+    rim[j * 2 + 1] = y;
+    mid[j * 2] = fx;
+    mid[j * 2 + 1] = fy;
   }
-  // In focus where the camera looks; softer in front of that and far off.
-  const focus = dist;
-  // Hiding what's behind the dunes, with a "floating horizon": for each 2-pixel column of
-  // the stage, the highest point (smallest y) the rows in front have reached. Rows are
-  // worked out front to back, and a dot below that line is behind a nearer dune.
-  const binW = 2 * dpr;
-  const bins = Math.ceil(w / binW) + 1;
-  const horizon = new Float32Array(bins).fill(Infinity);
-  // Each column's height in the row in front, to tell which way the ground slopes:
-  // slopes rising away from you face you and catch the light; the backs of dunes are dim.
-  const before = new Float32Array(2048).fill(NaN);
-  let zBefore = zNear;
-  const store = vzDunesDots;
-  let count = 0;
-  for (let j = 0; j < rows; j++) {
-    const Z = zs[j];
-    // 0 = the front of what shows (rows nearer than that are mostly below the stage, and
-    // only their crests poke up), 1 = the back.
-    const q = Math.max(0, (Z - zSeen) / (zFar - zSeen));
-    // This row shows the sound from q × 1.9 s ago. (Further back than the saved rows
-    // reach reads as silence.)
-    const [ai, af] = vzAgo(q * 1.9);
-    const A = ai <= last ? vzDunesBands[ai] : null;
-    const B = ai + 1 <= last ? vzDunesBands[ai + 1] : null;
-    // Only the dots that can show: the stage's width at this distance, plus a little,
-    // since the dunes lean dots in from the sides.
-    const halfX = (w / 2 + margin) * (dist + Z * cos) / focal;
-    const i0 = Math.ceil(-halfX / step);
-    const i1 = Math.floor(halfX / step);
-    // Each row spreads the whole range across the stage, so a near row (which shows less
-    // ground) packs it into a narrower strip; its sound is kept lower to match, or near
-    // dunes would come out as steep spikes.
-    const near = Math.min(1, (dist + Z * cos) / dist);
-    if ((count + i1 - i0 + 1) * 6 > store.data.length) {
-      const bigger = new Float32Array(store.data.length * 2);
-      bigger.set(store.data);
-      store.data = bigger;
+  vgBand(sc, mid, rim, (dark ? 0.32 : 0.16) * (0.35 + 0.65 * loud), poolRow, () => 0, () => 1);
+  for (const it of items) {
+    diamond(it, nearness(it) * (dark ? 0.42 : 0.26), true);
+  }
+  // Ripples on the floor: one for each moment of the last two seconds when the bass
+  // jumped (a kick drum), spreading out from under the ring and fading as it goes. A
+  // kick shows as a few rings close together, like a real ripple.
+  vgBatch(sc, dark ? 'add' : 'over');
+  const bass = vzTrack(0, 0.08);
+  const rippleColor = dark ? vzMix(R.mid, R.high, 0.5) : R.mid;
+  const rippleRow = vgRow(sc, [[0, rippleColor], [1, rippleColor]]);
+  const around = 96;
+  const pts = new Float32Array(around * 2);
+  const halves = new Float32Array(around);
+  const wide = new Float32Array(around);
+  for (let k = 1; k + 2 < bass.length; k++) {
+    const jump = bass[k] - bass[k + 2];
+    if (jump < 0.15) {
+      continue;
     }
-    const d = store.data;
-    let px = NaN;
-    let py = 0;
-    const line = [];
-    for (let i = i0; i <= i1; i++) {
-      const X = i * step;
-      const u = Math.max(0, Math.min(1, (X / halfX + 1) / 2));
-      const level = (A ? vzAt(A, u * 0.9) : 0) * (1 - af) + (B ? vzAt(B, u * 0.9) : 0) * af;
-      // Curved, so the loud parts of the music stand much taller than the rest.
-      const f = Math.max(0, Math.min(1, (level - 0.2) / 0.7));
-      const lift = f * f * (3 - 2 * f);
-      // Rolling dunes about a third of the stage wide where the camera looks: three waves
-      // crossing at angles, so they rise into rounded hills where their crests meet. The
-      // hills always stand a little and grow where the music is loud, with a lighter
-      // ripple running over them.
-      const dune = 0.5 + 0.22 * Math.sin(X * 1.9 + Z * 0.7 - roll) + 0.18 * Math.sin(-X * 1.1 + Z * 1.6 + roll * 0.6 + 1.3) + 0.1 * Math.sin(X * 2.9 - Z * 2.1 - roll * 1.2 + 0.5);
-      const ripple = Math.sin(X * 5.1 - Z * 2.3 - roll * 1.3);
-      // (Far dunes stand a little lower, so open sky stays above them.)
-      // (Raised to a power, so the hills come up rounded from wide, low valleys.)
-      const Y = Math.pow(dune, 1.6) * 0.9 * (1 + 0.8 * lift * near) * (1 - 0.35 * q) + 0.012 * ripple;
-      const slot = Math.max(0, Math.min(2047, i + 1024));
-      const rise = isNaN(before[slot]) ? 0 : (Y - before[slot]) / Math.max(0.01, Z - zBefore);
-      before[slot] = Y;
-      const shade = Math.max(0.35, Math.min(1.25, 0.7 + 0.9 * rise));
-      const [x, y, depth] = project(X, Y, Z);
-      line.push(x, y);
-      if (x < -margin || x > w + margin || y > h + margin) {
-        continue;
+    const age = Viz.histAcc + (k - 1) * VIZ_HISTORY_STEP;
+    const strength = Math.min(1, (jump - 0.15) / 0.3);
+    const fade = Math.min(1, age / 0.15) * Math.pow(Math.max(0, 1 - age / 2), 1.5);
+    const reach = 1.02 + age * 0.9;
+    for (let j = 0; j < around; j++) {
+      const [x, y, kk] = place(j / around * Math.PI * 2, floor, reach);
+      pts[j * 2] = x;
+      pts[j * 2 + 1] = y;
+      // Thinner further away.
+      halves[j] = 0.55 * dpr * kk;
+      wide[j] = 4 * dpr * kk;
+    }
+    const alpha = (dark ? 0.5 : 0.4) * strength * fade;
+    // A thin bright crest, with a soft swell of light either side of it.
+    vgLine(sc, pts, halves, alpha, rippleRow, () => 0.5, true);
+    vgBatch(sc, dark ? 'add' : 'over', 'shapes', 'soft');
+    vgLine(sc, pts, wide, alpha * 0.28, rippleRow, () => 0.5, true);
+    vgBatch(sc, dark ? 'add' : 'over');
+  }
+  // The specks: each rises from the floor to a little above the ring, fading in and out
+  // on the way, brighter when the music is loud.
+  vgBatch(sc, dark ? 'add' : 'over', 'dots');
+  const speckRow = vgRow(sc, dark
+    ? [[0, vzMix(R.top, R.peak, 0.5)], [1, vzMix(R.top, R.peak, 0.2)]]
+    : [[0, vzMix(R.top, R.low, 0.2)], [1, vzMix(R.top, R.low, 0.4)]]);
+  for (const mo of VZ_CROWN_MOTES) {
+    const p = (mo.phase + Viz.t * mo.speed) % 1;
+    const [x, y, k] = place(mo.a + turn * 0.5, floor + p * 1.2, mo.d);
+    const alpha = Math.pow(Math.sin(p * Math.PI), 1.5) * (0.3 + 0.6 * loud) * (dark ? 0.85 : 0.6);
+    vgDot(sc, x, y, (1.3 + 1.4 * mo.size) * dpr * k, alpha, 0.8, mo.size, speckRow);
+  }
+  vgBatch(sc, dark ? 'add' : 'over');
+  for (const it of items) {
+    diamond(it, nearness(it), false);
+  }
+  vgRender('crown', sc, { glow: 1, blur: 9, softBlur: 6 });
+}
+
+/* ---------- Nova: a beaded circle with jagged bursts, throwing off sparks ----------
+   A thin circle of beads, with sharp jagged bursts, like a waveform, shooting out (and a
+   little way in) wherever the music is loud. The range runs once around the circle, bass
+   at the top going clockwise; a part of the range only bursts when it's near the top of
+   the song's range, so the circle stays calm except where the music is strongest.
+   Several strands, some following the slower echo, overlap so each burst looks woven,
+   and the zigzag crawls along faster on the beat. Sparks fly off the bursts and burn
+   out, a soft light inside the circle swells with the bass, and the whole thing hangs in
+   faint clouds of the accent's colors (painted with the background). */
+
+// The sparks: where on the circle each one sets off (0..1 of the way around), when, how
+// often (times a second), how far it flies and which way it curls.
+const VZ_NOVA_SPARKS = (() => {
+  const rnd = vzRandom(31);
+  const list = [];
+  for (let i = 0; i < 260; i++) {
+    list.push({
+      u: rnd(),
+      phase: rnd(),
+      rate: 0.6 + rnd() * 0.6,
+      reach: 0.4 + rnd() * 0.9,
+      curl: (rnd() - 0.5) * 0.3
+    });
+  }
+  return list;
+})();
+
+function vzNova() {
+  const { w, h, dpr } = Viz;
+  const R = Viz.colors.rgb;
+  const dark = Viz.colors.dark;
+  const sc = vgScene();
+  const m = Math.min(w, h);
+  const cx = w / 2;
+  const cy = h / 2;
+  const bass = vzRange(Viz.lift, 0, 0.1);
+  const radius = m * 0.3 * (1 + 0.03 * bass);
+  const amp = radius * 0.6;
+  const P = 720;
+  const zigzags = 80;
+  const turn = Viz.t * 0.03;
+  // The circle in the accent's main color, running hotter out along the bursts.
+  const row = vgRow(sc, dark
+    ? [[0, vzMix(R.mid, R.high, 0.35)], [0.5, R.high], [1, vzMix(R.high, R.peak, 0.6)]]
+    : [[0, vzMix(R.mid, R.low, 0.2)], [0.5, vzMix(R.high, R.low, 0.25)], [1, vzMix(R.high, R.low, 0.55)]]);
+  // How far a level bursts, measured against the average of the whole range at that
+  // moment (`mean`): only the parts that stand out burst, so a song that's loud
+  // everywhere still bursts in a few places instead of all the way around.
+  const burst = (lv, mean, u) => {
+    const from = Math.max(0.3, mean + 0.06);
+    const f = Math.max(0, Math.min(1, (lv - from) / Math.max(0.2, (1 - from) * 0.8)));
+    return f * f * (3 - 2 * f) * vzTaper(u, 0.025);
+  };
+  const means = new Map([[Viz.lift, vzRange(Viz.lift, 0, 0.95)], [Viz.liftEcho, vzRange(Viz.liftEcho, 0, 0.95)]]);
+  // Under everything else: the circle's light spilling inward, and a small star in the
+  // middle. Both swell with the bass.
+  vgBatch(sc, dark ? 'add' : 'over');
+  const glowRow = vgRow(sc, vzGlowStops(dark ? vzMix(R.mid, R.high, 0.3) : R.mid, 1));
+  const ringIn = new Float32Array(129 * 2);
+  const ringOut = new Float32Array(129 * 2);
+  for (let j = 0; j <= 128; j++) {
+    const a = j / 128 * Math.PI * 2;
+    ringOut[j * 2] = cx + Math.sin(a) * radius;
+    ringOut[j * 2 + 1] = cy - Math.cos(a) * radius;
+    ringIn[j * 2] = cx + Math.sin(a) * radius * 0.55;
+    ringIn[j * 2 + 1] = cy - Math.cos(a) * radius * 0.55;
+  }
+  vgBand(sc, ringOut, ringIn, (dark ? 0.32 : 0.14) * (0.3 + 0.7 * bass), glowRow, () => 0, () => 1);
+  const starRow = vgRow(sc, vzGlowStops(dark ? vzMix(R.high, R.peak, 0.5) : vzMix(R.high, R.low, 0.3), 1));
+  vgDisc(sc, cx, cy, radius * 0.22, radius * 0.22, (dark ? 0.4 : 0.22) * (0.35 + 0.65 * bass), starRow);
+  vgDisc(sc, cx, cy, radius * 0.045, radius * 0.045, (dark ? 0.8 : 0.5) * (0.5 + 0.5 * bass), starRow, 24);
+  const strands = [
+    { src: Viz.lift, size: 1, phase: 0, speed: 1.3, alpha: 1 },
+    { src: Viz.liftEcho, size: 0.85, phase: 1.3, speed: 1.6, alpha: 0.7 },
+    { src: Viz.lift, size: 0.7, phase: 2.9, speed: 1.1, alpha: 0.6 },
+    { src: Viz.liftEcho, size: 0.55, phase: 4.4, speed: 1.9, alpha: 0.5 }
+  ];
+  const pts = new Float32Array(P * 2);
+  const sAt = new Float32Array(P);
+  const beads = [];
+  strands.forEach((st, j) => {
+    for (let i = 0; i < P; i++) {
+      const u = i / P;
+      const a = u * Math.PI * 2 + turn;
+      const e = burst(vzAt(st.src, u * 0.95), means.get(st.src), u);
+      // A peaky zigzag: sharp points out, smaller ones in.
+      const c = Math.sin(u * Math.PI * 2 * zigzags + st.phase + Viz.flow * st.speed * 3);
+      const peak = Math.sign(c) * Math.pow(Math.abs(c), 2.5);
+      const d = amp * e * st.size * (peak > 0 ? peak : 0.5 * peak);
+      const r = radius + d;
+      pts[i * 2] = cx + Math.sin(a) * r;
+      pts[i * 2 + 1] = cy - Math.cos(a) * r;
+      sAt[i] = Math.min(1, Math.abs(d) / (amp * 0.6));
+      // Beads along the first strand: one every degree on the circle, and one on each
+      // point of a burst.
+      if (j === 0 && (i % 3 === 0 || Math.abs(d) > radius * 0.03 && Math.abs(peak) > 0.9)) {
+        beads.push(pts[i * 2], pts[i * 2 + 1], sAt[i]);
       }
-      const b = Math.max(0, Math.min(bins - 1, Math.floor(x / binW)));
-      if (y > horizon[b]) {
-        continue; // behind a nearer dune
-      }
-      // A dot's own size, and how much it's blurred by being out of focus: more in front
-      // of the focus than behind it, like a camera lens close up.
-      const sharp = 0.24 * gap * dist / depth;
-      const blur = gap * dist * Math.abs(1 / depth - 1 / focus) * (depth < focus ? 0.9 : 0.6);
-      const r = Math.hypot(sharp, blur);
-      const loud = Math.min(1, level * 1.3);
-      // Cyan in front, blue in the middle, magenta at the back (most of all on the left).
-      const xs = x / w;
-      const k = count * 6;
-      d[k] = x;
-      d[k + 1] = y;
-      d[k + 2] = r;
-      d[k + 3] = Math.min(1, blur / r * 1.2);
-      // Far rows are packed close on screen, so each dot is fainter there.
-      d[k + 4] = Math.min(1, (0.7 + 0.3 * loud) * Math.max(0.3, Math.pow(sharp / r, 1.2)) * (1 - 0.3 * q) * shade);
-      d[k + 5] = 1.05 - 0.9 * q - 0.45 * (1 - xs) * q + 0.1 * loud + 0.08 * (shade - 0.7);
-      count++;
     }
-    store.rowEnd[j] = count;
-    zBefore = Z;
-    // This row now hides whatever lies below it on screen, for the rows behind it: the
-    // line between each pair of neighbouring dots is filled into the columns it crosses.
-    for (let k = 2; k < line.length; k += 2) {
-      const x0 = line[k - 2];
-      const y0 = line[k - 1];
-      const x1 = line[k];
-      const y1 = line[k + 1];
-      const b0 = Math.max(0, Math.floor(Math.min(x0, x1) / binW));
-      const b1 = Math.min(bins - 1, Math.floor(Math.max(x0, x1) / binW));
-      for (let b = b0; b <= b1; b++) {
-        const f = x1 === x0 ? 0 : Math.max(0, Math.min(1, ((b + 0.5) * binW - x0) / (x1 - x0)));
-        const y = y0 + (y1 - y0) * f;
-        if (y < horizon[b]) {
-          horizon[b] = y;
-        }
-      }
-    }
+    vgLine(sc, pts, (j === 0 ? 0.9 : 0.55) * dpr * (dark ? 1 : 1.25), st.alpha, row, (x, y, i) => sAt[i], true);
+  });
+  // The sparks. Each flies out from its place on the circle, fast at first, then slowing
+  // and burning out. It only shows if its place was bursting when it set off (looked up
+  // in the last two seconds of the sound), so sparks keep flying after a burst has gone.
+  const places = 48;
+  const tracks = [];
+  for (let k = 0; k < places; k++) {
+    tracks.push(vzTrack(k / places * 0.95, (k + 1) / places * 0.95));
   }
-  const row = vgRow(sc, [[0, vzMix(R.high, R.peak, 0.2)], [0.25, vzMix(R.high, R.mid, 0.5)], [0.45, vzMix(R.mid, R.cool, 0.3)], [0.7, vzMix(R.mid, R.cool, 0.8)], [1, vzMix(R.cool, R.peak, 0.2)]]);
-  // Normal blending, even in the dark theme: the dots are packed close on the far dunes,
-  // and light adding up there would wash the colors out to white. Drawn from the back to
-  // the front, so the nearer (bigger, blurrier) dots cover the ones behind.
-  vgBatch(sc, 'over', 'dots');
-  const d = store.data;
-  for (let j = rows - 1; j >= 0; j--) {
-    const from = j ? store.rowEnd[j - 1] : 0;
-    for (let n = from; n < store.rowEnd[j]; n++) {
-      const k = n * 6;
-      vgDot(sc, d[k], d[k + 1], d[k + 2], d[k + 4], d[k + 3], d[k + 5], row);
+  const meanTrack = vzTrack(0, 0.95);
+  const sparkRow = vgRow(sc, dark
+    ? [[0, vzFade(R.high, 0)], [0.7, R.high], [1, vzMix(R.high, R.peak, 0.7)]]
+    : [[0, vzFade(vzMix(R.high, R.low, 0.3), 0)], [1, vzMix(R.high, R.low, 0.45)]]);
+  const at = (sp, p, e) => {
+    const out = 1 - (1 - p) * (1 - p);
+    const a = sp.u * Math.PI * 2 + turn + sp.curl * out;
+    const r = radius + amp * e * 0.35 + amp * sp.reach * (0.15 + 1.2 * e) * out;
+    return [cx + Math.sin(a) * r, cy - Math.cos(a) * r];
+  };
+  const streak = new Float32Array(4);
+  const heads = [];
+  for (const sp of VZ_NOVA_SPARKS) {
+    const p = (sp.phase + Viz.t * sp.rate) % 1;
+    const ago = p / sp.rate;
+    const e = burst(vzTrackAt(tracks[Math.min(places - 1, Math.floor(sp.u * places))], ago), vzTrackAt(meanTrack, ago), sp.u);
+    if (e < 0.05) {
+      continue;
     }
+    const [hx, hy] = at(sp, p, e);
+    const [tx, ty] = at(sp, Math.max(0, p - 0.08), e);
+    streak[0] = tx;
+    streak[1] = ty;
+    streak[2] = hx;
+    streak[3] = hy;
+    const alpha = Math.pow(e, 1.2) * Math.pow(1 - p, 1.6) * Math.min(1, p / 0.04) * (dark ? 0.9 : 0.7);
+    vgLine(sc, streak, 0.8 * dpr, alpha, sparkRow, (x, y, i) => i);
+    heads.push(hx, hy, alpha);
   }
-  vgRender('dunes', sc, { glow: 0.8, blur: 7 });
+  vgBatch(sc, dark ? 'add' : 'over', 'dots');
+  // Each spark's bright head.
+  for (let k = 0; k < heads.length; k += 3) {
+    vgDot(sc, heads[k], heads[k + 1], 1.3 * dpr, heads[k + 2], 0.6, 1, sparkRow);
+  }
+  for (let k = 0; k < beads.length; k += 3) {
+    vgDot(sc, beads[k], beads[k + 1], (1.4 + 0.8 * beads[k + 2]) * dpr, dark ? 0.85 : 0.75, 0.3, beads[k + 2], row);
+  }
+  vgRender('nova', sc, { glow: 1.2, blur: 8 });
 }
 
 const VIZ_DRAW = {
@@ -8821,10 +9054,10 @@ const VIZ_DRAW = {
   terrain: vzTerrain,
   halo: vzHalo,
   pulse: vzPulse,
-  aura: vzAura,
   orb: vzOrb,
   field: vzField,
-  dunes: vzDunes
+  crown: vzCrown,
+  nova: vzNova
 };
 
 /* The WebGL layer: a second canvas on the stage, shown instead of the bars' canvas while
@@ -12336,8 +12569,8 @@ function viewSettings(v) {
       </label>
       <p class="note" id="vizStyleNote" style="margin:-6px 0 16px" hidden>This browser can't draw the other styles
         (WebGL, its graphics-card drawing, is turned off), so the bars show instead.</p>
-      <p class="note" id="vizVioletNote" style="margin:-6px 0 16px" hidden>Aura, Orb, Field and Dunes come in
-        Muse Violet colors so far. Switch the accent color to Muse Violet to use them.</p>
+      <p class="note" id="vizVioletNote" style="margin:-6px 0 16px" hidden>Orb and Field come in Muse Violet
+        colors so far. Switch the accent color to Muse Violet to use them.</p>
       <button class="btn ghost" data-action="toggle-panel">Now playing panel: ${S.panel ? 'on' : 'off'}</button>
     </section>
     ${fileWarning}

@@ -118,14 +118,14 @@ Choose a style in **Settings → Appearance → Visualizer**:
 | Spectrum (bars) | VLC-style bars with falling peak caps (the default) |
 | Horizon (layered waves) | Glowing spectrum lines stacked into the distance over a reflective floor |
 | Terrain (3D landscape) | The last two seconds of sound as mountain rows curving away over a grid, under stars |
-| Halo (ring of bars) | Bars standing out from a ring on a field of stars |
+| Halo (ring of bars) | Bars standing out from a ring on a field of stars; the ring swells smoothly on the bass and the bars fall back gently between beats |
 | Pulse (mirrored lines) | Thin lines mirrored above and below a glowing center line |
-| Aura (ribbon ring) | A ribbon of glowing strands around a rounded square, fanning out on one side and pinched to a cyan point on the other, pushed out by the music, with a blue glow that swells with the bass |
-| Orb (mesh sphere) | A turning wireframe ball, crumpled and bulging with each part of the music, with dust drifting off its edge on the beat |
+| Crown (floating ring) | A ring of glowing spikes floating over a dark mirror floor; the loud parts rise as tall spikes, every kick drum sends ripples across the floor, and specks of light drift up around it |
+| Nova (sparking circle) | A glowing circle that bursts into jagged spikes where the music is loudest, throwing off sparks, with a small star inside that swells with the bass, in front of a faint band of stars |
+| Orb (mesh sphere) | A turning wireframe ball, crumpled by the music, with spikes shooting out of it wherever part of the music jumps above the rest, and dust drifting off its edge on the beat |
 | Field (dot plain) | A round plane of dots where the loudest parts of the music rise as peaks and each kick sends out a ripple |
-| Dunes (dot waves) | Close-up dunes covered in dots, ridge behind ridge, raised by the music, with the newest sound in front rolling away into the distance |
 
-The styles adjust to each song’s loudness and follow light or dark mode. The first five follow your accent color (Cherry, Aqua or Muse Violet). Aura, Orb, Field and Dunes come in Muse Violet colors only so far: with another accent on, they’re greyed out in Settings and the bars show instead. Every style except the bars is drawn on the graphics card (WebGL) so it stays smooth at full screen; if a browser has WebGL turned off, the bars show instead.
+The styles adjust to each song’s loudness and follow light or dark mode. The first seven follow your accent color (Cherry, Aqua or Muse Violet). Orb and Field come in Muse Violet colors only so far: with another accent on, they’re greyed out in Settings and the bars show instead. Every style except the bars is drawn on the graphics card (WebGL) so it stays smooth at full screen; if a browser has WebGL turned off, the bars show instead.
 
 ## Downloads
 
@@ -170,6 +170,7 @@ If you previously used the app at `127.0.0.1`, Muse can transfer its saved brows
 
 | Problem | What to do |
 |---|---|
+| Muse looks unchanged after an update | Close the Muse window and run `start.bat` again. If it still looks old, press **Ctrl+F5** in the Muse window to reload it completely. |
 | Videos do not play, or YouTube shows error 150/153 | Close the app and launch `start.bat`. Confirm the address is `http://localhost:8765/muse.html`, not `file:///` or `127.0.0.1`. |
 | API key does not allow this address | Add `http://localhost:8765/*` to the key’s website restrictions in Google Cloud, then test it again in Settings. |
 | Test key says the API isn't enabled or the key is invalid | Check that the project picker in Google Cloud shows the same project the key belongs to, and that **YouTube Data API v3** is enabled there (step 5). Wait 5 minutes after changes, then test again. |

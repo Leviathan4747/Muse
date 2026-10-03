@@ -1028,8 +1028,16 @@ DOWNLOADS = Downloads()
 
 
 class Handler(SimpleHTTPRequestHandler):
+    # Muse's own files (muse.html, README.md, ...) tell Chrome to check for a newer copy
+    # every time they're loaded. Without this, Chrome could keep showing an old muse.html
+    # from its cache after an update (start.bat opens a new window, which doesn't check).
+    # An unchanged file costs a quick "not modified" reply.
+    APP_FILES = (".html", ".md", ".js", ".css", ".json")
+
     def end_headers(self):
         self.send_header("X-Content-Type-Options", "nosniff")
+        if getattr(self, "app_file", False):
+            self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
     def log_message(self, fmt, *args):
@@ -1071,6 +1079,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_media(url.path)
             return
         if not url.path.startswith("/api/"):
+            self.app_file = url.path.lower().endswith(self.APP_FILES)
             super().do_GET()
             return
         if not self.same_site():
