@@ -8,6 +8,7 @@ Muse is a local music player that combines catalog search, YouTube playback, loc
 - Search songs, artists, and albums using Deezer, with MusicBrainz metadata support.
 - Play YouTube videos, imported audio, or downloaded copies.
 - Manage playlists and a queue with shuffle, repeat, drag-to-reorder, and play next.
+- Like songs with the heart beside them in search results and playlists, or beside the playing song; they collect in **Liked Songs**.
 - Import public Spotify links or text/CSV tracklists.
 - Use the now-playing panel, theater view, fullscreen, and keyboard shortcuts.
 - Choose dark, light, or system mode with Cherry, Aqua, or Muse Violet accents in **Settings → Appearance**. The full color reference is in `assets/palette.html`.
@@ -80,7 +81,7 @@ Finding the video for a song you haven't played before uses one YouTube search (
 
 The Search page doubles as Muse's home: with nothing typed in the search box, it shows a home page like a streaming service's. Click the Muse logo or name at the top of the sidebar to go back to it from anywhere.
 
-- **Quick tiles** at the top: the playlists, albums and mixes you played lately, then your other playlists. Hover a tile and click its play button to play it right away.
+- **Quick tiles** at the top: **Liked Songs** first (once you've liked a song), then the playlists, albums and mixes you played lately, then your other playlists. Hover a tile and click its play button to play it right away.
 - **Recently played**: the songs you started lately, newest first.
 - **Made for you**: a mix for each artist you play most, built from Deezer's radio for that artist. **More like …** suggests songs like the artist you played last. These appear after you've played a few songs.
 - **Trending on YouTube** and **YouTube charts**: YouTube's music charts for your country and YouTube Music's Top 100 playlists.
@@ -89,6 +90,12 @@ The Search page doubles as Muse's home: with nothing typed in the search box, it
 Click a song card to play that song on its own, the same as a search result. Click a playlist or mix to open it, then play it, shuffle it, add it to the queue, or **Save to my playlists** to keep a copy in the sidebar. Right-click a song card for the usual song menu.
 
 Songs from the YouTube rows play their video directly, so they don't use any of your 100 daily YouTube searches. Loading those rows uses a few of the key's separate 10,000 daily units, and Muse keeps them for 6 hours. Songs from the Deezer rows are matched to a video the first time you play them, like any other song. The Deezer rows need no key.
+
+## Liked Songs
+
+Click the heart beside a song in search results or a playlist (it appears when you point at the song), or the heart beside the playing song in the player bar, or press **L**. A filled heart means the song is liked; click it again to remove it. You can also use **⋯ → Save to Liked Songs** on any song.
+
+To see them, go to the home page (click the Muse logo): **Liked Songs** is the first tile, newest songs first. It plays, shuffles, adds to the queue and downloads like a playlist; its downloads go in a `Liked Songs` folder in `Music`. Liked songs are kept in this browser like your playlists, so use **Settings → Library → Export backup** to take them to another computer.
 
 ## Imports and local audio
 
@@ -162,7 +169,7 @@ Only download music you are allowed to keep.
 
 Keep using the same browser profile and `localhost:8765` address to access your saved settings, playlists, and imported audio. Clearing browser site data can remove them.
 
-Library backups contain playlists and saved video matches, **not audio files**. Keep separate copies of your original audio and downloaded `Music` folder.
+Library backups contain playlists, liked songs and saved video matches, **not audio files**. Keep separate copies of your original audio and downloaded `Music` folder.
 
 If you previously used the app at `127.0.0.1`, Muse can transfer its saved browser data. For local audio, use **Import → Bring them over** and allow the pop-up if prompted.
 

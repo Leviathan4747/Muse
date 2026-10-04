@@ -1003,6 +1003,19 @@ textarea.input {
   font-weight: 600;
 }
 
+/* Liked Songs' cover: a heart on the accent color. */
+.hero-art.liked-art {
+  display: grid;
+  place-items: center;
+  color: var(--accent-ink);
+  background: linear-gradient(145deg,var(--accent),rgba(var(--accent-rgb),.55));
+}
+
+.hero-art.liked-art .i {
+  width: 88px;
+  height: 88px;
+}
+
 .actions {
   display: flex;
   gap: 10px;
@@ -1826,6 +1839,23 @@ button.brand:hover .brand-name {
   display: none;
 }
 
+/* Lists with hearts (search results, playlists, Liked Songs) have a column for them,
+   just before the time. */
+.tl.likes .tl-head,
+.tl.likes .tr {
+  grid-template-columns: 64px 44px minmax(0,1.7fr) minmax(0,1fr) 34px 58px 72px;
+}
+
+.tl.likes.noart .tl-head,
+.tl.likes.noart .tr {
+  grid-template-columns: 64px minmax(0,1.7fr) minmax(0,1fr) 34px 58px 72px;
+}
+
+.tl.likes.noalb .tl-head,
+.tl.likes.noalb .tr {
+  grid-template-columns: 64px 44px minmax(0,1fr) 34px 58px 72px;
+}
+
 .tl-head {
   height: 34px;
   margin-bottom: 4px;
@@ -2079,6 +2109,61 @@ button.brand:hover .brand-name {
 
 .upnext .dl-btn {
   display: none;
+}
+
+/* The heart beside a song (in search results, playlists and Liked Songs) and in the
+   player bar: hollow until the song is liked, then filled in the accent color. In a song
+   list the hollow heart only shows while you point at the row. */
+.like-btn {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--text-2);
+  transition: opacity .12s,background .12s,color .12s;
+}
+
+.like-btn:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.like-btn.on,
+.like-btn.on:hover {
+  color: var(--accent-text);
+}
+
+.c-like {
+  display: flex;
+  justify-content: center;
+}
+
+.c-like .like-btn {
+  width: 34px;
+  height: 34px;
+  opacity: 0;
+}
+
+.c-like .like-btn .i {
+  width: 18px;
+  height: 18px;
+}
+
+.tr:hover .c-like .like-btn,
+.tr:focus-within .c-like .like-btn,
+.c-like .like-btn:focus-visible,
+.c-like .like-btn.on {
+  opacity: 1;
+}
+
+/* A small bounce when a song is liked. */
+.like-btn.pop {
+  animation: like-pop .35s ease-out;
+}
+
+@keyframes like-pop {
+  40% {
+    transform: scale(1.25);
+  }
 }
 
 .tr:hover .c-more,
@@ -2496,6 +2581,14 @@ details.more-matches summary:hover {
 
 .t-meta {
   min-width: 0;
+}
+
+/* The heart and + beside the playing song's title. */
+.t-acts {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
 }
 
 .t-title {
@@ -2996,6 +3089,16 @@ dialog p {
   .tl.noart .tr {
     grid-template-columns: 60px minmax(0,1fr) 72px;
   }
+  .tl.likes .tl-head,
+  .tl.likes .tr,
+  .tl.likes.noalb .tl-head,
+  .tl.likes.noalb .tr {
+    grid-template-columns: 60px 40px minmax(0,1fr) 34px 72px;
+  }
+  .tl.likes.noart .tl-head,
+  .tl.likes.noart .tr {
+    grid-template-columns: 60px minmax(0,1fr) 34px 72px;
+  }
   .c-alb,
   .c-dur,
   .tl-head .h-alb,
@@ -3025,6 +3128,7 @@ dialog p {
   <symbol id="i-full" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.5-4.5"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
@@ -3047,7 +3151,10 @@ dialog p {
     <div class="t-left">
       <button class="np-art" id="tDisc" data-action="nav" data-view="now" aria-label="Open theater view"><span class="sr" id="tArtLabel"></span></button>
       <div class="t-meta"><div class="t-title" id="tTitle">Nothing playing</div><div class="t-artist" id="tArtist"></div></div>
-      <button class="icon-btn" data-action="add-current" title="Add to playlist" aria-label="Add current track to playlist"><svg class="i"><use href="#i-plus"/></svg></button>
+      <div class="t-acts">
+        <button class="icon-btn like-btn" id="bLike" data-action="like-current" title="Save to Liked Songs (L)" aria-label="Save to Liked Songs" aria-pressed="false"><svg class="i"><use href="#i-heart"/></svg></button>
+        <button class="icon-btn" data-action="add-current" title="Add to playlist" aria-label="Add current track to playlist"><svg class="i"><use href="#i-plus"/></svg></button>
+      </div>
     </div>
     <div class="t-center">
       <div class="t-controls">
@@ -3094,7 +3201,7 @@ dialog p {
 
 <script>
 /* Muse app code. Sections, in order (search for a description to jump to that section):
-      1. Utilities, app state, tracks, dialogs and menus, playlists and the queue.
+      1. Utilities, app state, tracks, dialogs and menus, playlists, liked songs and the queue.
       2. MusicBrainz client (rate limited to one request per second).
       3. Deezer catalog: search, ranking, discographies, legacy links, hover prefetch.
       4. YouTube Data API search, the video-match cache, and music-video ranking.
@@ -3102,7 +3209,7 @@ dialog p {
       6. Player: YouTube embed, transport bar, video placement, theme and accent color, now-playing panel.
       7. Small HTML helpers, navigation, sidebar, track lists and the view dispatcher.
       8. Views: search, artist, album (plus the MusicBrainz fallback pages).
-      9. Views: playlist, queue, now playing, import, settings.
+      9. Views: playlist, liked songs, queue, now playing, import, settings.
      10. Spotify link import (through server.py) and text/CSV tracklist import.
      11. Click actions, drag and drop, keyboard shortcuts.
      12. Address hand-off (Muse lives at localhost; libraries from the old 127.0.0.1 address move over) and app start-up.
@@ -3111,7 +3218,7 @@ dialog p {
 'use strict';
 
 /* ###################################################################
-   Utilities, app state, tracks, dialogs and menus, playlists and the queue.
+   Utilities, app state, tracks, dialogs and menus, playlists, liked songs and the queue.
    ################################################################### */
 
 /* ================= utilities ================= */
@@ -3206,6 +3313,7 @@ const S = {
   discoOrder: store.get('discoOrder', 'asc'),
   recent: store.get('recent', []),       // songs started lately, newest first (home's Recently played)
   recentCtx: store.get('recentCtx', []), // playlists, albums and mixes played lately (home's quick tiles)
+  liked: store.get('liked', []),         // the songs you've liked, newest first (Liked Songs)
   search: { q: '', type: 'all' },
   playing: false,
   ready: false,
@@ -3234,6 +3342,7 @@ function saveNow() {
   store.set('theme', S.theme);
   store.set('accent', S.accent);
   store.set('playlists', S.playlists);
+  store.set('liked', S.liked);
   store.set('settings', S.settings);
   store.set('discoOrder', S.discoOrder);
 }
@@ -3564,6 +3673,80 @@ function addToPlaylist(pid, tracks) {
 }
 
 const getPl = id => S.playlists.find(p => p.id === id);
+
+/* ================= liked songs ================= */
+/* The songs you've liked (S.liked, newest first, each with the time it was liked). The
+   heart beside a song in search results and playlists, and the one in the player bar,
+   add or remove one. Liked Songs (the first quick tile on the home page) lists them and
+   plays them like a playlist, and its downloads go in a "Liked Songs" folder in Music. */
+const LIKED_PL = { id: 'liked', name: 'Liked Songs' };
+const LIKED_CTX = { kind: 'liked', id: 'liked', name: 'Liked Songs' };
+
+/* Which song a like belongs to: a local file by its id, a YouTube video by its video id,
+   anything else by artist and title (the same test as sameTrack). So a song liked in
+   search shows as liked in a playlist and in the player bar too. */
+const likeKey = t => t.localId ? 'l:' + t.localId : t.ytId ? 'y:' + t.ytId : 'k:' + trackKey(t);
+let likedKeys = new Set(S.liked.map(likeKey));
+
+const isLiked = t => !!t && likedKeys.has(likeKey(t));
+
+function setLiked(t, on) {
+  if (!t || (!t.title && !t.ytId) || isLiked(t) === on) {
+    return;
+  }
+  const k = likeKey(t);
+  if (on) {
+    S.liked.unshift({ ...clean(t), liked: Date.now() });
+  } else {
+    S.liked = S.liked.filter(x => likeKey(x) !== k);
+  }
+  likedKeys = new Set(S.liked.map(likeKey));
+  save();
+  refreshLikes();
+  homeUpdate('quick');
+  toast(on ? 'Added to Liked Songs' : 'Removed from Liked Songs', 2200);
+}
+
+const toggleLiked = t => setLiked(t, !isLiked(t));
+
+/* The heart beside a song in a list. */
+function likeButton(t) {
+  const on = isLiked(t);
+  return `<button class="like-btn ${on ? 'on' : ''}" data-action="row-like" aria-pressed="${on}"
+    title="${on ? 'Remove from Liked Songs' : 'Save to Liked Songs'}"
+    aria-label="${on ? 'Remove' : 'Save'} ${esc(t.title)} ${on ? 'from' : 'to'} Liked Songs">${svg('heart', on ? 'f' : '')}</button>`;
+}
+
+/* The player bar's heart follows the song that's playing. */
+function updateLikeCurrent() {
+  const b = $('#bLike');
+  const on = isLiked(cur());
+  if (b.dataset.on === String(on)) {
+    return;
+  }
+  b.dataset.on = on;
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-pressed', on);
+  b.title = on ? 'Remove from Liked Songs (L)' : 'Save to Liked Songs (L)';
+  b.setAttribute('aria-label', on ? 'Remove from Liked Songs' : 'Save to Liked Songs');
+  b.innerHTML = svg('heart', on ? 'f' : '');
+}
+
+/* After a like changes: every heart on the page and the player bar's. The Liked Songs
+   page is drawn again, so a song unliked there leaves the list. */
+function refreshLikes() {
+  if (S.view === 'liked') {
+    renderView(true);
+  } else {
+    for (const b of $$('.like-btn[data-action="row-like"]')) {
+      const x = rowCtx(b);
+      if (x && b.classList.contains('on') !== isLiked(x.t)) {
+        b.outerHTML = likeButton(x.t);
+      }
+    }
+  }
+  updateLikeCurrent();
+}
 
 /* ================= queue ================= */
 function shuffleArr(a) {
@@ -9288,6 +9471,8 @@ async function dlRefresh() {
       b.outerHTML = dlButtonHTML('pl', p?.tracks || [], p);
     } else if (b && S.view === 'album') {
       b.outerHTML = dlButtonHTML('alb', $('#view')._albumTracks || []);
+    } else if (b && S.view === 'liked') {
+      b.outerHTML = dlButtonHTML('liked', S.liked, LIKED_PL);
     }
     renderPanel(true);
   }
@@ -9337,7 +9522,7 @@ const dlPending = (t, playlist = null) => playlist
   : DL.pending.has(trackKey(t));
 
 /* The playlist a list of songs belongs to (its downloads go in that playlist's folder), if any. */
-const listPlaylist = L => L?.ctx === 'playlist' ? getPl(L.pid) : null;
+const listPlaylist = L => L?.ctx === 'playlist' ? getPl(L.pid) : L?.ctx === 'liked' ? LIKED_PL : null;
 
 /* How many songs download at once (Settings → Downloads). */
 const dlParallel = () => Math.min(4, Math.max(1, Math.round(+S.settings.dlParallel || 3)));
@@ -10085,6 +10270,7 @@ function updateTransport() {
   $('#bVideo').classList.toggle('on', S.view === 'now');
   $('#bPanel').classList.toggle('on', S.panel);
   $('#bQueue').classList.toggle('on', S.view === 'queue');
+  updateLikeCurrent();
   document.title = t ? `${S.playing ? '▶ ' : ''}${t.title}${t.artist ? ' — ' + t.artist : ''}` : 'Muse';
   updateVolumeUI();
   renderPanel();
@@ -10612,7 +10798,7 @@ function queueToggle(t, queued) {
       aria-label="${queued ? 'Remove' : 'Add'} ${esc(t.title)} ${queued ? 'from' : 'to'} queue">${svg(queued ? 'minus' : 'plus')}</button>`;
 }
 
-function trackRow(t, i, { lid, ctx, art, start, isCur, playlist }) {
+function trackRow(t, i, { lid, ctx, art, start, isCur, playlist, like }) {
   const queued = ctx === 'queue' || isQueued(t);
   const number = ctx === 'album' && t.pos ? esc(t.pos) : i + 1 + start;
   return `
@@ -10628,6 +10814,7 @@ function trackRow(t, i, { lid, ctx, art, start, isCur, playlist }) {
         <div class="ta">${artistCell(t)}</div>
       </div>
       <div class="c-alb">${albumCell(t)}</div>
+      ${when(like, () => `<div class="c-like">${likeButton(t)}</div>`)}
       <div class="c-dur">${t.dur ? fmt(t.dur) : ''}</div>
       <div class="c-act">
         ${dlRowButton(t, playlist)}
@@ -10636,14 +10823,15 @@ function trackRow(t, i, { lid, ctx, art, start, isCur, playlist }) {
     </div>`;
 }
 
-function trackList(tracks, ctx, { art = true, head = true, pid = null, start = 0, noalb = false, limit = Infinity, info = null } = {}) {
+function trackList(tracks, ctx, { art = true, head = true, pid = null, start = 0, noalb = false, limit = Infinity, info = null, like = false } = {}) {
   const lid = 'L' + (++listSeq);
   // `limit`: draw only the first rows now; moreRows() adds the rest as the list scrolls.
   // `info`: the album, mix or playlist the list is, for home's quick tiles (see noteContext).
+  // `like`: a heart beside each song (search results, playlists and Liked Songs).
   const shown = Math.min(tracks.length, limit);
-  LISTS.set(lid, { tracks, ctx, pid, start, art, shown, info });
+  LISTS.set(lid, { tracks, ctx, pid, start, art, shown, info, like });
   const c = cur();
-  const playlist = ctx === 'playlist' ? getPl(pid) : null;
+  const playlist = listPlaylist({ ctx, pid });
   const multiDisc = ctx === 'album' && new Set(tracks.map(t => t.disc)).size > 1;
   let lastDisc = null;
   const rows = tracks.slice(0, shown).map((t, i) => {
@@ -10653,14 +10841,14 @@ function trackList(tracks, ctx, { art = true, head = true, pid = null, start = 0
       lastDisc = t.disc;
     }
     const isCur = ctx === 'queue' ? i + start === S.index : sameTrack(t, c);
-    return sep + trackRow(t, i, { lid, ctx, art, start, isCur, playlist });
+    return sep + trackRow(t, i, { lid, ctx, art, start, isCur, playlist, like });
   }).join('');
   const header = when(head, () => `
     <div class="tl-head">
       <span style="text-align:center">#</span>${art ? '<span></span>' : ''}
-      <span>Title</span><span class="h-alb">Album</span><span class="r h-dur">Time</span><span></span>
+      <span>Title</span><span class="h-alb">Album</span>${like ? '<span></span>' : ''}<span class="r h-dur">Time</span><span></span>
     </div>`);
-  return `<div class="tl ${art ? '' : 'noart'} ${noalb && art ? 'noalb' : ''}" data-list="${lid}">${header}${rows}</div>`;
+  return `<div class="tl ${art ? '' : 'noart'} ${noalb && art ? 'noalb' : ''} ${like ? 'likes' : ''}" data-list="${lid}">${header}${rows}</div>`;
 }
 
 /* Add the next batch of rows to a list drawn with a `limit`. False when all are shown. */
@@ -10670,13 +10858,13 @@ function moreRows(tl, count = 200) {
     return false;
   }
   const c = cur();
-  const playlist = L.ctx === 'playlist' ? getPl(L.pid) : null;
+  const playlist = listPlaylist(L);
   const end = Math.min(L.tracks.length, L.shown + count);
   let html = '';
   for (let i = L.shown; i < end; i++) {
     const t = L.tracks[i];
     const isCur = L.ctx === 'queue' ? i + L.start === S.index : sameTrack(t, c);
-    html += trackRow(t, i, { lid: tl.dataset.list, ctx: L.ctx, art: L.art, start: L.start, isCur, playlist });
+    html += trackRow(t, i, { lid: tl.dataset.list, ctx: L.ctx, art: L.art, start: L.start, isCur, playlist, like: L.like });
   }
   tl.insertAdjacentHTML('beforeend', html);
   L.shown = end;
@@ -10723,9 +10911,9 @@ function playFromList(L, i) {
     playIndex(i + (L.start || 0));
     return;
   }
-  // A playlist (imported Spotify ones too, and the mixes and playlists from home) or an
-  // album plays as a whole from this song; anywhere else only the song itself plays.
-  if (L.ctx === 'playlist' || L.ctx === 'album' || L.ctx === 'collection') {
+  // A playlist (imported Spotify ones too, Liked Songs, and the mixes and playlists from
+  // home) or an album plays as a whole from this song; anywhere else only the song plays.
+  if (L.ctx === 'playlist' || L.ctx === 'album' || L.ctx === 'collection' || L.ctx === 'liked') {
     const p = L.ctx === 'playlist' ? getPl(L.pid) : null;
     noteContext(p ? { kind: 'playlist', id: p.id, name: p.name } : L.info);
     playList(L.tracks, i);
@@ -10740,6 +10928,7 @@ function rowMenu(anchor, x) {
   if (L.ctx !== 'queue') {
     items.push({ label: 'Play next', fn: () => playNext([t]) });
   }
+  items.push({ label: isLiked(t) ? 'Remove from Liked Songs' : 'Save to Liked Songs', fn: () => toggleLiked(t) });
   items.push('-', ...playlistMenuItems(() => [t]));
 
   const go = [];
@@ -10804,6 +10993,7 @@ const VIEWS = {
   now: viewNow,
   queue: viewQueue,
   playlist: viewPlaylist,
+  liked: viewLiked,
   artist: viewArtist,
   album: viewAlbum,
   import: viewImport,
@@ -10994,7 +11184,7 @@ async function runSearch() {
         return;
       }
       box.innerHTML = ranked.length
-        ? section('YouTube videos', trackList(ranked, 'search', { art: true }))
+        ? section('YouTube videos', trackList(ranked, 'search', { art: true, like: true }))
         : `<p class="muted">No videos matched.</p>`;
     } catch (e) {
       if (current()) {
@@ -11172,7 +11362,7 @@ function renderCatalog(r, type) {
 
   if (type === 'song') {
     const list = r.tracks.map(t => dzTrack(t));
-    return list.length ? trackList(list, 'search', { art: true }) : none('songs');
+    return list.length ? trackList(list, 'search', { art: true, like: true }) : none('songs');
   }
 
   if (type === 'album') {
@@ -11249,14 +11439,14 @@ function renderAllResults(r, mbTile, none) {
       <div><h2>Top result</h2>${topHTML}</div>
       <div>
         <h2>${songsTitle}</h2>
-        ${songs.length ? trackList(songs, 'search', { art: true, head: false, noalb: true }) : none('songs')}
+        ${songs.length ? trackList(songs, 'search', { art: true, head: false, noalb: true, like: true }) : none('songs')}
       </div>
     </div>
     ${when(artists.length || mbTile, () => section('Artists',
       `<div class="strip">${mbTile}${artists.map((a, i) => artistTile(a, i < 8)).join('')}</div>`, 'artist'))}
     ${when(albums.length, () => section(albumsTitle,
       grid(albums.map(([a, sub], i) => albumTileDz(a, sub, i < 12)).join('')), 'album'))}
-    ${when(restSongs.length, () => section('More songs', trackList(restSongs, 'search', { art: true }), 'song'))}`;
+    ${when(restSongs.length, () => section('More songs', trackList(restSongs, 'search', { art: true, like: true }), 'song'))}`;
 }
 
 /* ================= artist ================= */
@@ -12125,7 +12315,8 @@ function homeSection(key) {
   return homeSlot(key);
 }
 
-/* The quick tiles: what you played lately, then your playlists, then your mixes (up to 8). */
+/* The quick tiles: Liked Songs first (once you've liked a song; it's the way to get to
+   them), then what you played lately, then your playlists, then your mixes (up to 8). */
 function homeQuickItems() {
   const items = [];
   const seen = new Set();
@@ -12138,6 +12329,9 @@ function homeQuickItems() {
   };
   const fromPlaylist = p => ({ kind: 'playlist', id: p.id, name: p.name, p });
   const local = { kind: 'local', id: 'local', name: 'Local files' };
+  if (S.liked.length) {
+    add(LIKED_CTX);
+  }
   for (const c of S.recentCtx) {
     if (c.kind === 'playlist') {
       const p = getPl(c.id);
@@ -12148,7 +12342,7 @@ function homeQuickItems() {
       if (LocalLib.meta.size) {
         add(local);
       }
-    } else {
+    } else if (c.kind !== 'liked') {
       add(c);
     }
   }
@@ -12173,9 +12367,9 @@ function quickTile(it) {
       ? artHTML(it.p.cover)
       : arts.length >= 4 ? `<div class="mosaic">${arts.map(a => artHTML(a)).join('')}</div>` : artHTML(arts[0] || '');
     nav = `data-view="playlist" data-arg="${esc(it.id)}"`;
-  } else if (it.kind === 'local') {
+  } else if (it.kind === 'local' || it.kind === 'liked') {
     art = '';
-    nav = `data-view="local"`;
+    nav = `data-view="${it.kind}"`;
   } else if (it.kind === 'album') {
     art = artHTML(it.art);
     nav = `data-view="album" data-arg="${esc(it.id)}"`;
@@ -12183,8 +12377,10 @@ function quickTile(it) {
     art = artHTML(it.art);
     nav = `data-view="list" data-arg="${esc(it.kind + ':' + it.id)}"`;
   }
-  const artBox = it.kind === 'local'
-    ? `<div class="qt-art icon">${svg('note')}</div>`
+  // Local files and Liked Songs have an icon on the accent color instead of a cover.
+  const icon = { local: svg('note'), liked: svg('heart', 'f') }[it.kind];
+  const artBox = icon
+    ? `<div class="qt-art icon">${icon}</div>`
     : `<div class="qt-art">${art}</div>`;
   return `
     <div class="qt" data-action="nav" ${nav} role="button" tabindex="0">
@@ -12457,13 +12653,21 @@ async function viewList(v, tok) {
       </div>
     </div>
     ${playButtons('coll', { playlist: true, disabled: !n, extra: saveButton })}
-    ${n ? trackList(c.tracks, c.rowCtx, { info: c.ctx }) : emptyState('Nothing here yet', 'Songs you play show up here.')}`;
+    ${n ? trackList(c.tracks, c.rowCtx, { info: c.ctx, like: c.rowCtx === 'collection' }) : emptyState('Nothing here yet', 'Songs you play show up here.')}`;
   v._coll = c;
 }
 
-/* Play a whole playlist, album, mix or Local files from home (the round play buttons). */
+/* Play a whole playlist, album, mix, Liked Songs or Local files from home (the round play
+   buttons). */
 async function homePlay(kind, id) {
   try {
+    if (kind === 'liked') {
+      if (S.liked.length) {
+        noteContext(LIKED_CTX);
+        playList(S.liked.slice(), 0, { shuffle: false });
+      }
+      return;
+    }
     if (kind === 'playlist') {
       const p = getPl(id);
       if (p?.tracks.length) {
@@ -12513,7 +12717,7 @@ function viewPlaylist(v) {
   const total = p.tracks.reduce((s, t) => s + (t.dur || 0), 0);
   const menuButton = `<button class="icon-btn" data-action="pl" data-op="menu" aria-label="Playlist options">${svg('more')}</button>`;
   const body = n
-    ? trackList(p.tracks, 'playlist', { pid: p.id })
+    ? trackList(p.tracks, 'playlist', { pid: p.id, like: true })
     : emptyState('This playlist is empty',
       'Search for songs and choose Add to playlist from a track’s menu, or drag tracks onto the playlist’s name in the sidebar.',
       searchButton());
@@ -12531,6 +12735,31 @@ function viewPlaylist(v) {
       </div>
     </div>
     ${playButtons('pl', { disabled: !n, extra: dlButtonHTML('pl', p.tracks, p) + menuButton })}
+    ${body}`;
+}
+
+/* ================= liked songs ================= */
+function viewLiked(v) {
+  const n = S.liked.length;
+  const total = S.liked.reduce((s, t) => s + (t.dur || 0), 0);
+  const body = n
+    ? trackList(S.liked.slice(), 'liked', { like: true, info: LIKED_CTX })
+    : emptyState('Songs you like show up here',
+      'Click the heart beside a song in search results or a playlist, or the one beside the playing song in the player bar.',
+      searchButton());
+  v.innerHTML = `${backBtn()}
+    <div class="hero">
+      <div class="hero-art liked-art">${svg('heart', 'f')}</div>
+      <div class="hero-meta">
+        <span class="muted">Playlist</span>
+        <h1>Liked Songs</h1>
+        <div class="hero-sub">
+          <span>${n} song${n === 1 ? '' : 's'}</span>
+          ${when(total, `<span>${fmt(total)}</span>`)}
+        </div>
+      </div>
+    </div>
+    ${playButtons('liked', { playlist: true, disabled: !n, extra: n ? dlButtonHTML('liked', S.liked, LIKED_PL) : '' })}
     ${body}`;
 }
 
@@ -12635,6 +12864,7 @@ const SHORTCUTS = [
   ['<kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd>', 'Previous or next track'],
   ['<kbd>↑</kbd> <kbd>↓</kbd>', 'Volume'],
   ['<kbd>M</kbd>', 'Mute'],
+  ['<kbd>L</kbd>', 'Like or unlike the playing song'],
   ['<kbd>S</kbd> / <kbd>R</kbd>', 'Shuffle / repeat'],
   ['<kbd>V</kbd>', 'Theater view'],
   ['<kbd>P</kbd>', 'Now playing panel'],
@@ -12723,8 +12953,8 @@ function viewSettings(v) {
 
     <section class="sec">
       <h2>Library</h2>
-      <p class="note">Playlists, the queue and video matches are stored in this browser. Export a backup to move
-        them to another machine.</p>
+      <p class="note">Playlists, liked songs, the queue and video matches are stored in this browser. Export a
+        backup to move them to another machine.</p>
       <div class="row">
         <button class="btn ghost" data-action="export-lib">Export backup</button>
         <button class="btn ghost" data-action="import-lib">Restore from backup</button>
@@ -13150,6 +13380,36 @@ const A = {
       playFromList(x.L, x.i);
     }
   },
+  // The heart beside a song, and the one in the player bar.
+  'row-like': el => {
+    const x = rowCtx(el);
+    if (!x) {
+      return;
+    }
+    const on = !isLiked(x.t);
+    setLiked(x.t, on);
+    if (on) {
+      $('.like-btn', x.row)?.classList.add('pop');
+    }
+  },
+  'like-current': () => {
+    const t = cur();
+    if (!t) {
+      toast('Nothing is playing');
+      return;
+    }
+    const on = !isLiked(t);
+    setLiked(t, on);
+    if (on) {
+      $('#bLike').classList.add('pop');
+    }
+  },
+  // The buttons on the Liked Songs page.
+  liked: el => {
+    if (S.liked.length) {
+      listOp(el.dataset.op, S.liked.slice(), el, LIKED_PL, LIKED_CTX);
+    }
+  },
   'queue-toggle': el => {
     const x = rowCtx(el);
     if (x) {
@@ -13407,6 +13667,7 @@ const A = {
       version: 1,
       exported: new Date().toISOString(),
       playlists: S.playlists,
+      liked: S.liked,
       ytcache: S.yt
     };
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
@@ -13448,13 +13709,26 @@ $('#fileIn').addEventListener('change', async (e) => {
         created: p.created || Date.now()
       });
     }
+    // Liked songs from the backup join yours (each song once), newest first.
+    let likedAdded = 0;
+    for (const t of Array.isArray(j.liked) ? j.liked : []) {
+      if (t && (t.title || t.ytId) && !isLiked(t)) {
+        const song = { ...clean(mkTrack(t)), liked: +t.liked || Date.now() };
+        S.liked.push(song);
+        likedKeys.add(likeKey(song));
+        likedAdded++;
+      }
+    }
+    S.liked.sort((a, b) => (b.liked || 0) - (a.liked || 0));
     if (j.ytcache && typeof j.ytcache === 'object') {
       S.yt = Object.assign({}, migrateYt(j.ytcache), S.yt);
       saveYt();
     }
     save();
     renderSide();
-    toast(`Restored ${pls.length} playlist${pls.length === 1 ? '' : 's'}`);
+    refreshLikes();
+    const likedNote = likedAdded ? ` and ${likedAdded} liked song${likedAdded === 1 ? '' : 's'}` : '';
+    toast(`Restored ${pls.length} playlist${pls.length === 1 ? '' : 's'}${likedNote}`);
   } catch (err) {
     toast('That file isn’t a valid backup: ' + err.message, 5000);
   }
@@ -13488,6 +13762,12 @@ document.addEventListener('contextmenu', e => {
   if (x) {
     e.preventDefault();
     rowMenu(e, x);
+  }
+});
+
+document.addEventListener('animationend', e => {
+  if (e.animationName === 'like-pop') {
+    e.target.classList.remove('pop');
   }
 });
 
@@ -13632,6 +13912,8 @@ document.addEventListener('keydown', e => {
     setVolume(Math.ceil(S.volume / 5) * 5 - 5);
   } else if (k === 'm' || k === 'M') {
     toggleMute();
+  } else if (k === 'l' || k === 'L') {
+    A['like-current']();
   } else if (k === 'f' || k === 'F') {
     toggleFullscreen();
   } else if (k === 's' || k === 'S') {
