@@ -28,6 +28,7 @@ Started by start.bat. Standard Python 3 only; the downloader (yt-dlp.exe and den
 is put in the tools folder here when you ask for it in Settings.
 """
 
+import hashlib
 import json
 import mimetypes
 import os
@@ -48,7 +49,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-HELPER_VERSION = 7  # muse.html asks for at least this; bump when the helper changes
+HELPER_VERSION = 8  # muse.html asks for at least this; bump when the helper changes
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
 ROOT = Path(__file__).resolve().parent
 ALLOWED_HOSTS = {f"localhost:{PORT}", f"127.0.0.1:{PORT}"}
@@ -138,7 +139,6 @@ def parse_embed(page, kind):
     if entity is None:
         raise HelperError(404, "That playlist is private, empty or doesn't exist.")
     name = str(entity.get("name") or entity.get("title") or "Spotify import")
-    owner = str(entity.get("subtitle") or "")
     cover = pick_cover(entity)
     tracks = []
     for item in entity["trackList"]:
@@ -152,14 +152,11 @@ def parse_embed(page, kind):
         tracks.append({
             "title": title,
             "artist": str(item.get("subtitle") or "").strip(),
-            "dur": int(item.get("duration") or 0),
-            "explicit": bool(item.get("isExplicit")),
-            "uri": str(item.get("uri") or ""),
+            "dur": _int(item.get("duration")),
         })
     return {
         "type": kind,
         "name": name,
-        "owner": owner,
         "cover": cover,
         # An album's tracks all come from that album.
         "album": name if kind == "album" else "",
@@ -184,20 +181,27 @@ def get_json(url, token):
     return json.loads(body)
 
 
+def _int(x):
+    """A whole number from Spotify's data, or 0 if it isn't one (its format can change)."""
+    try:
+        return int(float(x or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
 def web_player_track(item):
     data = ((item or {}).get("itemV2") or {}).get("data") or {}
-    if data.get("__typename") != "Track" or not data.get("name"):
+    if not isinstance(data, dict) or data.get("__typename") != "Track" or not data.get("name"):
         return None  # podcast episodes, local files, removed songs
     album = data.get("albumOfTrack") or {}
-    artists = ", ".join(a.get("profile", {}).get("name", "") for a in (data.get("artists") or {}).get("items", []) if a)
+    artists = ", ".join(str((a.get("profile") or {}).get("name") or "")
+                        for a in (data.get("artists") or {}).get("items") or [] if isinstance(a, dict))
     return {
         "title": str(data["name"]).strip(),
         "artist": artists.strip(", "),
         "album": str(album.get("name") or ""),
         "art": pick_cover(album, 300),
-        "dur": int((data.get("trackDuration") or {}).get("totalMilliseconds") or 0),
-        "explicit": (data.get("contentRating") or {}).get("label") == "EXPLICIT",
-        "uri": str(data.get("uri") or ""),
+        "dur": _int((data.get("trackDuration") or {}).get("totalMilliseconds")),
     }
 
 
@@ -225,7 +229,7 @@ def fetch_all_playlist_tracks(sid, token):
                 if not items or (total is not None and offset >= total):
                     break
             return tracks, total if total is not None else offset
-        except (urllib.error.URLError, OSError, ValueError, KeyError, TypeError):
+        except (urllib.error.URLError, OSError, ValueError, KeyError, TypeError, AttributeError):
             continue  # try the next known version of the query
     return None
 
@@ -314,16 +318,47 @@ HOUR_LIMIT = 250
 COOLDOWNS = (15 * 60, 30 * 60, 60 * 60)
 MAX_WAITS = 4  # a song YouTube turns away this many times is marked as failed
 RATE_LIMITED = re.compile(r"try again later|confirm you.{0,3}re not a bot|HTTP Error 429|Too Many Requests", re.I)
+# YouTube asking to prove this isn't a bot: waiting longer is what helps (or a newer yt-dlp),
+# so it pauses everything for an hour instead of failing songs one by one.
+BOT_CHECK = re.compile(r"confirm you.{0,3}re not a bot|sign in to confirm", re.I)
+BOT_PAUSE = 60 * 60
+SAVE_DELAY = 1.5  # seconds: the list of saved songs is written at most this often
 
 
 class RateLimited(Exception):
     """YouTube asked Muse to slow down."""
 
+    @property
+    def bot(self):
+        return bool(BOT_CHECK.search(str(self)))
+
+
+# Latin letters beyond plain a-z (their accents, and blocks like Latin Extended Additional) are
+# dropped as before; letters from other scripts (Korean, Japanese, Cyrillic, Greek...) are kept.
+# The same rule as norm() in muse.html.
+_LATIN_EXTRA = ((0x1AB0, 0x1AFF), (0x1D00, 0x1EFF), (0x20D0, 0x20FF), (0x2C60, 0x2C7F),
+                (0xA720, 0xA7FF), (0xAB30, 0xAB6F), (0xFE20, 0xFE2F))
+
+
+def _other_script(c):
+    cp = ord(c)
+    if cp < 0x370 or any(a <= cp <= b for a, b in _LATIN_EXTRA):
+        return False
+    return unicodedata.category(c)[0] in "LNM"
+
 
 def _norm(s):
+    """Comparable text: "Don’t Stop" → "dont stop". Titles in other scripts keep their letters,
+    so a Korean or Japanese title can still be told apart from another one."""
     s = re.sub(r"['’‘`]", "", str(s or ""))  # "Don’t" and "Don't" both become "dont"
-    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
-    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+    out = []
+    for c in unicodedata.normalize("NFKD", s).lower():
+        if ("a" <= c <= "z") or ("0" <= c <= "9") or _other_script(c):
+            out.append(c)
+        elif ord(c) < 128:
+            out.append(" ")
+        # anything else (Latin accents, symbols) is dropped, as it always was
+    return re.sub(r" +", " ", "".join(out)).strip()
 
 
 def _clean_title(s):
@@ -368,6 +403,19 @@ def _in_music(rel):
     return f if MUSIC.resolve() in f.parents else None
 
 
+def _copy_whole(src, dest):
+    """Copies under a temporary name ("….copying.m4a") and renames it once complete, so a copy
+    cut off when the server closes is cleared away at the next start instead of being left
+    behind as a short song that looks finished."""
+    tmp = dest.with_name(f"{dest.stem}.copying{dest.suffix}")
+    try:
+        shutil.copyfile(src, tmp)
+        os.replace(tmp, dest)
+    except OSError:
+        tmp.unlink(missing_ok=True)
+        raise
+
+
 class Downloads:
     def __init__(self):
         self.lock = threading.RLock()
@@ -386,7 +434,14 @@ class Downloads:
         self.cooldowns = 0      # "try again later"s in a row
         self.busy_videos = set()  # YouTube ids being saved right now
         self._version = None
+        self.items_ver = 0      # goes up whenever the saved songs change (the app's poll skips them otherwise)
+        self.run_id = format(int(time.time() * 1000), "x")  # so a restarted server's versions never match an old one's
+        self.save_at = 0.0      # when the pending write of the list is due (0 = none pending)
         self._load()
+        # Songs still waiting when Muse's server last closed carry on now.
+        if self.queue and self.ready():
+            self._ensure_workers()
+        threading.Thread(target=self.version, daemon=True).start()  # ready before the first poll asks
 
     # ---------- saved songs ----------
     def _load(self):
@@ -405,6 +460,12 @@ class Downloads:
                     it["file"] = it.get("file") if it.get("file") in copies.values() else next(iter(copies.values()))
                     self.items[it["key"]] = it
             self.organized = bool(data.get("organized")) or not self.items
+            # The download queue is saved with the list, so closing the server (start.bat
+            # restarts it after an update) doesn't lose songs that were still waiting.
+            for j in data.get("pending") or []:
+                if isinstance(j, dict) and j.get("key") and j.get("title"):
+                    self.queue.append(dict(j, id=self.next_id, state="queued", progress=0.0, error=""))
+                    self.next_id += 1
         except (OSError, ValueError, AttributeError, TypeError):
             pass
         for pattern in ("*.downloading.*", "*.copying.*"):  # cut off when Muse last closed
@@ -437,11 +498,39 @@ class Downloads:
         return bool(renamed)
 
     def _save(self):
-        MUSIC.mkdir(exist_ok=True)
-        tmp = INDEX.with_suffix(".tmp")
-        data = {"version": 2, "organized": self.organized, "folders": self.folders, "items": list(self.items.values())}
-        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), "utf-8")
-        os.replace(tmp, INDEX)
+        """Marks the list of saved songs (and the waiting downloads) for writing. It's written a
+        moment later by a background thread, once for any burst of changes, and outside the
+        lock: rewriting a list of thousands of songs after every one that finished held up
+        every other request. Call with self.lock held."""
+        self.items_ver += 1
+        if not self.save_at:
+            self.save_at = time.time() + SAVE_DELAY
+            threading.Thread(target=self._save_later, daemon=True).start()
+
+    def _save_later(self):
+        time.sleep(max(0.0, self.save_at - time.time()))
+        self.flush()
+
+    def flush(self):
+        """Writes the list now, if a write is pending."""
+        with self.lock:
+            if not self.save_at:
+                return
+            self.save_at = 0.0
+            pending = [{k: j[k] for k in ("key", "title", "artist", "album", "art", "dur", "ytId", "auto", "pl", "copy")}
+                       for j in self.queue if j["state"] in ("queued", "working")]
+            data = {"version": 2, "organized": self.organized, "folders": dict(self.folders),
+                    "items": [dict(it, copies=dict(it["copies"])) for it in self.items.values()], "pending": pending}
+        try:
+            MUSIC.mkdir(exist_ok=True)
+            tmp = INDEX.with_suffix(".tmp")
+            tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), "utf-8")
+            os.replace(tmp, INDEX)
+        except OSError:
+            with self.lock:  # the file is locked (antivirus, a backup program): try again soon
+                if not self.save_at:
+                    self.save_at = time.time() + 5
+                    threading.Thread(target=self._save_later, daemon=True).start()
 
     # ---------- playlist folders ----------
     def _folder(self, pl, name):
@@ -524,7 +613,7 @@ class Downloads:
                             if first is None and not keep_loose:
                                 src.rename(dest)  # the first playlist's folder gets the file itself…
                             else:
-                                shutil.copyfile(first or src, dest)  # …the others get copies
+                                _copy_whole(first or src, dest)  # …the others get copies
                             placed[pid] = dest
                             first = first or dest
                         except OSError:
@@ -656,6 +745,7 @@ class Downloads:
             if added:
                 self._ensure_workers()
                 self.changed.notify_all()
+                self._save()  # the waiting songs are kept in case the server closes
         return added
 
     def set_parallel(self, n):
@@ -678,6 +768,7 @@ class Downloads:
                 keep.append(j)
             self.queue = keep
             self.changed.notify_all()  # waiting workers with nothing left to do stop
+            self._save()
 
     def clear_finished(self):
         with self.lock:
@@ -718,19 +809,25 @@ class Downloads:
                 self._save()
         return removed
 
-    def snapshot(self):
+    def snapshot(self, have=None):
+        """What the app shows about downloads. The saved songs (thousands, maybe) are only sent
+        when they changed since the version the app says it has; the queue sends every waiting
+        song but only the last 200 finished ones."""
+        version = self.version()  # yt-dlp --version can take a while the first time: not under the lock
         with self.lock:
+            active = [dict(j) for j in self.queue if j["state"] in ("queued", "working")]
+            finished = [dict(j) for j in self.queue if j["state"] not in ("queued", "working")][-200:]
             return {
                 "ready": self.ready(),
-                "version": self.version(),
+                "version": version,
                 "deno": DENO.is_file(),
                 "oldTools": OLD_TOOLS.is_dir(),
                 "install": dict(self.install),
-                "folder": str(MUSIC),
-                "items": list(self.items.values()),
+                "itemsVer": f"{self.run_id}-{self.items_ver}",
+                **({} if have == f"{self.run_id}-{self.items_ver}" else {"items": list(self.items.values())}),
                 "folders": dict(self.folders),
                 "organized": self.organized,
-                "queue": [dict(j) for j in self.queue],
+                "queue": sorted(active + finished, key=lambda j: j["id"]),
                 "size": sum(int(i.get("size") or 0) * len(set(i["copies"].values())) for i in self.items.values()),
                 "parallel": self.parallel,
                 # A pause before the next song starts: until when (Unix time) and why.
@@ -788,15 +885,23 @@ class Downloads:
     def _run_job(self, job):
         try:
             self._download(job)
-        except RateLimited:
+        except RateLimited as e:
             with self.lock:
+                now = time.time()
+                if e.bot:
+                    # Not this song's fault: it goes back in line without a strike, and
+                    # everything waits an hour (see BOT_CHECK).
+                    job["state"], job["progress"] = "queued", 0.0
+                    if not (self.hold_why == "bot" and self.hold_until > now):
+                        self.hold_until, self.hold_why = max(self.hold_until, now + BOT_PAUSE), "bot"
+                    self.changed.notify_all()
+                    return
                 job["waits"] = job.get("waits", 0) + 1
                 if job["waits"] >= MAX_WAITS:
                     job["state"], job["error"] = "error", "YouTube kept saying “try again later”. Try this song again in an hour."
                 else:
                     job["state"], job["progress"] = "queued", 0.0  # back in line, first up after the pause
-                now = time.time()
-                if not (self.hold_why == "youtube" and self.hold_until > now):  # one pause for all workers
+                if not (self.hold_why in ("youtube", "bot") and self.hold_until > now):  # one pause for all workers
                     wait = COOLDOWNS[min(self.cooldowns, len(COOLDOWNS) - 1)]
                     self.hold_until, self.hold_why = max(self.hold_until, now + wait), "youtube"
                     self.cooldowns += 1
@@ -805,6 +910,7 @@ class Downloads:
             msg = str(e).replace("ERROR: ", "").strip().splitlines()[0][:240] if str(e).strip() else type(e).__name__
             with self.lock:
                 job["state"], job["error"] = "error", msg
+                self._save()  # it's no longer waiting
         else:
             with self.lock:
                 job["state"], job["progress"] = "done", 1.0
@@ -1013,7 +1119,7 @@ class Downloads:
                 if move:
                     src.rename(dest)
                 else:
-                    shutil.copyfile(src, dest)
+                    _copy_whole(src, dest)
             it = self.items.get(job["key"]) or {
                 "key": job["key"], "ytId": vid, "videoId": job["ytId"], "file": _rel(dest), "copies": {},
                 "title": job["title"], "artist": job["artist"], "album": job["album"], "art": job["art"],
@@ -1025,6 +1131,8 @@ class Downloads:
 
 
 DOWNLOADS = Downloads()
+# This file's own fingerprint (see /api/ping).
+BUILD = hashlib.sha1(Path(__file__).read_bytes()).hexdigest()[:12]
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -1036,6 +1144,10 @@ class Handler(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header("X-Content-Type-Options", "nosniff")
+        # No other site may show Muse inside a frame of its own (where a disguised click
+        # could press Muse's buttons, the download ones included).
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
         if getattr(self, "app_file", False):
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()
@@ -1085,20 +1197,38 @@ class Handler(SimpleHTTPRequestHandler):
         if not self.same_site():
             self.send_json(403, {"error": "Not allowed from other sites."})
             return
+        try:
+            self.api_get(url)
+        except HelperError as e:
+            self.send_json(e.status, {"error": str(e)})
+        except Exception as e:  # anything unexpected still gets an answer the app can show
+            self.send_error_json(e)
+
+    def api_get(self, url):
+        q = parse_qs(url.query)
         if url.path == "/api/ping":
-            self.send_json(200, {"ok": True, "helper": HELPER_VERSION})
+            # "build": start.bat compares it with server.py's own hash to tell whether the
+            # server already running is this version (then it's left running).
+            self.send_json(200, {"ok": True, "helper": HELPER_VERSION, "build": BUILD})
         elif url.path == "/api/spotify":
-            link = (parse_qs(url.query).get("url") or [""])[0][:300]
-            try:
-                result = fetch_spotify(link)
-                result["helper"] = HELPER_VERSION
-                self.send_json(200, result)
-            except HelperError as e:
-                self.send_json(e.status, {"error": str(e)})
+            link = (q.get("url") or [""])[0][:300]
+            result = fetch_spotify(link)
+            result["helper"] = HELPER_VERSION
+            self.send_json(200, result)
         elif url.path == "/api/dl":
-            self.send_json(200, dict(DOWNLOADS.snapshot(), helper=HELPER_VERSION))
+            have = (q.get("have") or [None])[0]
+            self.send_json(200, dict(DOWNLOADS.snapshot(have), helper=HELPER_VERSION))
         else:
             self.send_json(404, {"error": "Unknown helper request."})
+
+    def send_error_json(self, e):
+        """A plain answer for an error nothing else caught (instead of a dropped connection,
+        which the app could only take as "the server needs a restart")."""
+        print(f"Muse server problem: {type(e).__name__}: {e}")
+        try:
+            self.send_json(500, {"error": f"Muse’s server hit a problem: {e}"[:300]})
+        except OSError:
+            pass
 
     def do_POST(self):
         if not self.host_ok():
@@ -1117,6 +1247,14 @@ class Handler(SimpleHTTPRequestHandler):
         except ValueError:
             self.send_json(400, {"error": "Bad request."})
             return
+        try:
+            self.api_post(url, body)
+        except HelperError as e:
+            self.send_json(e.status, {"error": str(e)})
+        except Exception as e:
+            self.send_error_json(e)
+
+    def api_post(self, url, body):
         if url.path == "/api/dl/install":
             DOWNLOADS.run_install()
             self.send_json(200, {"ok": True})
@@ -1216,6 +1354,8 @@ def main():
         server.serve_forever()
     except KeyboardInterrupt:
         pass
+    finally:
+        DOWNLOADS.flush()  # anything not yet written (see Downloads._save)
 
 
 if __name__ == "__main__":

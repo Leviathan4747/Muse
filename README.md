@@ -35,7 +35,9 @@ Extract the app into a folder such as `Documents\Muse`. Keep these files togethe
 
 ### 2. Start Muse
 
-Double-click **`start.bat`**. It replaces an older Python server on the app’s port, starts **Muse Server**, and opens Muse in Chrome. Keep the server window running while using the app.
+Double-click **`start.bat`**. If Muse Server is already running the current `server.py`, it's left running (downloads in progress carry on) and Muse just opens. Otherwise it closes the old server, starts **Muse Server**, waits until it answers, and opens Muse in Chrome. Songs still waiting to download are saved and carry on after a restart. Keep the server window running while using the app. If the server can't start, its window stays open to show why.
+
+Every page has its own address, so the browser's Back and Forward buttons, your mouse's back button and **Alt+←** move between pages, going back returns to where a page was scrolled, and a reload stays on the page you were on.
 
 Use `http://localhost:8765/muse.html`. Opening `muse.html` directly or using `127.0.0.1` can cause YouTube playback errors.
 
@@ -101,9 +103,9 @@ To see them, go to the home page (click the Muse logo): **Liked Songs** is the f
 
 ### Spotify and tracklists
 
-Paste a public Spotify playlist or album link into **Import** or the search box. No Spotify sign-in is required. Private playlists cannot be imported; changes to Spotify may limit longer imports to the first 100 songs. Muse reports incomplete imports.
+Paste a public Spotify playlist or album link into **Import** or the search box. No Spotify sign-in is required. Private playlists cannot be imported; changes to Spotify may limit longer imports to the first 100 songs. Muse reports incomplete imports, and songs Spotify can't share (your own local files, songs taken off Spotify). Importing the same link again updates the playlist it made before, adding only the songs it's missing.
 
-The Import page also accepts plain-text and CSV tracklists.
+The Import page also accepts plain-text and CSV tracklists: Exportify CSV files, rows copied from a spreadsheet (artist, then title), "Artist - Title" lines, or "Title by Artist" lines. Adding a song to a playlist that already has it is skipped.
 
 ### Audio files
 
@@ -161,13 +163,13 @@ Choose **Download** on a song, album, or playlist. Audio is saved as M4A in `Mus
 
 Saved copies play by default and support the visualizer. Choose **Watch the video instead** in the now-playing panel to switch to YouTube, or **Play the saved copy** to switch back. The default is adjustable in Settings.
 
-Use **⋯ → Remove download** to delete every saved copy of one song, or **Remove saved songs** in a playlist's ⋯ menu to empty that playlist's folder (copies in other folders stay). Neither removes songs from playlists.
+Use **⋯ → Remove download…** on a song (Muse asks first) to delete its saved copy: inside a playlist, the copy in that playlist's folder; anywhere else, every copy. **Remove saved songs** in a playlist's ⋯ menu empties that playlist's folder (copies in other folders stay). Neither removes songs from playlists.
 
 Only download music you are allowed to keep.
 
 ## Storage and backups
 
-Keep using the same browser profile and `localhost:8765` address to access your saved settings, playlists, and imported audio. Clearing browser site data can remove them.
+Keep using the same browser profile and `localhost:8765` address to access your saved settings, playlists, and imported audio. Clearing browser site data can remove them. Chrome gives Muse about 5 MB for playlists, liked songs and the queue; if a change ever doesn't fit, Muse says so (very long playlists or queues use the most room). Two Muse windows can be open at once: playlists, likes and settings stay in step, and starting a song in one pauses the other.
 
 Library backups contain playlists, liked songs and saved video matches, **not audio files**. Keep separate copies of your original audio and downloaded `Music` folder.
 
@@ -184,5 +186,5 @@ If you previously used the app at `127.0.0.1`, Muse can transfer its saved brows
 | YouTube API quota is used up for today | The 100 daily searches are spent. Songs you've already played still work; new songs can be matched again after midnight Pacific time. |
 | Spotify import says it needs the helper | Close **Muse Server** and relaunch `start.bat` to load the current server. |
 | `py` or `python` is not recognized | Install Python 3 with **Add Python to PATH** enabled. The launcher tries both commands. |
-| Downloads fail | Choose **Update downloader** in Settings. If a rate-limit pause is shown, let the queue resume. |
+| Downloads fail | Choose **Update downloader** in Settings. If a rate-limit pause is shown, let the queue resume. If YouTube asks Muse to confirm it isn't a bot, downloads pause for an hour; updating the downloader often helps. |
 | An artist is missing from search | Try the **YouTube** search tab. Muse may also offer a MusicBrainz result when Deezer has no match. |

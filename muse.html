@@ -13,7 +13,6 @@
 <link rel="preconnect" href="https://cdn-images.dzcdn.net">
 <link rel="preconnect" href="https://musicbrainz.org" crossorigin>
 <link rel="preconnect" href="https://i.ytimg.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
 <link rel="icon" id="favicon" type="image/png" href="assets/muse-icon-violet.png">
 <script>
 /* Theme and accent color before the first paint, so the page never flashes the other
@@ -29,6 +28,15 @@ try {
   root.dataset.accent = accent;
   document.getElementById('favicon').href = `assets/muse-icon-${accent}.png`;
 } catch { }
+/* The Inter Tight font loads without holding up the first paint: a stylesheet in the page's
+   head makes the browser wait for Google (and offline, for the request to fail) before
+   drawing anything. Until it arrives, text shows in the system font. */
+{
+  const font = document.createElement('link');
+  font.rel = 'stylesheet';
+  font.href = 'https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400..900;1,400..900&display=swap';
+  document.head.append(font);
+}
 </script>
 <style>
 /* ============================================================
@@ -45,7 +53,6 @@ try {
   /* surfaces */
   --bg: #090a0c;
   --surface: #111315;          /* sidebar / cards */
-  --surface-2: #151719;        /* raised */
   --pane-top: #141618;         /* main + panel gradient */
   --pane-bottom: #0d0f11;
   --bar-top: #181a1d;          /* player bar gradient */
@@ -123,7 +130,6 @@ try {
   --sidebar-w: 232px;
   --panel-w: 354px;
   --r-s: 8px;
-  --r-m: 11px;
   --r-l: 14px;
   color-scheme:dark;
 }
@@ -131,7 +137,6 @@ try {
 :root[data-theme="light"] {
   --bg: #f2f2f3;
   --surface: #ffffff;
-  --surface-2: #ffffff;
   --pane-top: #ffffff;
   --pane-bottom: #fafafb;
   --bar-top: #ffffff;
@@ -2787,13 +2792,6 @@ input[type=range]:focus-visible::-moz-range-thumb {
   padding: 2px 8px;
 }
 
-.sp-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill,minmax(150px,1fr));
-  gap: 22px 18px;
-  margin-top: 18px;
-}
-
 /* local files drop box */
 .dropzone {
   display: flex;
@@ -3131,7 +3129,6 @@ dialog p {
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></symbol>
-  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
   <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
@@ -3247,7 +3244,31 @@ const fmt = ms => {
   return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`;
 };
 
-const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+/* Text for comparing names: lowercase, accents dropped, punctuation turned into spaces.
+   Latin letters fold to plain a\u2013z ("Beyonc\u00e9" \u2192 "beyonce"). Letters and numbers from other
+   scripts (Korean, Japanese, Chinese, Cyrillic, Greek, Arabic...) are kept as they are:
+   dropping them gave every song with a non-Latin title the same empty name, so Muse treated
+   them all as one song (same video, same download, one like for all). Latin text comes out
+   exactly as it did before, so saved likes, video matches and play counts still line up.
+   server.py has the same rule for matching YouTube titles. */
+const NORM_LATIN = [[0x1AB0, 0x1AFF], [0x1D00, 0x1EFF], [0x20D0, 0x20FF], [0x2C60, 0x2C7F], [0xA720, 0xA7FF], [0xAB30, 0xAB6F], [0xFE20, 0xFE2F]];
+const NORM_WORD = /[\p{L}\p{N}\p{M}]/u;
+
+function normKeep(c) {
+  const cp = c.codePointAt(0);
+  if (cp < 0x370 || NORM_LATIN.some(([a, b]) => cp >= a && cp <= b)) {
+    return false; // Latin (with its accents) and symbols: a space, as before
+  }
+  return NORM_WORD.test(c);
+}
+
+const norm = s => {
+  const t = String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  if (!/[^\x00-\x7f]/.test(t)) {
+    return t.replace(/[^a-z0-9]+/g, ' ').trim(); // plain ASCII: the quick way
+  }
+  return t.replace(/[^a-z0-9]/gu, c => normKeep(c) ? c : ' ').replace(/ {2,}/g, ' ').trim();
+};
 
 const decodeHtml = (() => {
   const t = document.createElement('textarea');
@@ -3266,28 +3287,98 @@ const store = {
       return d;
     }
   },
+  /* Returns false if it couldn't be saved. When Chrome's storage for Muse (about 5 MB) is
+     full, the caches are trimmed and it tries again; if it still can't, the listener is
+     told once, instead of the change quietly disappearing at the next reload. */
   set(k, v) {
+    let json;
     try {
-      localStorage.setItem('mp.' + k, JSON.stringify(v, (key, val) => key.startsWith('_') ? undefined : val));
+      json = JSON.stringify(v, (key, val) => key.startsWith('_') ? undefined : val);
     } catch (e) {
-      console.warn('storage', e);
+      console.warn('storage', k, e);
+      return false;
     }
+    for (let n = 0; n < 2; n++) {
+      try {
+        localStorage.setItem('mp.' + k, json);
+        return true;
+      } catch (e) {
+        if (n || !freeStorage(k)) {
+          storageFull(k);
+          return false;
+        }
+      }
+    }
+    return false;
   }
 };
+
+/* Room for the library: drop what can be fetched again (home page data, artist photos,
+   older video matches, old play counts), oldest and biggest first. True if anything went. */
+function freeStorage(keep) {
+  let freed = false;
+  for (const k of ['homeCache', 'artistImages']) {
+    if (k !== keep && localStorage.getItem('mp.' + k) != null) {
+      localStorage.removeItem('mp.' + k);
+      freed = true;
+    }
+  }
+  if (keep !== 'ytcache' && Object.keys(S.yt).length > 50) {
+    trimYt(Math.floor(Object.keys(S.yt).length / 2));
+    saveYt();
+    freed = true;
+  }
+  if (keep !== 'playCounts' && S.plays && Object.keys(S.plays).length > 500) {
+    const ks = Object.keys(S.plays);
+    ks.slice(0, ks.length - 500).forEach(x => delete S.plays[x]);
+    try {
+      localStorage.setItem('mp.playCounts', JSON.stringify(S.plays));
+    } catch { }
+    freed = true;
+  }
+  return freed;
+}
+
+const STORAGE_NAMES = {
+  playlists: 'playlists',
+  liked: 'Liked Songs',
+  queue: 'queue',
+  unshuffled: 'queue',
+  settings: 'settings'
+};
+let storageWarned = false;
+
+function storageFull(k) {
+  console.warn('storage full', k);
+  const what = STORAGE_NAMES[k];
+  if (!what || storageWarned) {
+    return;
+  }
+  storageWarned = true;
+  toast(`Muse’s storage is full, so your latest ${what} changes couldn’t be saved. Very long playlists or queues use the most room: removing one frees space. Settings → Export backup keeps a copy.`, 9000);
+}
 
 const svg = (id, f = '') => `<svg class="i ${f}"><use href="#i-${id}"/></svg>`;
 
 /* Saved YouTube matches: older versions stored a plain list per song; newer
-   ones store {c: candidates, t: last used, v: matcher version, pin, bad}. */
+   ones store {c: candidates, t: last used, v: matcher version, pin, bad}.
+   Thumbnails at YouTube's usual address aren't saved (see saveYt); they're put back here. */
+const ytThumb = id => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+
 function migrateYt(raw) {
   const out = {};
   for (const k in raw || {}) {
     const e = raw[k];
-    if (Array.isArray(e)) {
-      out[k] = { c: e, t: 0, v: 1 };
-    } else if (e && Array.isArray(e.c)) {
-      out[k] = e;
+    const c = Array.isArray(e) ? e : e && Array.isArray(e.c) ? e.c : null;
+    if (!c) {
+      continue;
     }
+    for (const x of c) {
+      if (x && x.id && !x.thumb) {
+        x.thumb = ytThumb(x.id);
+      }
+    }
+    out[k] = Array.isArray(e) ? { c, t: 0, v: 1 } : e;
   }
   return out;
 }
@@ -3296,7 +3387,6 @@ function migrateYt(raw) {
 const S = {
   view: 'search',
   arg: null,
-  hist: [],
   queue: store.get('queue', []),
   index: store.get('index', -1),
   shuffle: store.get('shuffle', false),
@@ -3325,32 +3415,105 @@ if (S.index >= S.queue.length) {
   S.index = S.queue.length ? 0 : -1;
 }
 
+/* The shuffled queue's original order is saved as song ids, not a second copy of every
+   song: it's always the same songs as the queue. Older saves kept full copies; those are
+   matched back to the queue's songs by id. Either way S.unshuffled holds the queue's own
+   song objects, so a song found in one list is the same object in the other. */
+function restoreUnshuffled(raw) {
+  if (!Array.isArray(raw)) {
+    return null;
+  }
+  const byId = new Map(S.queue.map(t => [t.id, t]));
+  const out = [];
+  for (const x of raw) {
+    const t = byId.get(typeof x === 'string' ? x : x?.id);
+    if (t) {
+      out.push(t);
+      byId.delete(t.id);
+    }
+  }
+  out.push(...byId.values()); // anything missing keeps its queue order at the end
+  return out;
+}
+
+/* Playlist ids and home tile kinds end up inside the page's HTML. Saved data comes from
+   this browser, a backup file or the old address, so anything that isn't a plain id is
+   replaced (a playlist keeps its songs under a new id) or dropped (a home tile). */
+const SAFE_ID = /^[\w-]{1,64}$/;
+
+function sanitizeLibrary() {
+  if (!Array.isArray(S.playlists)) {
+    S.playlists = [];
+  }
+  S.playlists = S.playlists.filter(p => p && typeof p === 'object' && Array.isArray(p.tracks));
+  for (const p of S.playlists) {
+    if (typeof p.id !== 'string' || !SAFE_ID.test(p.id)) {
+      p.id = uid();
+    }
+    p.name = String(p.name ?? 'Playlist');
+  }
+  if (!Array.isArray(S.liked)) {
+    S.liked = [];
+  }
+  if (!Array.isArray(S.queue)) {
+    S.queue = [];
+  }
+  S.recentCtx = (Array.isArray(S.recentCtx) ? S.recentCtx : []).filter(c => c && /^[a-z]{1,16}$/.test(c.kind));
+}
+
+sanitizeLibrary();
+S.unshuffled = restoreUnshuffled(S.unshuffled);
+
 const cur = () => S.queue[S.index] || null;
 let saveT = 0;
+
+/* What each saved key holds. Only the keys that changed are written: a volume change or
+   the next song no longer rewrites every playlist. */
+const SAVE_KEYS = {
+  queue: () => S.queue,
+  index: () => S.index,
+  shuffle: () => S.shuffle,
+  unshuffled: () => S.unshuffled ? S.unshuffled.map(t => t.id) : null,
+  repeat: () => S.repeat,
+  volume: () => S.volume,
+  muted: () => S.muted,
+  panel: () => S.panel,
+  theme: () => S.theme,
+  accent: () => S.accent,
+  playlists: () => S.playlists,
+  liked: () => S.liked,
+  settings: () => S.settings,
+  discoOrder: () => S.discoOrder
+};
+const dirty = new Set();
 
 function saveNow() {
   clearTimeout(saveT);
   saveT = 0;
-  store.set('queue', S.queue);
-  store.set('index', S.index);
-  store.set('shuffle', S.shuffle);
-  store.set('unshuffled', S.unshuffled);
-  store.set('repeat', S.repeat);
-  store.set('volume', S.volume);
-  store.set('muted', S.muted);
-  store.set('panel', S.panel);
-  store.set('theme', S.theme);
-  store.set('accent', S.accent);
-  store.set('playlists', S.playlists);
-  store.set('liked', S.liked);
-  store.set('settings', S.settings);
-  store.set('discoOrder', S.discoOrder);
+  for (const k of dirty) {
+    store.set(k, SAVE_KEYS[k]());
+  }
+  dirty.clear();
 }
 
-/* Changes are written a moment later, so a burst of them is saved once. */
-function save() {
+/* save('volume') writes just that; save() with no names writes everything (for changes
+   that touch more than one thing). Changes are written a moment later, so a burst of them
+   is saved once. */
+function save(...keys) {
+  for (const k of keys.length ? keys : Object.keys(SAVE_KEYS)) {
+    dirty.add(k);
+  }
   clearTimeout(saveT);
   saveT = setTimeout(saveNow, 150);
+}
+
+/* Call after anything that adds, removes or reorders songs in the queue: it's saved, and
+   the "is this song queued?" lookup is rebuilt the next time it's needed. */
+let queueVer = 0;
+
+function queueChanged() {
+  queueVer++;
+  save('queue', 'unshuffled', 'shuffle', 'index');
 }
 
 /* ================= tracks ================= */
@@ -3386,7 +3549,21 @@ function clean(t) {
   return c;
 }
 
-const trackKey = t => `${norm(t.artist)}|${norm(t.title)}`;
+/* "artist|title" in comparable form. It's asked for constantly (queue and like checks on
+   every row), so each song object remembers its key until its artist or title changes. */
+const trackKeys = new WeakMap();
+
+function trackKey(t) {
+  const c = trackKeys.get(t);
+  if (c && c.a === t.artist && c.t === t.title) {
+    return c.k;
+  }
+  const k = `${norm(t.artist)}|${norm(t.title)}`;
+  if (t && typeof t === 'object') {
+    trackKeys.set(t, { a: t.artist, t: t.title, k });
+  }
+  return k;
+}
 /* Is this the same recording? Used to highlight the playing row in any list. */
 function sameTrack(a, b) {
   if (!a || !b) {
@@ -3407,6 +3584,7 @@ const credit = ac => (ac || []).map(x => (x.name || x.artist?.name || '') + (x.j
    MusicBrainz supplies the Wikidata relationship in the artist lookup; Wikidata
    supplies the Commons filename. Results (including misses) are cached locally. */
 const ARTIST_IMG_TTL = 30 * 24 * 60 * 60 * 1000;
+const ARTIST_MISS_TTL = 3 * 24 * 60 * 60 * 1000; // "no photo" is checked again sooner
 const artistImgCache = store.get('artistImages', {});
 
 function cacheArtistImage(id, url) {
@@ -3428,7 +3606,7 @@ async function resolveArtistImage(a) {
     return '';
   }
   const cached = artistImgCache[id];
-  if (cached && Date.now() - (cached.t || 0) < ARTIST_IMG_TTL) {
+  if (cached && Date.now() - (cached.t || 0) < (cached.url ? ARTIST_IMG_TTL : ARTIST_MISS_TTL)) {
     return cached.url || '';
   }
   const rels = a.relations || [];
@@ -3462,16 +3640,22 @@ async function resolveArtistImage(a) {
       origin: '*'
     });
     const r = await fetch('https://www.wikidata.org/w/api.php?' + qs);
+    if (!r.ok) {
+      throw new Error('Wikidata ' + r.status);
+    }
     const j = await r.json();
     const file = j?.entities?.[qid]?.claims?.P18?.[0]?.mainsnak?.datavalue?.value || '';
     if (file) {
       const url = `https://commons.wikimedia.org/wiki/Special:Redirect/file/${encodeURIComponent(file)}?width=640`;
       return cacheArtistImage(id, url);
     }
+    return cacheArtistImage(id, ''); // Wikidata has no photo for them
   } catch (e) {
+    // A network hiccup or a busy Wikidata isn't "no photo": nothing is remembered, so
+    // the next visit tries again.
     console.debug('Artist image lookup failed', e);
+    return '';
   }
-  return cacheArtistImage(id, '');
 }
 
 function hydrateArtistImage(a, tok) {
@@ -3494,8 +3678,8 @@ function hydrateArtistImage(a, tok) {
       }
     };
     img.onerror = () => {
+      // The initials stay. Not remembered as "no photo": it may only have been the network.
       el.innerHTML = fallback;
-      cacheArtistImage(a.id, '');
     };
     img.src = url;
   });
@@ -3643,7 +3827,7 @@ function newPlaylist(name, tracks = []) {
     created: Date.now()
   };
   S.playlists.push(p);
-  save();
+  save('playlists');
   renderSide();
   return p;
 }
@@ -3658,18 +3842,28 @@ async function createPlaylistPrompt(tracks = []) {
   return p;
 }
 
+/* Songs already in the playlist aren't added again (dropping a song on its own playlist in
+   the sidebar used to make a second copy). */
 function addToPlaylist(pid, tracks) {
   const p = S.playlists.find(x => x.id === pid);
   if (!p || !tracks?.length) {
     return;
   }
-  p.tracks.push(...tracks.map(clean));
-  save();
+  const add = tracks.filter((t, k) => !p.tracks.some(x => queueSameTrack(x, t))
+    && !tracks.slice(0, k).some(x => queueSameTrack(x, t)));
+  if (!add.length) {
+    toast(tracks.length === 1 ? `Already in ${p.name}` : `Those songs are already in ${p.name}`);
+    return;
+  }
+  p.tracks.push(...add.map(clean));
+  save('playlists');
   renderSide();
   if (S.view === 'playlist' && S.arg === pid) {
     renderView(true);
   }
-  toast(tracks.length === 1 ? `Added to ${p.name}` : `Added ${tracks.length} tracks to ${p.name}`);
+  const skipped = tracks.length - add.length;
+  toast((add.length === 1 ? `Added to ${p.name}` : `Added ${add.length} tracks to ${p.name}`)
+    + (skipped ? ` (${skipped} ${skipped === 1 ? 'was' : 'were'} already there)` : ''));
 }
 
 const getPl = id => S.playlists.find(p => p.id === id);
@@ -3701,7 +3895,7 @@ function setLiked(t, on) {
     S.liked = S.liked.filter(x => likeKey(x) !== k);
   }
   likedKeys = new Set(S.liked.map(likeKey));
-  save();
+  save('liked');
   refreshLikes();
   homeUpdate('quick');
   toast(on ? 'Added to Liked Songs' : 'Removed from Liked Songs', 2200);
@@ -3784,7 +3978,7 @@ function toggleShuffle() {
       S.index = -1;
     }
   }
-  save();
+  queueChanged();
   updateTransport();
   if (S.view === 'queue' || S.view === 'now') {
     renderView(true);
@@ -3808,6 +4002,7 @@ function playList(tracks, i = 0, { shuffle = S.shuffle } = {}) {
     S.queue = [first, ...shuffleArr(S.queue.filter((_, k) => k !== S.index))];
     S.index = 0;
   }
+  queueChanged();
   playIndex(S.index);
   renderSide();
 }
@@ -3829,13 +4024,15 @@ function playOne(t) {
   const at = S.index + 1;
   S.queue.splice(at, 0, song);
   if (S.unshuffled) {
-    const old = S.unshuffled.indexOf(song);
+    // By id: a song that moved up is the same song in both lists.
+    const old = S.unshuffled.findIndex(x => x.id === song.id);
     if (old >= 0) {
       S.unshuffled.splice(old, 1);
     }
     const u = S.unshuffled.findIndex(x => x.id === cur()?.id);
     S.unshuffled.splice(u + 1, 0, song);
   }
+  queueChanged();
   playIndex(at);
   renderSide();
 }
@@ -3849,7 +4046,7 @@ function addToQueue(tracks) {
   if (S.index < 0) {
     S.index = 0;
   }
-  save();
+  queueChanged();
   renderSide();
   updateTransport();
   if (S.view === 'queue') {
@@ -3872,7 +4069,43 @@ function queueSameTrack(a, b) {
 }
 
 const queueIndexOf = t => S.queue.findIndex(q => queueSameTrack(q, t));
-const isQueued = t => queueIndexOf(t) >= 0;
+
+/* Every id queueSameTrack compares, for the songs in the queue. Built once after each
+   queue change, so checking a row is instant: scanning the whole queue for every row made
+   a 2,000-song playlist take seconds to open with a long queue. */
+let queueSets = null;
+
+function queueLookup() {
+  if (queueSets?.ver !== queueVer || queueSets.q !== S.queue) {
+    const s = { ver: queueVer, q: S.queue, local: new Set(), yt: new Set(), mb: new Set(), key: new Set() };
+    for (const t of S.queue) {
+      if (t.localId) {
+        s.local.add(t.localId);
+        continue;
+      }
+      if (t.ytId) {
+        s.yt.add(t.ytId);
+      }
+      if (t.mbid) {
+        s.mb.add(t.mbid);
+      }
+      s.key.add(trackKey(t));
+    }
+    queueSets = s;
+  }
+  return queueSets;
+}
+
+function isQueued(t) {
+  if (!t) {
+    return false;
+  }
+  const s = queueLookup();
+  if (t.localId) {
+    return s.local.has(t.localId);
+  }
+  return !!((t.ytId && s.yt.has(t.ytId)) || (t.mbid && s.mb.has(t.mbid)) || s.key.has(trackKey(t)));
+}
 
 function refreshQueueButtons() {
   for (const b of $$('.queue-toggle')) {
@@ -3918,7 +4151,7 @@ function playNext(tracks) {
   if (S.index < 0) {
     S.index = 0;
   }
-  save();
+  queueChanged();
   renderSide();
   updateTransport();
   if (S.view === 'queue') {
@@ -3950,7 +4183,7 @@ function removeFromQueue(i) {
       }
     }
   }
-  save();
+  queueChanged();
   renderSide();
   updateTransport();
   if (S.view === 'queue' || S.view === 'now') {
@@ -3963,7 +4196,7 @@ function clearQueue() {
   S.unshuffled = null;
   S.index = -1;
   stopPlayback();
-  save();
+  queueChanged();
   renderSide();
   updateTransport();
   renderView(true);
@@ -4074,9 +4307,15 @@ function dzOnce(path) {
   });
 }
 
+/* Answers are kept in memory: charts, radios and playlists for 15 minutes (home refreshes
+   them every half hour or hour, and used to get the same answer all session), the rest of
+   the catalog for two hours. */
+const dzAge = path => /^(chart|editorial|playlist\/|artist\/\d+\/radio)/.test(path) ? 15 * 60e3 : 120 * 60e3;
+
 async function dz(path, tries = 2) {
-  if (dzMem.has(path)) {
-    return dzMem.get(path);
+  const hit = dzMem.get(path);
+  if (hit && Date.now() - hit.t < dzAge(path)) {
+    return hit.j;
   }
   if (dzPending.has(path)) {
     return dzPending.get(path);
@@ -4085,7 +4324,8 @@ async function dz(path, tries = 2) {
     for (let n = 0;; n++) {
       try {
         const j = await dzOnce(path);
-        dzMem.set(path, j);
+        dzMem.delete(path); // re-added at the end, so the oldest are dropped first
+        dzMem.set(path, { j, t: Date.now() });
         if (dzMem.size > 500) {
           dzMem.delete(dzMem.keys().next().value);
         }
@@ -4107,7 +4347,13 @@ async function dz(path, tries = 2) {
   }
 }
 
-const dzPath = url => String(url || '').replace(/^https?:\/\/api\.deezer\.com\//, '');
+/* A Deezer address as a path for dz(). Paging links ("next") can carry the output=jsonp and
+   callback= of the request they came from; those are dropped, since dz adds fresh ones. */
+function dzPath(url) {
+  const [path, query] = String(url || '').replace(/^https?:\/\/api\.deezer\.com\//, '').split('?');
+  const keep = (query || '').split('&').filter(kv => kv && !/^(output|callback)=/.test(kv));
+  return keep.length ? path + '?' + keep.join('&') : path;
+}
 const enc = encodeURIComponent;
 
 /* Deezer returns ".../images/artist//56x56..." when it has no picture. */
@@ -4133,7 +4379,18 @@ const fmtNum = n => {
 };
 
 const isMbid = s => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s || ''));
-const primaryArtist = a => String(a || '').split(/\s*(?:,|;|\s(?:feat\.?|ft\.?|featuring)\s)\s*/i)[0].trim() || String(a || '');
+/* The first credited artist ("Calvin Harris, Dua Lipa" → "Calvin Harris"). Some names have
+   a comma of their own and stay whole: "Earth, Wind & Fire", "Tyler, The Creator". */
+const COMMA_NAMES = /^(?:earth, wind (?:&|and) fire|tyler, the creator|crosby, stills(?:,? (?:&|and)? ?nash)?(?:,? (?:&|and) young)?|emerson, lake (?:&|and) palmer|blood, sweat (?:&|and) tears|peter, paul (?:&|and) mary)\b/i;
+
+function primaryArtist(a) {
+  const s = String(a || '');
+  const keep = s.match(COMMA_NAMES);
+  if (keep) {
+    return keep[0];
+  }
+  return s.split(/\s*(?:,(?!\s*the\s)|;|\s(?:feat\.?|ft\.?|featuring)\s)\s*/i)[0].trim() || s;
+}
 
 /* Song title without "(feat. …)", "- 2011 Remaster", "(Radio Edit)" and similar tails. */
 function cleanTitle(s) {
@@ -4219,6 +4476,8 @@ const yearOf = a => (a._date || a.release_date || '').slice(0, 4);
 /* Collapse deluxe editions, remasters and anniversary reissues into one entry:
    the plain edition (or the most popular one) wearing the earliest release date. */
 
+const RX_SEQUEL = /^(?:[ivx]{1,5}|\d{1,2}|part|pt|vol|volume|chapter|act|book|episode|side)$/i;
+
 function groupReleases(list) {
   const groups = new Map();
   for (const a of list) {
@@ -4241,7 +4500,11 @@ function groupReleases(list) {
       const extra = o.slice(b.length + 1).split(' ');
       const yb = minY(groups.get(b));
       const yo = minY(groups.get(o));
-      if (extra.every(w => RX_EDITION.test(w)) || (yb && yo && yo - yb >= 5)) {
+      // A reissue years later often has odd words ("OK Computer OKNOTOK 1997 2017"), but a
+      // title that carries on with a number or "Part…" is a sequel: "Tha Carter IV",
+      // "Bat Out of Hell II", "Van Halen III" are albums of their own.
+      const sequel = RX_SEQUEL.test(extra[0]);
+      if (extra.every(w => RX_EDITION.test(w)) || (!sequel && yb && yo && yo - yb >= 5)) {
         groups.get(b).push(...groups.get(o));
         groups.delete(o);
       }
@@ -4568,9 +4831,13 @@ async function searchCatalog(q, type) {
     res.artists = [res.star, ...artists.filter(a => a !== res.star)];
     res.tracks = mine.concat(tracks.filter(t => String(t.artist?.id) !== sid));
   }
-  catalogCache.set(ck, res);
-  if (catalogCache.size > 60) {
-    catalogCache.delete(catalogCache.keys().next().value);
+  // Only complete answers are kept: if one of the three requests failed, the next search
+  // for this asks again instead of showing that section empty for the rest of the session.
+  if (!firstErr) {
+    catalogCache.set(ck, res);
+    if (catalogCache.size > 60) {
+      catalogCache.delete(catalogCache.keys().next().value);
+    }
   }
   return res;
 }
@@ -4607,6 +4874,9 @@ async function enrichStar(res) {
     artistAlbums(res.star.id).catch(() => null),
     dz(`artist/${res.star.id}/top?limit=10`).catch(() => null)
   ]);
+  if (!alb && !top) {
+    return false; // both failed: tried again the next time these results are drawn
+  }
   res.albRaw = alb;
   res.starTop = top?.data || null;
   res.enriched = true;
@@ -4687,8 +4957,14 @@ async function artistByName(name) {
   if (!name) {
     return;
   }
+  // The lookup can take a while (retries); if you've gone to another page meanwhile, it
+  // doesn't pull you away from it.
+  const here = routeHash();
   try {
     const d = await dz(`search/artist?q=${enc(name)}&limit=8`);
+    if (routeHash() !== here) {
+      return;
+    }
     const list = d.data || [];
     const hit = rankArtists(list.filter(a => norm(a.name) === norm(name)), name)[0] || rankArtists(list, name)[0];
     if (hit) {
@@ -4706,6 +4982,7 @@ async function artistByName(name) {
    background, so the click opens instantly. */
 let pfT = null;
 let pfEl = null;
+const pfTimes = []; // when the recent prefetch requests went out
 
 document.addEventListener('mouseover', e => {
   const el = e.target.closest('[data-pf]');
@@ -4718,8 +4995,16 @@ document.addEventListener('mouseover', e => {
     return;
   }
   pfT = setTimeout(() => {
+    // Deezer allows 50 requests every 5 seconds. Sweeping the mouse across a grid shouldn't
+    // use them up (the page you then open would wait on retries), so hovering stops
+    // prefetching after 24 requests in 5 seconds.
+    const now = Date.now();
+    while (pfTimes.length && now - pfTimes[0] > 5000) {
+      pfTimes.shift();
+    }
     for (const p of el.dataset.pf.split(' ')) {
-      if (p) {
+      if (p && pfTimes.length < 24) {
+        pfTimes.push(now);
         dz(p).catch(() => { });
       }
     }
@@ -4731,9 +5016,10 @@ document.addEventListener('mouseover', e => {
   }, 140);
 });
 
-const pfArtist = id => `artist/${id} artist/${id}/top?limit=10 artist/${id}/albums?limit=100`;
+// Escaped: these go inside an HTML attribute.
+const pfArtist = id => esc(`artist/${id} artist/${id}/top?limit=10 artist/${id}/albums?limit=100`);
 
-const pfAlbum = id => `album/${id} album/${id}/tracks?limit=500`;
+const pfAlbum = id => esc(`album/${id} album/${id}/tracks?limit=500`);
 
 
 /* ###################################################################
@@ -4805,7 +5091,9 @@ async function ytGet(what, params) {
   return j;
 }
 
-async function ytSearch(q, max = 8, music = true, withStats = false) {
+/* A YouTube search (100 units of the key's 10,000 a day), plus one 1-unit lookup of the
+   results' view counts, lengths and playability. */
+async function ytSearch(q, max) {
   const key = (S.settings.ytKey || '').trim();
   if (!key) {
     const e = new Error('Add your YouTube API key in Settings to play tracks');
@@ -4822,9 +5110,6 @@ async function ytSearch(q, max = 8, music = true, withStats = false) {
     q,
     key
   });
-  if (music) {
-    p.set('videoCategoryId', '10');
-  }
   const r = await fetch('https://www.googleapis.com/youtube/v3/search?' + p);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
@@ -4843,7 +5128,7 @@ async function ytSearch(q, max = 8, music = true, withStats = false) {
   // counts (popular versions win ties), lengths (rules out loops and teasers) and
   // playability: embedding switched off, age-restricted (never plays embedded) or
   // blocked in this country. Those are dropped before anything tries to play them.
-  if (withStats && out.length) {
+  if (out.length) {
     try {
       const vp = new URLSearchParams({ part: 'statistics,contentDetails,status', id: out.map(x => x.id).join(','), key });
       const vr = await fetch('https://www.googleapis.com/youtube/v3/videos?' + vp);
@@ -4932,9 +5217,14 @@ function smartRankYoutube(list, q) {
 /* ================= YouTube match cache ================= */
 /* One entry per song: {c: ranked candidates, t: last used, v: matcher version,
    pin: a video the listener picked (or the one that finally played)}.
-   Capped and trimmed oldest-first so localStorage (≈5 MB) never fills up. */
+   Capped and trimmed oldest-first so it can't crowd out the library: Chrome gives Muse about
+   5.2 million characters in all, and 2,500 entries of 10 candidates could fill all of it,
+   after which playlists stopped saving. Six candidates per song (plenty of fallbacks if a
+   video won't play), no stored thumbnail addresses, and at most 1.4 million characters. */
 const YTV = 2;
-const YT_MAX = 2500;
+const YT_MAX = 1500;
+const YT_KEEP = 6;
+const YT_BUDGET = 1400000;
 
 
 function trimYt(max) {
@@ -4945,11 +5235,24 @@ function trimYt(max) {
   ks.sort((a, b) => (S.yt[a].t || 0) - (S.yt[b].t || 0)).slice(0, ks.length - max).forEach(k => delete S.yt[k]);
 }
 
+/* Leaves out "_" working fields and thumbnails at YouTube's usual address. */
+function ytReplacer(k, v) {
+  if (k.startsWith('_') || (k === 'thumb' && this && v === ytThumb(this.id))) {
+    return undefined;
+  }
+  return v;
+}
+
 function saveYt() {
   trimYt(YT_MAX);
-  for (let n = 0; n < 5; n++) {
+  for (let n = 0; n < 6; n++) {
+    const json = JSON.stringify(S.yt, ytReplacer);
+    if (json.length > YT_BUDGET) {
+      trimYt(Math.floor(Object.keys(S.yt).length * .8));
+      continue;
+    }
     try {
-      localStorage.setItem('mp.ytcache', JSON.stringify(S.yt, (k, v) => k.startsWith('_') ? undefined : v));
+      localStorage.setItem('mp.ytcache', json);
       return;
     } catch (e) {
       trimYt(Math.floor(Object.keys(S.yt).length * .6));
@@ -4967,7 +5270,9 @@ function saveYtSoon() {
   }, 400);
 }
 
-/* Closing Muse right after a change still keeps it. */
+/* Closing Muse right after a change still keeps it. (Only what changed is written: writing
+   everything here would put this window's copy back over a library that was just restored
+   into storage, or saved by another Muse window.) */
 addEventListener('pagehide', () => {
   if (saveT) {
     saveNow();
@@ -4979,12 +5284,21 @@ addEventListener('pagehide', () => {
 });
 
 function ytPut(k, c, extra = {}) {
-  S.yt[k] = Object.assign({}, S.yt[k] || {}, { c, t: Date.now(), v: YTV }, extra);
+  S.yt[k] = Object.assign({}, S.yt[k] || {}, { c: c.slice(0, YT_KEEP), t: Date.now(), v: YTV }, extra);
   saveYtSoon();
   return S.yt[k];
 }
 
-const ytCands = t => S.yt[trackKey(t)]?.c || null;
+/* Which saved match a song uses: its artist and title, plus the album for titles that many
+   albums share ("Intro", "Interlude"...), so each album's intro keeps a video of its own. */
+const GENERIC_TITLES = /^(intro|outro|interlude|skit|prelude|reprise|untitled|hidden track|bonus track)$/;
+
+function ytKey(t) {
+  const k = trackKey(t);
+  return t.album && GENERIC_TITLES.test(norm(t.title)) ? k + '|' + norm(t.album) : k;
+}
+
+const ytCands = t => S.yt[ytKey(t)]?.c || null;
 
 /* Videos that refused to play in the embedded player (uploader blocked embedding,
    removed, private). Remembered per song so they are never tried again. */
@@ -4994,7 +5308,7 @@ function markBadVideo(t, id) {
   if (!t || t.ytId || !id) {
     return;
   }
-  const k = trackKey(t);
+  const k = ytKey(t);
   const e = S.yt[k];
   if (!e) {
     return;
@@ -5135,9 +5449,14 @@ function rankCands(list, t) {
 }
 
 async function resolveTrack(t, { force = false } = {}) {
-  const k = trackKey(t);
+  const k = ytKey(t);
   const e = S.yt[k];
   const bad = ytBad(k);
+  // A song YouTube had nothing playable for isn't searched again (200 units each time) for
+  // a day; asking for a different video (force) still searches.
+  if (!force && e && !e.c?.length && e.none && Date.now() - e.none < 24 * 3600e3) {
+    return [];
+  }
   if (!force && e?.c?.some(c => !bad.has(c.id))) {
     const ranked = rankCands(e.c.filter(c => !bad.has(c.id)), t);
     if (e.pin) {
@@ -5148,7 +5467,7 @@ async function resolveTrack(t, { force = false } = {}) {
     }
     // Matches from before the video-first search that only found audio get one fresh look.
     if (e.v >= YTV || e.pin || hasRealVideo(ranked[0], t)) {
-      e.c = ranked.slice(0, 10);
+      e.c = ranked.slice(0, YT_KEEP);
       e.t = Date.now();
       saveYtSoon();
       return e.c;
@@ -5157,11 +5476,11 @@ async function resolveTrack(t, { force = false } = {}) {
   try {
     const artist = primaryArtist(t.artist);
     const title = cleanTitle(t.title);
-    let pool = (await ytSearch(`${artist} ${title} official music video`.trim(), 20, false, true)).filter(c => !bad.has(c.id));
+    let pool = (await ytSearch(`${artist} ${title} official music video`.trim(), 20)).filter(c => !bad.has(c.id));
     let ranked = rankCands(pool, t);
     if (!hasRealVideo(ranked[0], t)) {
       // No proper video in the first page: widen the net (costs one more search).
-      const more = await ytSearch(`${artist} ${title}`.trim(), 15, false, true).catch(() => []);
+      const more = await ytSearch(`${artist} ${title}`.trim(), 15).catch(() => []);
       const seen = new Set(pool.map(c => c.id));
       pool = pool.concat(more.filter(c => !seen.has(c.id) && !bad.has(c.id)));
       ranked = rankCands(pool, t);
@@ -5169,7 +5488,7 @@ async function resolveTrack(t, { force = false } = {}) {
     if (!ranked.length && e?.c?.length) {
       return e.c;
     }
-    return ytPut(k, ranked.slice(0, 10), { pin: undefined }).c;
+    return ytPut(k, ranked.slice(0, YT_KEEP), { pin: undefined, none: ranked.length ? undefined : Date.now() }).c;
   } catch (err) {
     // Quota used up: keep the old match
     if (e?.c?.length) {
@@ -5486,7 +5805,8 @@ function parseID3(b) {
     }
     if (map[id] && !out[map[id]]) {
       out[map[id]] = decText(body.subarray(1), body[0]).split('\u0000')[0];
-    } else if ((id === 'APIC' || id === 'PIC') && !out.pic) {
+    } else if ((id === 'APIC' || id === 'PIC') && !out.front) {
+      // The front cover (picture type 3) wins over any other picture in the tag.
       const enc = body[0];
       let q = 1;
       let mime;
@@ -5504,10 +5824,12 @@ function parseID3(b) {
       q = d + ((enc === 1 || enc === 2) ? 2 : 1);
       if (q < body.length && (ptype === 3 || !out.pic)) {
         out.pic = body.slice(q);
+        out.front = ptype === 3;
       }
     }
     p = end;
   }
+  delete out.front;
   return out;
 }
 
@@ -5564,29 +5886,34 @@ function flacPicture(b) {
   return o + len <= b.length ? b.slice(o, o + len) : null;
 }
 
-function parseFLAC(b) {
+/* FLAC keeps its tags in metadata blocks before the audio. Each block's header says what it
+   is and how long, so only the tags and the picture are read, not the first 24 MB. */
+async function parseFLAC(file) {
+  const at = async (o, n) => new Uint8Array(await file.slice(o, Math.min(file.size, o + n)).arrayBuffer());
+  const h = await at(0, 10);
   let o = 0;
-  if (b[0] === 73 && b[1] === 68 && b[2] === 51) {
-    o = 10 + syncsafe(b, 6);
+  if (h[0] === 73 && h[1] === 68 && h[2] === 51) {
+    o = 10 + syncsafe(h, 6);
   }
-  if (tdLatin.decode(b.subarray(o, o + 4)) !== 'fLaC') {
+  if (tdLatin.decode(await at(o, 4)) !== 'fLaC') {
     return {};
   }
   o += 4;
   const out = {};
-  for (let guard = 0; guard < 64 && o + 4 <= b.length; guard++) {
-    const last = b[o] & 0x80;
-    const type = b[o] & 0x7F;
-    const len = b[o + 1] << 16 | b[o + 2] << 8 | b[o + 3];
+  for (let guard = 0; guard < 64 && o + 4 <= file.size; guard++) {
+    const b = await at(o, 4);
+    const last = b[0] & 0x80;
+    const type = b[0] & 0x7F;
+    const len = b[1] << 16 | b[2] << 8 | b[3];
     o += 4;
-    if (o + len > b.length) {
+    if (o + len > file.size) {
       break;
     }
     if (type === 4) {
-      Object.assign(out, parseVorbisComments(b.subarray(o, o + len)), out);
+      Object.assign(out, { ...parseVorbisComments(await at(o, len)), ...out });
     }
-    if (type === 6 && !out.pic) {
-      out.pic = flacPicture(b.subarray(o, o + len));
+    if (type === 6 && !out.pic && len < 16e6) {
+      out.pic = flacPicture(await at(o, len));
     }
     o += len;
     if (last) {
@@ -5596,17 +5923,24 @@ function parseFLAC(b) {
   return out;
 }
 
+/* Rebuilds the second packet (the comment header) from the first Ogg pages. Null when b
+   ends before that packet does, so the caller can read further into the file. */
 function parseOgg(b) {
-  // Rebuild the second logical packet (the comment header) from Ogg pages.
   let o = 0;
   const packets = [];
   let cur = [];
-  for (let guard = 0; guard < 4000 && o + 27 <= b.length && packets.length < 2; guard++) {
+  for (let guard = 0; guard < 4000 && packets.length < 2; guard++) {
+    if (o + 27 > b.length) {
+      return null;
+    }
     if (tdLatin.decode(b.subarray(o, o + 4)) !== 'OggS') {
       break;
     }
     const segs = b[o + 26];
     let q = o + 27 + segs;
+    if (q + b.subarray(o + 27, o + 27 + segs).reduce((x, y) => x + y, 0) > b.length) {
+      return null; // this page goes past what was read
+    }
     for (let i = 0; i < segs; i++) {
       const l = b[o + 27 + i];
       cur.push(b.subarray(q, q + l));
@@ -5647,15 +5981,13 @@ async function parseMP4(file) {
     }
     const dv = new DataView(h.buffer);
     let size = dv.getUint32(0);
-    let hl = 8;
     const type = tdLatin.decode(h.subarray(4, 8));
     if (size === 1 && h.length >= 16) {
       size = Number(dv.getBigUint64(8));
-      hl = 16;
     } else if (size === 0) {
       size = file.size - off;
     }
-    return { size, type, hl };
+    return { size, type };
   };
   let off = 0;
   let moov = null;
@@ -5754,7 +6086,7 @@ function parseWAV(b) {
       }
     }
     if (id === 'id3 ' || id === 'ID3 ') {
-      Object.assign(out, parseID3(b.subarray(s, s + len)), out);
+      Object.assign(out, { ...parseID3(b.subarray(s, s + len)), ...out }); // INFO tags win
     }
     o = s + len + (len & 1);
   }
@@ -5776,10 +6108,18 @@ async function readTags(file, fmt) {
       return parseID3(await head(Math.min(size + 10, 24e6)));
     }
     if (fmt === 'flac') {
-      return parseFLAC(await head(24e6));
+      return await parseFLAC(file);
     }
     if (fmt === 'ogg') {
-      return parseOgg(await head(16e6));
+      // The comment header is usually in the first few KB; one with a big embedded picture
+      // can run to megabytes, so the read grows only when it needs to (up to 16 MB).
+      for (let n = 65536; ; n *= 4) {
+        const b = await head(n);
+        const out = parseOgg(b);
+        if (out || b.length >= file.size || n >= 16e6) {
+          return out || {};
+        }
+      }
     }
     if (fmt === 'wav') {
       // Tags usually sit after the audio data, so read the chunk list.
@@ -5873,8 +6213,10 @@ function namePieces(file) {
 /* ---------- storage (IndexedDB) ---------- */
 const LocalLib = {
   db: null,
+  ready: false, // the saved list has been read (start-up doesn't wait for it)
   meta: new Map(),
   art: new Map(),
+  sorted: null, // list(), kept until files are added or removed
   open() {
     if (this.db) {
       return Promise.resolve(this.db);
@@ -5897,7 +6239,9 @@ const LocalLib = {
     return this.open().then(db => new Promise((res, rej) => {
       const t = db.transaction(store, mode);
       const out = fn(t);
-      t.oncomplete = () => res(out?.result ?? out);
+      // A request's result (undefined when the key isn't stored: then the caller gets
+      // nothing, not the request itself), or whatever fn returned.
+      t.oncomplete = () => res(out instanceof IDBRequest ? out.result : out);
       t.onerror = () => rej(t.error);
       t.onabort = () => rej(t.error || new Error('Storage aborted'));
     }));
@@ -5914,6 +6258,8 @@ const LocalLib = {
     } catch (e) {
       console.warn('Local library unavailable', e);
     }
+    this.sorted = null;
+    this.ready = true;
   },
   artUrl(id) {
     return this.art.get(id) || '';
@@ -5924,6 +6270,7 @@ const LocalLib = {
       t.objectStore('meta').put(meta, meta.id);
     });
     this.meta.set(meta.id, meta);
+    this.sorted = null;
     if (meta.thumb) {
       this.art.set(meta.id, URL.createObjectURL(meta.thumb));
     }
@@ -5937,8 +6284,16 @@ const LocalLib = {
       t.objectStore('meta').delete(id);
     });
     this.meta.delete(id);
+    this.sorted = null;
     const u = this.art.get(id);
     if (u) {
+      // Songs from this file elsewhere (queue, playlists, Liked Songs) show the placeholder
+      // instead of a broken picture.
+      for (const t of localTrackRefs()) {
+        if (t.localId === id) {
+          t.art = '';
+        }
+      }
       URL.revokeObjectURL(u);
       this.art.delete(id);
     }
@@ -5956,13 +6311,18 @@ const LocalLib = {
     });
   },
   list() {
+    if (this.sorted) {
+      return this.sorted;
+    }
     // A–Z the way a record shop files them (see artistSortKey), then album, track number, title.
     const key = new Map();
     for (const m of this.meta.values()) {
       key.set(m, [artistSortKey(m.artist, m.album), sortFold(m.artist), sortFold(m.album)]);
     }
-    const cmp = (x, y) => x.localeCompare(y, undefined, { numeric: true });
-    return [...this.meta.values()].sort((a, b) => {
+    // One collator for the whole sort: localeCompare with options builds one per call,
+    // which made sorting 2,000 files take a quarter of a second.
+    const cmp = LOCAL_COLLATOR.compare;
+    this.sorted = [...this.meta.values()].sort((a, b) => {
       const ka = key.get(a);
       const kb = key.get(b);
       // Songs with no artist go last.
@@ -5971,8 +6331,11 @@ const LocalLib = {
         || (parseInt(a.track) || 0) - (parseInt(b.track) || 0)
         || cmp(a.title || '', b.title || '');
     });
+    return this.sorted;
   }
 };
+
+const LOCAL_COLLATOR = new Intl.Collator(undefined, { numeric: true });
 
 /* ---------- A–Z like a record shop (same rules as the Vinyl Scanner app) ----------
    People file under their surname (Johnny Cash → Cash), bands under their first word
@@ -6014,7 +6377,7 @@ function artistSortKey(artist, album = '') {
   // Collaborations file under the first credited artist.
   const lowFull = name.toLowerCase();
   let cut = -1;
-  for (const sep of [' / ', '/', ' & ', ' and ', ',', ' feat', ' featuring', ' with ', ' x ']) {
+  for (const sep of [' / ', '/', ' & ', ' and ', ',', ' feat', ' with ', ' x ']) {
     const i = lowFull.indexOf(sep);
     if (i !== -1 && (cut === -1 || i < cut)) {
       cut = i;
@@ -6064,9 +6427,15 @@ function artistSortKey(artist, album = '') {
   return sortFold(key);
 }
 
-/* Object URLs for artwork don't survive a reload, so saved tracks get theirs again at boot. */
+/* Every saved song object that can be a local file (queue, playlists, Liked Songs, Recently
+   played). Object URLs for artwork don't survive a reload, so these get theirs again once the
+   local files are read at start-up (until then they show the placeholder). */
+function localTrackRefs() {
+  return [...S.queue, ...(S.unshuffled || []), ...S.playlists.flatMap(p => p.tracks), ...S.liked, ...S.recent];
+}
+
 function hydrateLocalArt() {
-  for (const t of [...S.queue, ...S.playlists.flatMap(p => p.tracks), ...S.recent]) {
+  for (const t of localTrackRefs()) {
     if (t.localId) {
       t.art = LocalLib.artUrl(t.localId);
     }
@@ -6076,15 +6445,35 @@ function hydrateLocalArt() {
 /* ---------- importing ---------- */
 let localImporting = false;
 
+/* Only audio files count toward the 2,000-file limit (folders of cover art, booklets and
+   playlists used to fill it), and when a drop has more than that, the import says so. */
+const LOCAL_AUDIO_NAMES = /\.(opus|webm|weba|aiff?|aifc|wma)$/i;
+const isAudioName = n => !!LOCAL_EXT[localExt(n)] || LOCAL_AUDIO_NAMES.test(n);
+
 async function collectDropped(dt) {
   const files = [];
+  let audio = 0;
+  const full = () => audio >= LOCAL_MAX_FILES || files.length >= LOCAL_MAX_FILES * 5;
+  const take = f => {
+    if (full()) {
+      files.truncated = true;
+      return;
+    }
+    files.push(f);
+    if (isAudioName(f.name)) {
+      audio++;
+    }
+  };
   const walk = async (entry, depth) => {
-    if (files.length >= LOCAL_MAX_FILES || depth > LOCAL_MAX_DEPTH || !entry) {
+    if (full() || depth > LOCAL_MAX_DEPTH || !entry) {
+      if (entry && full()) {
+        files.truncated = true;
+      }
       return;
     }
     if (entry.isFile) {
       await new Promise(r => entry.file(f => {
-        files.push(f);
+        take(f);
         r();
       }, () => r()));
       return;
@@ -6097,7 +6486,8 @@ async function collectDropped(dt) {
           break;
         }
         for (const e of batch) {
-          if (files.length >= LOCAL_MAX_FILES) {
+          if (full()) {
+            files.truncated = true;
             return;
           }
           await walk(e, depth + 1);
@@ -6110,7 +6500,8 @@ async function collectDropped(dt) {
   const plain = [...(dt.files || [])];
   const entries = items.map((it, i) => ({ e: it.webkitGetAsEntry?.() || null, f: it.getAsFile?.() || plain[i] || null }));
   for (const { e, f } of entries) {
-    if (files.length >= LOCAL_MAX_FILES) {
+    if (full()) {
+      files.truncated = true;
       break;
     }
     const n = files.length;
@@ -6119,11 +6510,11 @@ async function collectDropped(dt) {
     }
     // No folder entry (or it failed): use the file itself
     if (files.length === n && f && !e?.isDirectory) {
-      files.push(f);
+      take(f);
     }
   }
   if (!entries.length) {
-    files.push(...plain.slice(0, LOCAL_MAX_FILES));
+    plain.forEach(take);
   }
   return files;
 }
@@ -6133,7 +6524,13 @@ async function importLocalFiles(files) {
     toast('Still importing the last batch…');
     return;
   }
+  const truncated = !!files.truncated || [...files].filter(f => f && isAudioName(f.name)).length > LOCAL_MAX_FILES;
   files = [...files].filter(f => f && f.size !== undefined);
+  if (truncated) {
+    // Keep the non-audio ones (they're reported) and the first 2,000 songs.
+    let n = 0;
+    files = files.filter(f => !isAudioName(f.name) || n++ < LOCAL_MAX_FILES);
+  }
   if (!files.length) {
     return;
   }
@@ -6221,7 +6618,7 @@ async function importLocalFiles(files) {
         dur: Math.round((dur || 0) * 1000),
         thumb
       };
-      const type = LOCAL_MIME[fmt]?.split(';')[0] || 'application/octet-stream';
+      const type = LOCAL_MIME[fmt].split(';')[0]; // every format that gets this far has one
       try {
         await LocalLib.add(meta, new Blob([f], { type }));
         known.add(key);
@@ -6245,7 +6642,8 @@ async function importLocalFiles(files) {
   } else if (skipped.length) {
     summary = `Nothing added. ${skipped.length} file${skipped.length === 1 ? ' was' : 's were'} skipped`;
   }
-  toast(summary + (added.length ? '. They’re in Local files.' : ''), 4200);
+  const more = truncated ? ` Only the first ${LOCAL_MAX_FILES.toLocaleString()} songs were taken: add the rest in another batch.` : '';
+  toast(summary + (added.length ? '. They’re in Local files.' : '') + more, truncated ? 8000 : 4200);
   renderSide();
   if (S.view === 'import' || S.view === 'local') {
     renderView(true);
@@ -6310,8 +6708,13 @@ function wireLocalSearch() {
   }
   let t = 0;
   const apply = () => {
+    // The page may have been left in the moment since the last key.
+    const list = $('.local-tracks');
+    if (!box.isConnected || !list) {
+      return;
+    }
     S.localQuery = box.value;
-    $('.local-tracks').innerHTML = localListHTML(localFiltered());
+    list.innerHTML = localListHTML(localFiltered());
     $('#localCount').textContent = localCountText();
   };
   box.addEventListener('input', () => {
@@ -6405,13 +6808,20 @@ function localSectionHTML() {
 
 /* Sidebar → Local files: every imported song, with search and the play buttons. */
 function viewLocal(v) {
+  if (!LocalLib.ready) {
+    v.innerHTML = `${backBtn()}<div class="loading">Loading local files</div>`;
+    return;
+  }
   const tracks = localTracks();
   if (!tracks.length) {
     v.innerHTML = backBtn() + emptyState('No local files yet', 'Drop audio files on the Import page and they show up here.',
       `<button class="btn solid" data-action="nav" data-view="import">${svg('import')}Go to Import</button>`);
     return;
   }
-  const bytes = LocalLib.list().reduce((s, m) => s + (m.size || 0), 0);
+  let bytes = 0;
+  for (const m of LocalLib.meta.values()) {
+    bytes += m.size || 0;
+  }
   const size = bytes > 1073741824 ? `${(bytes / 1073741824).toFixed(1)} GB` : `${(bytes / 1048576).toFixed(1)} MB`;
   v.innerHTML = `${backBtn()}
     <div class="local-head">
@@ -6444,7 +6854,7 @@ const isLocal = t => t?.source === 'local';
 /* Plays through the audio element (local file or a saved copy): no video, visualizer instead. */
 const playsLocal = t => isLocal(t) || !!t?._dl;
 
-async function loadLocal(t, autoplay = true) {
+async function loadLocal(t) {
   engine = 'local';
   try {
     player?.pauseVideo?.();
@@ -6457,7 +6867,7 @@ async function loadLocal(t, autoplay = true) {
   if (tok !== playToken) {
     return;
   }
-  if (!blob) {
+  if (!(blob instanceof Blob)) {
     setLoading(false);
     failStreak++;
     toast(`“${t.title}” is no longer in your local files. Skipping.`, 3600);
@@ -6478,14 +6888,12 @@ async function loadLocal(t, autoplay = true) {
   audioEl.src = localUrl;
   audioEl.volume = S.volume / 100;
   audioEl.muted = S.muted;
-  if (autoplay) {
-    audioEl.play().catch(e => {
-      if (e.name !== 'AbortError') {
-        setLoading(false);
-        toast('Couldn’t start that file: ' + e.message, 4000);
-      }
-    });
-  }
+  audioEl.play().catch(e => {
+    if (e.name !== 'AbortError') {
+      setLoading(false);
+      toast('Couldn’t start that file: ' + e.message, 4000);
+    }
+  });
   placePlayer();
 }
 
@@ -6498,6 +6906,7 @@ audioEl.addEventListener('playing', () => {
   setLoading(false);
   updateTransport();
   updateMediaSession();
+  announcePlaying();
 });
 
 audioEl.addEventListener('pause', () => {
@@ -6525,7 +6934,7 @@ audioEl.addEventListener('error', () => {
     t._dl = null;
     t._video = true;
     toast('Couldn’t play the saved copy, so playing it from YouTube', 4000);
-    playIndex(S.index, true, { count: false });
+    playIndex(S.index, { count: false });
     return;
   }
   failStreak++;
@@ -6827,7 +7236,9 @@ function vizStep(now) {
     }
   }
   vizDraw();
-  if (Viz.shown && (live || moving)) {
+  // Muted, there's nothing to show once everything has settled: the loop rests until the
+  // sound comes back (toggleMute starts it again) instead of redrawing a still picture.
+  if (Viz.shown && (hearing || moving)) {
     Viz.raf = requestAnimationFrame(vizStep);
   } else {
     Viz.last = 0;
@@ -6888,14 +7299,22 @@ function vizDraw() {
   const usable = h - padTop - Math.round(4 * dpr);
   const capH = Math.max(2, Math.round(3 * dpr));
   const base = h - Math.round(4 * dpr);
-  const grad = g.createLinearGradient(0, base, 0, padTop);
   // Colors follow height: quiet bands stay the deep color and loud ones run to the brightest
   // (cherry: red through coral-orange to gold; aqua: cyan through mint to lime; violet: purple through magenta to amber).
-  grad.addColorStop(0, C.low);
-  grad.addColorStop(0.28, C.mid);
-  grad.addColorStop(0.6, C.high);
-  grad.addColorStop(0.92, C.top);
-  const caps = [];
+  // The gradient is made once per size and palette, not every frame.
+  const gradKey = `${base}|${padTop}|${C.low}|${C.mid}|${C.high}|${C.top}`;
+  if (Viz.gradKey !== gradKey) {
+    const grad = g.createLinearGradient(0, base, 0, padTop);
+    grad.addColorStop(0, C.low);
+    grad.addColorStop(0.28, C.mid);
+    grad.addColorStop(0.6, C.high);
+    grad.addColorStop(0.92, C.top);
+    Viz.grad = grad;
+    Viz.gradKey = gradKey;
+  }
+  const grad = Viz.grad;
+  const caps = Viz.caps || (Viz.caps = []);
+  caps.length = 0;
   for (let i = 0; i < n; i++) {
     const x = Math.round(padX + i * (bw + gap));
     const bwi = Math.max(1, Math.round(padX + (i + 1) * (bw + gap) - gap) - x);
@@ -6912,13 +7331,20 @@ function vizDraw() {
     }
   }
   // All palettes use a 6 CSS-pixel cap glow: .55 alpha in dark mode, .28 in light mode.
+  // The caps are filled as one shape, so the glow is worked out once a frame rather than
+  // once per cap (it looks the same: the blur of separate caps adds up the same way).
+  if (!caps.length) {
+    return;
+  }
   g.save();
   g.fillStyle = C.peak;
   g.shadowColor = C.glow;
   g.shadowBlur = 6 * dpr;
+  g.beginPath();
   for (let k = 0; k < caps.length; k += 3) {
-    g.fillRect(caps[k], caps[k + 1], caps[k + 2], capH);
+    g.rect(caps[k], caps[k + 1], caps[k + 2], capH);
   }
+  g.fill();
   g.restore();
 }
 
@@ -6954,13 +7380,23 @@ function vizPlace(slot, showViz, showToggle) {
   }
   const r = slot.getBoundingClientRect();
   el.className = showViz ? 'viz' : '';
-  Object.assign(el.style, {
-    left: r.left + 'px',
-    top: r.top + 'px',
-    width: r.width + 'px',
-    height: r.height + 'px',
-    borderRadius: getComputedStyle(slot).borderRadius
-  });
+  // This runs on every scroll of the side panel: the stage's position is only written when
+  // it moved, and the slot's corner rounding is looked up once per slot.
+  const at = `${r.left}|${r.top}|${r.width}|${r.height}`;
+  if (Viz.placedAt !== at || Viz.placedIn !== slot) {
+    if (Viz.placedIn !== slot) {
+      Viz.radius = getComputedStyle(slot).borderRadius;
+    }
+    Viz.placedAt = at;
+    Viz.placedIn = slot;
+    Object.assign(el.style, {
+      left: r.left + 'px',
+      top: r.top + 'px',
+      width: r.width + 'px',
+      height: r.height + 'px',
+      borderRadius: Viz.radius
+    });
+  }
   const btn = $('#vizToggle');
   btn.hidden = !showToggle;
   if (showToggle) {
@@ -6970,7 +7406,9 @@ function vizPlace(slot, showViz, showToggle) {
   }
   const was = Viz.shown;
   Viz.shown = showViz;
-  if (showViz && (!was || Math.round(r.width * Viz.dpr) !== Viz.w || Math.round(r.height * Viz.dpr) !== Viz.h)) {
+  // A new size is laid out by the ResizeObserver below; here only the first showing (when
+  // the size may not have changed) needs it.
+  if (showViz && !was) {
     vizLayout();
   }
   vizKick();
@@ -6980,7 +7418,12 @@ function vizPlace(slot, showViz, showToggle) {
   Viz.el = $('#vizStage');
   Viz.canvas = $('#vizCanvas');
   Viz.g = Viz.canvas.getContext('2d');
-  new ResizeObserver(() => Viz.shown && vizLayout()).observe(Viz.el);
+  new ResizeObserver(entries => {
+    const r = entries[0].contentRect;
+    if (Viz.shown && (Math.round(r.width * Viz.dpr) !== Viz.w || Math.round(r.height * Viz.dpr) !== Viz.h)) {
+      vizLayout();
+    }
+  }).observe(Viz.el);
   audioEl.addEventListener('playing', () => {
     vizConnectAudio().then(vizKick);
   });
@@ -7682,7 +8125,6 @@ const VG = {
   frameMs: 0,       // running average of the time between frames
   settle: 0,        // frames to wait before judging the speed again
   bgKey: '',
-  size: [0, 0],
   small: [0, 0]
 };
 const VG_FLOATS = 9;          // x, y, normal x, normal y, side, half width, alpha, ramp position, ramp row
@@ -7866,6 +8308,25 @@ function vgTexture(gl) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   return t;
+}
+
+/* For the note in Settings: can this browser run the GPU styles? Answered with a throwaway
+   low-power context instead of setting the visualizer up (that asks for the fast graphics
+   card, which can wake a laptop's second GPU just for opening Settings). */
+function vgSupported() {
+  if (VG.ok !== null) {
+    return VG.ok;
+  }
+  if (VG.probe === undefined) {
+    try {
+      const gl = document.createElement('canvas').getContext('webgl', { powerPreference: 'low-power' });
+      VG.probe = !!gl;
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch {
+      VG.probe = false;
+    }
+  }
+  return VG.probe;
 }
 
 /* Set WebGL up on the stage's second canvas (first use only). False if it can't run,
@@ -9391,8 +9852,9 @@ const DL = {
   version: '',
   deno: false,
   install: {},
-  folder: '',
   items: new Map(),  // track key -> saved song
+  itemsVer: null,    // the server's version of that list (it's only sent again when it changes)
+  fails: 0,          // checks in a row that didn't reach the server
   folders: {},       // playlist id -> its folder's name in Music
   organized: true,   // false: songs saved before playlist folders still need sorting into them
   byVid: new Map(),  // YouTube id -> saved song
@@ -9427,12 +9889,20 @@ async function dlRefresh() {
   clearTimeout(DL.poll);
   let d;
   try {
-    d = await dlApi('/api/dl');
+    // The saved-songs list only comes back when it changed since the copy held here.
+    d = await dlApi('/api/dl' + (DL.itemsVer != null ? '?have=' + encodeURIComponent(DL.itemsVer) : ''));
   } catch {
-    DL.helper = 0;
+    // One missed check (the server busy for a moment) doesn't mean downloads are gone:
+    // check again, less and less often, and only give up on saved copies after three misses.
+    DL.fails++;
+    if (DL.fails >= 3) {
+      DL.helper = 0;
+    }
     dlPaintStatus();
+    DL.poll = setTimeout(dlRefresh, Math.min(60000, 2000 * 2 ** DL.fails));
     return;
   }
+  DL.fails = 0;
   const was = DL.busy;
   Object.assign(DL, {
     helper: d.helper || 0,
@@ -9441,21 +9911,23 @@ async function dlRefresh() {
     deno: !!d.deno,
     oldTools: !!d.oldTools,
     install: d.install || {},
-    folder: d.folder || '',
     queue: d.queue || [],
     hold: d.hold || null,
     size: d.size || 0,
     folders: d.folders || {},
     organized: d.organized !== false
   });
-  DL.items = new Map((d.items || []).map(i => [i.key, i]));
-  DL.byVid = new Map();
-  for (const i of d.items || []) {
-    if (i.videoId) {
-      DL.byVid.set(i.videoId, i);
-    }
-    if (i.ytId) {
-      DL.byVid.set(i.ytId, i);
+  if (Array.isArray(d.items)) {
+    DL.itemsVer = d.itemsVer ?? null;
+    DL.items = new Map(d.items.map(i => [i.key, i]));
+    DL.byVid = new Map();
+    for (const i of d.items) {
+      if (i.videoId) {
+        DL.byVid.set(i.videoId, i);
+      }
+      if (i.ytId) {
+        DL.byVid.set(i.ytId, i);
+      }
     }
   }
   DL.busy = !!DL.install.running || DL.queue.some(dlActive);
@@ -9499,7 +9971,8 @@ async function dlRefresh() {
   dlPaintStatus();
   renderSide();
   if (DL.busy) {
-    DL.poll = setTimeout(dlRefresh, 1500);
+    // Every second and a half while downloading; less often while Muse isn't on screen.
+    DL.poll = setTimeout(dlRefresh, document.hidden ? 10000 : 1500);
   }
 }
 
@@ -9528,7 +10001,7 @@ const listPlaylist = L => L?.ctx === 'playlist' ? getPl(L.pid) : L?.ctx === 'lik
 const dlParallel = () => Math.min(4, Math.max(1, Math.round(+S.settings.dlParallel || 3)));
 
 function dlPayload(t, auto) {
-  const e = S.yt[trackKey(t)];
+  const e = S.yt[ytKey(t)];
   const vid = t.ytId || e?.pin || t._cands?.[t._ci || 0]?.id || e?.c?.[0]?.id || '';
   return {
     key: trackKey(t),
@@ -9599,6 +10072,22 @@ async function dlRemove(tracks, { playlist = null } = {}) {
   dlRefresh();
 }
 
+/* A song's menu → Remove download: asks first. In a playlist it removes that playlist's copy;
+   anywhere else, every copy (the Music folder's and the playlist folders'). */
+async function dlRemoveAsk(t, playlist = null) {
+  const saved = dlSavedIn(t, playlist);
+  if (!saved) {
+    return;
+  }
+  const copies = Object.keys(saved.copies || {}).length;
+  const where = playlist
+    ? `the “${DL.folders[playlist.id] || playlist.name}” folder in Music`
+    : copies > 1 ? `your Music folder, including its copies in ${copies} playlist folders` : 'your Music folder';
+  if (await confirmBox('Remove the download?', `The saved copy of “${t.title}” will be deleted from ${where}. You can download it again any time.`, 'Remove')) {
+    dlRemove([t], { playlist });
+  }
+}
+
 /* Songs saved before playlist folders existed are sorted into them once: the server moves each
    song in a playlist into that playlist's folder (copies for songs in several). */
 async function dlOrganize() {
@@ -9617,10 +10106,32 @@ async function dlOrganize() {
       toast(`Sorted ${d.sorted} saved song${d.sorted === 1 ? '' : 's'} into playlist folders in Music`, 5000);
     }
     dlRefresh();
-  } catch { }
+  } catch {
+  } finally {
+    DL.organizing = false; // so it can run again (it used to work once per session)
+  }
 }
 
 /* Songs you keep coming back to save themselves after the third play. */
+/* Play counts are written a few seconds after a song starts (and when Muse closes) instead
+   of on every song start: the list can hold 5,000 songs. */
+let playsT = 0;
+
+function savePlaysSoon() {
+  clearTimeout(playsT);
+  playsT = setTimeout(savePlaysNow, 4000);
+}
+
+function savePlaysNow() {
+  if (playsT) {
+    clearTimeout(playsT);
+    playsT = 0;
+    store.set('playCounts', S.plays);
+  }
+}
+
+addEventListener('pagehide', savePlaysNow);
+
 function countPlay(t) {
   if (!t || isLocal(t)) {
     return;
@@ -9635,13 +10146,13 @@ function countPlay(t) {
       delete S.plays[old];
     }
   }
-  store.set('playCounts', S.plays);
+  savePlaysSoon();
   if (n >= 3 && S.settings.autoDownload !== false && DL.ready && !dlFor(t)) {
     dlTracks([t], { auto: true });
   }
 }
 
-function loadDownloaded(t, dl, autoplay = true, at = 0) {
+function loadDownloaded(t, dl, at = 0) {
   engine = 'local';
   try {
     player?.pauseVideo?.();
@@ -9655,17 +10166,20 @@ function loadDownloaded(t, dl, autoplay = true, at = 0) {
   audioEl.volume = S.volume / 100;
   audioEl.muted = S.muted;
   if (at > 0) {
+    // Only for this file: if another song starts before this one loads, the jump
+    // mustn't land on that song instead.
+    const src = audioEl.src;
     audioEl.addEventListener('loadedmetadata', () => {
-      audioEl.currentTime = at;
+      if (audioEl.src === src) {
+        audioEl.currentTime = at;
+      }
     }, { once: true });
   }
-  if (autoplay) {
-    audioEl.play().catch(e => {
-      if (e.name !== 'AbortError') {
-        setLoading(false);
-      }
-    });
-  }
+  audioEl.play().catch(e => {
+    if (e.name !== 'AbortError') {
+      setLoading(false);
+    }
+  });
   placePlayer();
 }
 
@@ -9680,7 +10194,7 @@ function playSavedCopy() {
   t._video = false;
   t._dl = dl;
   setLoading(true);
-  loadDownloaded(t, dl, true, at);
+  loadDownloaded(t, dl, at);
   renderPanel(true);
   if (S.view === 'now') {
     renderView(true);
@@ -9697,7 +10211,7 @@ function watchVideoInstead() {
   S.resumeFor = t.id;
   t._video = true;
   t._dl = null;
-  playIndex(S.index, true, { count: false });
+  playIndex(S.index, { count: false });
 }
 
 function dlButtonHTML(action, tracks, playlist = null) {
@@ -9807,19 +10321,37 @@ function dlStatusHTML() {
 /* Why downloads are paused and when they carry on. */
 function dlHoldText(hold) {
   const at = new Date(hold.until * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (hold.why === 'bot') {
+    return `YouTube asked Muse to confirm it isn’t a bot, so downloads are paused until ${at}. If it keeps happening, Update downloader below often fixes it.`;
+  }
   return hold.why === 'youtube'
     ? `YouTube asked Muse to slow down, so the rest are waiting. Trying again at ${at}.`
     : `Paused so YouTube doesn’t block downloads: it allows about 300 songs an hour without an account. Carrying on at ${at}.`;
 }
 
+/* Back on screen while downloads run: check right away (it checks less often meanwhile). */
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && DL.busy) {
+    dlRefresh();
+  }
+});
+
+/* Settings → Downloads. Redrawn only when what it says changed: redrawing it on every check
+   took the focus off its buttons and could swallow a click. */
 function dlPaintStatus() {
   const box = $('#dlStatus');
-  if (box) {
-    const open = box.querySelector('details')?.open;
-    box.innerHTML = dlStatusHTML();
-    if (open) {
-      box.querySelector('details')?.setAttribute('open', '');
-    }
+  if (!box) {
+    return;
+  }
+  const html = dlStatusHTML();
+  if (html === box._html) {
+    return;
+  }
+  box._html = html;
+  const open = box.querySelector('details')?.open;
+  box.innerHTML = html;
+  if (open) {
+    box.querySelector('details')?.setAttribute('open', '');
   }
 }
 
@@ -9864,9 +10396,9 @@ window.onYouTubeIframeAPIReady = () => {
           player.mute();
         }
         if (pendingLoad) {
-          const p = pendingLoad;
+          const id = pendingLoad;
           pendingLoad = null;
-          loadVideo(p.id, p.autoplay);
+          loadVideo(id);
         }
       },
       onStateChange: onYtState,
@@ -9875,15 +10407,15 @@ window.onYouTubeIframeAPIReady = () => {
   });
 };
 
-function loadVideo(id, autoplay = true) {
+function loadVideo(id) {
   stopLocal();
   const t = cur();
   S.loadedFor = t?.id || null;
   if (!S.ready) {
-    pendingLoad = { id, autoplay };
+    pendingLoad = id; // played as soon as the YouTube player is ready
     return;
   }
-  autoplay ? player.loadVideoById(id) : player.cueVideoById(id);
+  player.loadVideoById(id);
 }
 
 function stopPlayback() {
@@ -9898,8 +10430,9 @@ function stopPlayback() {
 }
 
 function onYtState(e) {
-  // A local file is playing; ignore the paused YouTube player
-  if (engine !== 'yt') {
+  // A local file is playing; ignore the paused YouTube player. While the next song's video
+  // is being looked up, whatever the player still reports is about the previous song.
+  if (engine !== 'yt' || lookingUp) {
     return;
   }
   const t = cur();
@@ -9914,7 +10447,7 @@ function onYtState(e) {
       seekTo(at);
     }
     if (t && t._cands && t._ci > 0 && !t.ytId) {
-      const e = S.yt[trackKey(t)];
+      const e = S.yt[ytKey(t)];
       if (e && e.c === t._cands) {
         e.pin = t._cands[t._ci].id;
         saveYtSoon();
@@ -9934,6 +10467,7 @@ function onYtState(e) {
     }
     updateTransport();
     updateMediaSession();
+    announcePlaying();
   } else if (e.data === YT.PlayerState.PAUSED) {
     S.playing = false;
     updateTransport();
@@ -9961,10 +10495,8 @@ function onYtError(e) {
     setLoading(false);
     S.playing = false;
     updateTransport();
-    const local = location.protocol === 'file:';
-    toast(local
-      ? 'YouTube playback needs the local HTTP launcher. Close this window and open start.bat.'
-      : 'YouTube blocked playback (error 153). Reload once; if it continues, make sure the address starts with http://localhost:8765/.', 9000);
+    // (Opened as a file the player never starts at all; start-up says so instead.)
+    toast('YouTube blocked playback (error 153). Reload once; if it continues, make sure the address starts with http://localhost:8765/.', 9000);
     console.error('YouTube player error 153: missing HTTP Referer / client identity', { href: location.href, protocol: location.protocol });
     return;
   }
@@ -10051,13 +10583,22 @@ function onEnded() {
   next(true);
 }
 
-async function playIndex(i, autoplay = true, { count = true } = {}) {
+/* The song whose YouTube video is being looked up right now (null when none). */
+let lookingUp = null;
+
+async function playIndex(i, { count = true } = {}) {
   if (i < 0 || i >= S.queue.length) {
+    return;
+  }
+  // Asked again (Play, Space, or a click on the song) while its video is still being
+  // looked up: the lookup that's running will start it. A second one would cost another
+  // search and count the play twice.
+  if (lookingUp && lookingUp === S.queue[i] && i === S.index) {
     return;
   }
   const tok = ++playToken;
   S.index = i;
-  save();
+  save('index');
   const t = S.queue[i];
   // Home's Recently played (switching between the video and the saved copy doesn't count).
   if (count) {
@@ -10065,11 +10606,15 @@ async function playIndex(i, autoplay = true, { count = true } = {}) {
   }
   updateTransport();
   refreshPlayingRows();
+  renderSide(); // the Queue count
+  if (S.view === 'queue') {
+    renderView(true); // its Now playing and Next up follow the song
+  }
   placePlayer();
   if (isLocal(t)) {
     t._cands = null;
     setLoading(true);
-    loadLocal(t, autoplay);
+    loadLocal(t);
     if (S.view === 'now') {
       renderView(true);
     }
@@ -10084,7 +10629,7 @@ async function playIndex(i, autoplay = true, { count = true } = {}) {
   if (dl) {
     t._cands = null;
     setLoading(true);
-    loadDownloaded(t, dl, autoplay);
+    loadDownloaded(t, dl);
     if (S.view === 'now') {
       renderView(true);
     }
@@ -10101,14 +10646,30 @@ async function playIndex(i, autoplay = true, { count = true } = {}) {
         thumb: t.art
       }];
     t._ci = 0;
-    loadVideo(t.ytId, autoplay);
+    loadVideo(t.ytId);
     if (S.view === 'now') {
       renderView(true);
     }
     return;
   }
   setLoading(true);
-  const cands = await resolveTrack(t);
+  // The previous song's video stops while this one's is found. Left playing, its Pause
+  // button and its "ended" event acted on this song: a second lookup, or skipping it.
+  try {
+    player?.stopVideo();
+  } catch { }
+  S.playing = false;
+  S.loadedFor = null;
+  updateTransport();
+  lookingUp = t;
+  let cands;
+  try {
+    cands = await resolveTrack(t);
+  } finally {
+    if (lookingUp === t) {
+      lookingUp = null;
+    }
+  }
   if (tok !== playToken) {
     return;
   }
@@ -10131,7 +10692,7 @@ async function playIndex(i, autoplay = true, { count = true } = {}) {
   }
   t._cands = cands;
   t._ci = 0;
-  loadVideo(cands[0].id, autoplay);
+  loadVideo(cands[0].id);
   if (S.view === 'now') {
     renderView(true);
   }
@@ -10218,7 +10779,7 @@ function setVolume(v) {
   if (S.muted && S.volume > 0) {
     toggleMute(false);
   }
-  save();
+  save('volume', 'muted');
   updateVolumeUI();
 }
 
@@ -10228,13 +10789,14 @@ function toggleMute(force) {
     S.muted ? player.mute() : player.unMute();
   }
   audioEl.muted = S.muted;
-  save();
+  save('muted');
   updateVolumeUI();
+  vizKick(); // the visualizer rests while muted
 }
 
 function cycleRepeat() {
   S.repeat = S.repeat === 'off' ? 'all' : S.repeat === 'all' ? 'one' : 'off';
-  save();
+  save('repeat');
   updateTransport();
   toast({ off: 'Repeat off', all: 'Repeat queue', one: 'Repeat this track' }[S.repeat], 1400);
 }
@@ -10366,9 +10928,19 @@ function updateMediaSession() {
 }
 
 if ('mediaSession' in navigator) {
+  // Play and Pause from the keyboard's media keys (or Windows' media overlay) do just that:
+  // a "pause" while already paused no longer starts the music.
   const h = {
-    play: togglePlay,
-    pause: togglePlay,
+    play: () => {
+      if (!S.playing) {
+        togglePlay();
+      }
+    },
+    pause: () => {
+      if (S.playing) {
+        togglePlay();
+      }
+    },
     previoustrack: prev,
     nexttrack: () => next()
   };
@@ -10576,6 +11148,11 @@ function renderPanel(force = false) {
   if (!body) {
     return;
   }
+  // Hidden (switched off, or the theater has the screen): drawn when it shows again.
+  if (!S.panel || S.view === 'now') {
+    panelSig = 'hidden';
+    return;
+  }
   const t = cur();
   const nextIds = S.queue.slice(S.index + 1).map(x => x.id + x.title).join(',');
   const sig = [
@@ -10596,19 +11173,25 @@ function renderPanel(force = false) {
       </div>`;
     return;
   }
-  keepUpNextScroll(body, () => {
-    body.innerHTML = `
-      <div>
-        <div class="pn-title">${esc(t.title)}</div>
-        <div class="pn-sub">${creditLine(t)}</div>
-      </div>
-      <div class="row">
-        <button class="btn ghost sm" data-action="add-current">${svg('plus')}Add to playlist</button>
-        <button class="btn ghost sm" data-action="video">${svg('theater')}Theater</button>
-      </div>
-      ${candsHTML(t, true)}
-      ${upNextHTML('Nothing queued after this.')}`;
-  });
+  dropLists('panel');
+  listOwner = 'panel';
+  try {
+    keepUpNextScroll(body, () => {
+      body.innerHTML = `
+        <div>
+          <div class="pn-title">${esc(t.title)}</div>
+          <div class="pn-sub">${creditLine(t)}</div>
+        </div>
+        <div class="row">
+          <button class="btn ghost sm" data-action="add-current">${svg('plus')}Add to playlist</button>
+          <button class="btn ghost sm" data-action="video">${svg('theater')}Theater</button>
+        </div>
+        ${candsHTML(t, true)}
+        ${upNextHTML('Nothing queued after this.')}`;
+    });
+  } finally {
+    listOwner = 'view';
+  }
 }
 
 {
@@ -10690,35 +11273,153 @@ function creditLine(t) {
 }
 
 /* ================= navigation ================= */
-function nav(view, arg = null) {
-  closeMenu();
-  if (S.view === view && S.arg === arg) {
-    renderView();
-    return;
+/* Every page has an address of its own (#/playlist/…, #/artist/…, #/search/all/radiohead)
+   in the browser's history. So the browser's Back and Forward, the mouse's back button and
+   Alt+← / Alt+→ move between Muse's pages, a reload stays on the page you were on, and
+   going back puts a page where it was scrolled. */
+const ROUTE_VIEWS = ['search', 'list', 'now', 'queue', 'playlist', 'liked', 'artist', 'album', 'import', 'local', 'settings'];
+let histN = 0; // how many Muse pages are behind this one in the browser's history
+
+function routeHash() {
+  if (S.view === 'search') {
+    const q = S.search.q.trim();
+    if (q) {
+      return `#/search/${S.search.type}/${encodeURIComponent(q)}`;
+    }
+    return S.search.type === 'all' ? '#/' : `#/search/${S.search.type}`;
   }
-  S.hist.push({ view: S.view, arg: S.arg });
-  if (S.hist.length > 60) {
-    S.hist.shift();
+  return `#/${S.view}` + (S.arg != null ? '/' + encodeURIComponent(S.arg) : '');
+}
+
+/* The page an address names, or null. */
+function parseRoute(hash) {
+  const m = String(hash || '').match(/^#\/([a-z]*)(?:\/([^/]*)(?:\/([\s\S]*))?)?$/);
+  if (!m) {
+    return null;
   }
+  const view = m[1] || 'search';
+  if (!ROUTE_VIEWS.includes(view)) {
+    return null;
+  }
+  const dec = x => {
+    try {
+      return decodeURIComponent(x);
+    } catch {
+      return x;
+    }
+  };
+  if (view === 'search') {
+    const type = SEARCH_TYPES.some(([k]) => k === m[2]) ? m[2] : 'all';
+    return { view, arg: null, q: m[3] != null ? dec(m[3]) : '', type };
+  }
+  return { view, arg: m[2] ? dec(m[2]) : null };
+}
+
+/* The history entry for the page on screen, with where it's scrolled. */
+function pageState(scroll = $('#view').scrollTop) {
+  return { muse: 1, n: histN, view: S.view, arg: S.arg, q: S.search.q, type: S.search.type, scroll };
+}
+
+/* Updates the address and the remembered scroll of the page on screen (no new entry). */
+function syncRoute() {
+  clearTimeout(routeT);
+  try {
+    history.replaceState(pageState(), '', routeHash());
+  } catch { }
+}
+
+/* Opens a page as a new step in the history. */
+function pushPage(view, arg) {
+  syncRoute(); // remember where the page you're leaving was scrolled
   S.view = view;
   S.arg = arg;
+  histN++;
+  try {
+    history.pushState(pageState(0), '', routeHash());
+  } catch { }
   renderView();
   renderSide();
   $('#view').scrollTop = 0;
 }
 
-function back() {
-  const h = S.hist.pop();
-  if (!h) {
+function nav(view, arg = null) {
+  closeMenu();
+  if (S.view === view && S.arg === arg) {
+    renderView();
+    syncRoute();
     return;
   }
-  S.view = h.view;
-  S.arg = h.arg;
-  renderView();
-  renderSide();
+  pushPage(view, arg);
 }
 
-const backBtn = () => when(S.hist.length, () => `
+function back() {
+  if (histN > 0) {
+    history.back();
+  }
+}
+
+const canGoBack = () => histN > 0;
+
+/* The scroll position is remembered as you scroll (a moment after you stop), so Forward
+   returns to it too. */
+let routeT = 0;
+$('#view').addEventListener('scroll', () => {
+  clearTimeout(routeT);
+  routeT = setTimeout(syncRoute, 350);
+}, { passive: true });
+
+addEventListener('popstate', e => {
+  const st = e.state?.muse ? e.state : parseRoute(location.hash);
+  if (!st) {
+    return;
+  }
+  closeMenu();
+  histN = e.state?.muse ? e.state.n || 0 : histN;
+  S.view = st.view;
+  S.arg = st.arg ?? null;
+  if (st.view === 'search') {
+    S.search.q = st.q || '';
+    S.search.type = st.type || 'all';
+  }
+  renderView();
+  renderSide();
+  restoreScroll(st.scroll || 0);
+});
+
+/* Back to where a page was scrolled. Pages that load their content (artists, albums) or
+   draw long lists bit by bit get there as the content arrives; scrolling yourself cancels it. */
+let scrollWant = null;
+
+function restoreScroll(top) {
+  scrollWant = top > 0 ? { top, until: Date.now() + 5000 } : null;
+  $('#view').scrollTop = top;
+  applyScrollWant();
+}
+
+function applyScrollWant() {
+  if (!scrollWant) {
+    return;
+  }
+  const v = $('#view');
+  if (Date.now() > scrollWant.until) {
+    scrollWant = null;
+    return;
+  }
+  while (v.scrollHeight < scrollWant.top + v.clientHeight && fillViewRows(true)) { }
+  v.scrollTop = scrollWant.top;
+  if (Math.abs(v.scrollTop - scrollWant.top) < 2) {
+    scrollWant = null;
+  }
+}
+
+new MutationObserver(applyScrollWant).observe($('#view'), { childList: true, subtree: true });
+for (const ev of ['wheel', 'touchstart', 'keydown', 'mousedown']) {
+  $('#view').addEventListener(ev, () => {
+    scrollWant = null;
+  }, { passive: true });
+}
+
+const backBtn = () => when(canGoBack(), () => `
   <div class="vtop">
     <button class="icon-btn" data-action="back" title="Back (Alt+←)" aria-label="Back">${svg('back')}</button>
   </div>`);
@@ -10741,7 +11442,7 @@ function renderSide() {
     </button>`).join('');
   const playlists = S.playlists.length
     ? S.playlists.map(p => `
-      <button class="side-pl ${on('playlist', p.id)}" data-action="nav" data-view="playlist" data-arg="${p.id}" data-pid="${p.id}">
+      <button class="side-pl ${on('playlist', p.id)}" data-action="nav" data-view="playlist" data-arg="${esc(p.id)}" data-pid="${esc(p.id)}">
         <span class="pl-name">${esc(p.name)}</span><span class="pl-count">${p.tracks.length}</span>
       </button>`).join('')
     : `<div class="pl-empty">No playlists yet</div>`;
@@ -10754,7 +11455,7 @@ function renderSide() {
       </button>
     </nav>`);
 
-  $('#side').innerHTML = `
+  const html = `
     <button class="brand" data-action="home" title="Home" aria-label="Muse home">
       <img class="brand-icon" src="${accentIcon()}" alt="" aria-hidden="true">
       <span class="brand-name">Muse</span>
@@ -10766,12 +11467,64 @@ function renderSide() {
       <button data-action="new-playlist" title="New playlist" aria-label="New playlist">${svg('plus')}</button>
     </div>
     <div class="pl-list">${playlists}</div>`;
+  // The sidebar is redrawn after most changes. When nothing in it changed, it's left alone;
+  // when something did, the playlist list keeps its scroll and the focused button its focus
+  // (both used to reset on every song, queue add or download update).
+  const side = $('#side');
+  if (html === side._html) {
+    return;
+  }
+  side._html = html;
+  const top = $('.pl-list', side)?.scrollTop || 0;
+  const focused = side.contains(document.activeElement) ? document.activeElement : null;
+  const key = focused && ['action', 'view', 'arg'].map(a => focused.dataset[a] || '').join('|');
+  side.innerHTML = html;
+  $('.pl-list', side).scrollTop = top;
+  if (key) {
+    $$('button', side).find(b => ['action', 'view', 'arg'].map(a => b.dataset[a] || '').join('|') === key)?.focus({ preventScroll: true });
+  }
 }
 
 /* ================= track lists ================= */
 /* Every rendered list is remembered by id so clicks on a row can find its track. */
 const LISTS = new Map();
 let listSeq = 0;
+// Whose lists these are: the page's are dropped when the page is drawn again, the side
+// panel's when the panel is (so neither has to redraw the other, and none pile up).
+let listOwner = 'view';
+
+function dropLists(owner) {
+  for (const [k, L] of LISTS) {
+    if (L.owner === owner) {
+      LISTS.delete(k);
+    }
+  }
+}
+
+/* Long lists (a 2,000-song playlist, Liked Songs, the queue) draw their first rows right
+   away and the rest as you scroll toward them; drawing every row up front took seconds.
+   A page drawn again in place (after an unlike or a removal) draws as many rows as it had. */
+const LIST_FIRST = 150;
+const LIST_MORE = 200;
+let keepRows = 0;
+
+function fillViewRows(force = false) {
+  const v = $('#view');
+  if (!force && v.scrollTop + v.clientHeight < v.scrollHeight - 1500) {
+    return false;
+  }
+  for (const tl of $$('.tl[data-list]', v)) {
+    if (moreRows(tl, LIST_MORE)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+$('#view').addEventListener('scroll', () => {
+  let n = 0;
+  while (fillViewRows() && n++ < 10) { }
+}, { passive: true });
 
 function artistCell(t) {
   if (t.artistId) {
@@ -10828,8 +11581,9 @@ function trackList(tracks, ctx, { art = true, head = true, pid = null, start = 0
   // `limit`: draw only the first rows now; moreRows() adds the rest as the list scrolls.
   // `info`: the album, mix or playlist the list is, for home's quick tiles (see noteContext).
   // `like`: a heart beside each song (search results, playlists and Liked Songs).
-  const shown = Math.min(tracks.length, limit);
-  LISTS.set(lid, { tracks, ctx, pid, start, art, shown, info, like });
+  const first = limit === Infinity ? Math.max(LIST_FIRST, keepRows) : limit;
+  const shown = Math.min(tracks.length, first);
+  LISTS.set(lid, { tracks, ctx, pid, start, art, shown, info, like, owner: listOwner });
   const c = cur();
   const playlist = listPlaylist({ ctx, pid });
   const multiDisc = ctx === 'album' && new Set(tracks.map(t => t.disc)).size > 1;
@@ -10860,9 +11614,13 @@ function moreRows(tl, count = 200) {
   const c = cur();
   const playlist = listPlaylist(L);
   const end = Math.min(L.tracks.length, L.shown + count);
+  const multiDisc = L.ctx === 'album' && new Set(L.tracks.map(t => t.disc)).size > 1;
   let html = '';
   for (let i = L.shown; i < end; i++) {
     const t = L.tracks[i];
+    if (multiDisc && t.disc !== L.tracks[i - 1]?.disc) {
+      html += `<div class="disc-sep">Disc ${esc(t.disc)}</div>`;
+    }
     const isCur = L.ctx === 'queue' ? i + L.start === S.index : sameTrack(t, c);
     html += trackRow(t, i, { lid: tl.dataset.list, ctx: L.ctx, art: L.art, start: L.start, isCur, playlist, like: L.like });
   }
@@ -10947,7 +11705,7 @@ function rowMenu(anchor, x) {
     const saved = dlSavedIn(t, playlist);
     const pending = dlPending(t, playlist);
     items.push('-', saved
-      ? { label: 'Remove download', fn: () => dlRemove([t]) }
+      ? { label: 'Remove download…', fn: () => dlRemoveAsk(t, playlist) }
       : { label: pending ? 'Downloading…' : 'Download', disabled: pending, fn: () => dlTracks([t], { playlist }) });
   }
   if (L.ctx === 'local') {
@@ -10974,7 +11732,7 @@ function rowMenu(anchor, x) {
           return;
         }
         p.tracks.splice(i, 1);
-        save();
+        save('playlists');
         renderSide();
         renderView(true);
       }
@@ -11004,18 +11762,24 @@ const VIEWS = {
 function renderView(keepScroll = false) {
   const v = $('#view');
   const top = v.scrollTop;
-  LISTS.clear();
+  keepRows = keepScroll ? Math.max(0, ...$$('.tl[data-list]', v).map(tl => LISTS.get(tl.dataset.list)?.shown || 0)) : 0;
+  dropLists('view');
   const tok = ++viewToken;
   v.classList.toggle('fixed', S.view === 'now' && innerWidth > 860);
   $('#app').classList.toggle('theater', S.view === 'now');
   $('#app').classList.toggle('nopanel', !S.panel);
   (VIEWS[S.view] || viewSearch)(v, tok);
+  keepRows = 0;
   if (keepScroll) {
     v.scrollTop = top;
   }
-  renderPanel(true);
+  renderPanel(); // only redrawn if something it shows changed
   updateTransport();
-  requestAnimationFrame(placePlayer);
+  requestAnimationFrame(() => {
+    placePlayer();
+    let n = 0;
+    while (fillViewRows() && n++ < 10) { }
+  });
 }
 
 /* A view's async work checks this before drawing, so a stale page never overwrites the current one. */
@@ -11027,7 +11791,7 @@ function albumTile(g) {
   const kind = [...(g['secondary-types'] || []), g['primary-type']].filter(Boolean)[0] || 'Release';
   const artist = credit(g['artist-credit']);
   return `
-    <button class="tile" data-action="nav" data-view="album" data-arg="${g.id}">
+    <button class="tile" data-action="nav" data-view="album" data-arg="${esc(g.id)}">
       ${artHTML(caa(g.id))}
       <div class="t1">${esc(g.title)}</div>
       <div class="t2">${esc([yr, artist || kind].filter(Boolean).join(', '))}</div>
@@ -11112,9 +11876,14 @@ function viewSearch(v) {
   } else {
     renderHome($('#results'));
   }
-  if (!S.search.q) {
-    setTimeout(() => $('#q')?.focus(), 0);
-  }
+}
+
+/* Puts the cursor in the search box (Search in the sidebar, or the / key). */
+function focusSearch() {
+  setTimeout(() => {
+    $('#q')?.focus();
+    $('#q')?.select();
+  }, 0);
 }
 
 function searchSkeleton(type) {
@@ -11149,6 +11918,8 @@ function youtubeLinkHTML(t) {
     </section>`;
 }
 
+const ytResultCache = new Map(); // YouTube tab results by query (see runSearch)
+
 async function runSearch() {
   const q = S.search.q.trim();
   const type = S.search.type;
@@ -11158,6 +11929,8 @@ async function runSearch() {
   }
   const tok = ++searchToken;
   const current = () => tok === searchToken;
+  box._html = null; // see draw() below: only redraws within this search are skipped
+  syncRoute(); // the address follows what's searched (typing doesn't add history steps)
   if (!q) {
     renderHome(box);
     return;
@@ -11177,9 +11950,22 @@ async function runSearch() {
   }
 
   if (type === 'youtube') {
-    box.innerHTML = `<div class="loading">Searching YouTube</div>`;
+    // Each YouTube search costs 100 units of the key's daily 10,000, so results are kept for
+    // half an hour: coming back to this tab (Back, the sidebar) shows them again for free.
+    const key = norm(q);
+    const hit = ytResultCache.get(key);
+    let ranked = hit && Date.now() - hit.t < 30 * 60 * 1000 ? hit.list : null;
+    if (!ranked) {
+      box.innerHTML = `<div class="loading">Searching YouTube</div>`;
+    }
     try {
-      const ranked = smartRankYoutube(await ytSearch(q, 25, false, true), q).map(ytTrackFromCand);
+      if (!ranked) {
+        ranked = smartRankYoutube(await ytSearch(q, 25), q).map(ytTrackFromCand);
+        ytResultCache.set(key, { t: Date.now(), list: ranked });
+        if (ytResultCache.size > 30) {
+          ytResultCache.delete(ytResultCache.keys().next().value);
+        }
+      }
       if (!current()) {
         return;
       }
@@ -11205,9 +11991,27 @@ async function runSearch() {
     }
     box.dataset.q = q;
     box.dataset.type = type;
+    // The results are drawn again as more arrives (the artist's discography, MusicBrainz's
+    // album kinds). Those later passes keep the sideways-scrolled rows where they were and
+    // the keyboard focus where it was, and skip the redraw when nothing changed.
     const draw = () => {
-      if (current() && box.isConnected) {
-        box.innerHTML = renderCatalog(r, type);
+      if (!current() || !box.isConnected) {
+        return;
+      }
+      const html = renderCatalog(r, type);
+      if (html === box._html) {
+        return;
+      }
+      const strips = $$('.strip, .shelf', box).map(el => el.scrollLeft);
+      const f = box.contains(document.activeElement) ? document.activeElement : null;
+      const fkey = f && [f.dataset.action, f.dataset.view, f.dataset.arg, f.dataset.type].join('|');
+      box._html = html;
+      box.innerHTML = html;
+      $$('.strip, .shelf', box).forEach((el, i) => {
+        el.scrollLeft = strips[i] || 0;
+      });
+      if (fkey) {
+        $$('button, [tabindex]', box).find(b => [b.dataset.action, b.dataset.view, b.dataset.arg, b.dataset.type].join('|') === fkey)?.focus({ preventScroll: true });
       }
     };
     draw();
@@ -11258,7 +12062,7 @@ function faceHTML(name, src, size = 46, eager = false) {
 
 function artistTile(a, eager) {
   return `
-    <button class="tile" data-action="nav" data-view="artist" data-arg="${a.id}"
+    <button class="tile" data-action="nav" data-view="artist" data-arg="${esc(a.id)}"
       data-pf="${pfArtist(a.id)}" data-pfimg="${esc(dzImg(a.picture_big))}">
       ${faceHTML(a.name, dzImg(a.picture_medium), 46, eager)}
       <div class="t1">${esc(a.name)}</div>
@@ -11268,7 +12072,7 @@ function artistTile(a, eager) {
 
 function albumTileDz(a, sub, eager) {
   return `
-    <button class="tile" data-action="nav" data-view="album" data-arg="${a.id}"
+    <button class="tile" data-action="nav" data-view="album" data-arg="${esc(a.id)}"
       data-pf="${pfAlbum(a.id)}" data-pfimg="${esc(dzImg(a.cover_big))}">
       ${artHTML(dzImg(a.cover_medium), '', eager)}
       <div class="t1">${esc(a.title)}</div>
@@ -11318,22 +12122,22 @@ function topCardHTML(top) {
   const x = top.x;
   if (top.kind === 'artist') {
     return topCard({
-      nav: `data-action="nav" data-view="artist" data-arg="${x.id}" data-pf="${pfArtist(x.id)}"`,
+      nav: `data-action="nav" data-view="artist" data-arg="${esc(x.id)}" data-pf="${pfArtist(x.id)}"`,
       image: faceHTML(x.name, dzImg(x.picture_big) || dzImg(x.picture_medium), 40, true),
       name: x.name,
       pill: 'Artist',
       sub: when(x.nb_fan, `<span>${fmtNum(x.nb_fan)} fans</span>`),
-      play: `data-action="artist-play" data-id="${x.id}"`
+      play: `data-action="artist-play" data-id="${esc(x.id)}"`
     });
   }
   if (top.kind === 'album') {
     return topCard({
-      nav: `data-action="nav" data-view="album" data-arg="${x.id}" data-pf="${pfAlbum(x.id)}"`,
+      nav: `data-action="nav" data-view="album" data-arg="${esc(x.id)}" data-pf="${pfAlbum(x.id)}"`,
       image: artHTML(dzImg(x.cover_big) || dzImg(x.cover_medium), '', true),
       name: x.title,
       pill: 'Album',
       sub: `<span>${esc(x.artist?.name || '')}</span>`,
-      play: `data-action="album-play" data-id="${x.id}"`
+      play: `data-action="album-play" data-id="${esc(x.id)}"`
     });
   }
   const t = dzTrack(x);
@@ -11469,6 +12273,8 @@ async function viewArtist(v, tok) {
 
 async function viewArtistDz(v, tok) {
   const id = S.arg;
+  // Play and Shuffle use this page's top songs, never the last artist's while these load.
+  v._artistTop = null;
   // Start every request at once; render each part as it lands.
   const pArtist = dz(`artist/${id}`);
   const pTop = dz(`artist/${id}/top?limit=10`).catch(() => null);
@@ -11531,13 +12337,15 @@ async function viewArtistDz(v, tok) {
       return;
     }
     const d = discography(classify(albums, mbMap), S.discoOrder);
-    const block = (title, list, tools = '') => when(list.length, () => `
+    // Only the first section's covers load straight away; the rest (usually below the fold)
+    // load as they scroll into view.
+    const block = (title, list, tools = '', eager = 0) => when(list.length, () => `
       <section class="rsec disco-sec">
         <div class="rsec-head">
           <h2>${title} <span class="dim" style="font-weight:500">${list.length}</span></h2>
           ${tools}
         </div>
-        ${albumGrid(list, x => albumSub(x))}
+        ${albumGrid(list, x => albumSub(x), eager)}
       </section>`);
     const order = `
       <div class="rs-tools">
@@ -11545,7 +12353,7 @@ async function viewArtistDz(v, tok) {
         <span class="dim">·</span>
         <button class="${S.discoOrder === 'desc' ? 'on' : ''}" data-action="disco-order" data-order="desc">Newest first</button>
       </div>`;
-    const html = block('Studio albums', d.studio, order)
+    const html = block('Studio albums', d.studio, order, 12)
       + block('EPs', d.ep)
       + block('Singles', d.single)
       + block('Live albums', d.live)
@@ -11582,6 +12390,9 @@ async function viewArtistDz(v, tok) {
 
 /* ================= album ================= */
 async function viewAlbum(v, tok) {
+  // Play, Shuffle and the tile they make are this album's, never the last one's while it loads.
+  v._albumTracks = null;
+  v._albumCtx = null;
   if (isMbid(S.arg)) {
     v.innerHTML = `${backBtn()}<div class="loading">Loading album</div>`;
     const id = await upgradeLegacy('album', S.arg);
@@ -11622,7 +12433,7 @@ async function viewAlbumDz(v, tok) {
         ${when(big, `<img alt="" decoding="async" fetchpriority="high" src="${esc(big)}" data-fail="hide">`)}
       </div>`;
     const artistButton = al.artist?.id
-      ? `<button class="link" data-action="nav" data-view="artist" data-arg="${al.artist.id}" data-pf="${pfArtist(al.artist.id)}">${esc(al.artist.name)}</button>`
+      ? `<button class="link" data-action="nav" data-view="artist" data-arg="${esc(al.artist.id)}" data-pf="${pfArtist(al.artist.id)}">${esc(al.artist.name)}</button>`
       : '';
 
     v.innerHTML = `${backBtn()}
@@ -11659,7 +12470,7 @@ async function viewAlbumDz(v, tok) {
             <section class="rsec" style="margin-top:40px">
               <div class="rsec-head">
                 <h2>More by ${esc(al.artist.name)}</h2>
-                <button data-action="nav" data-view="artist" data-arg="${al.artist.id}">Discography</button>
+                <button data-action="nav" data-view="artist" data-arg="${esc(al.artist.id)}">Discography</button>
               </div>
               ${albumGrid(more, x => albumSub(x), 0)}
             </section>`;
@@ -11676,6 +12487,7 @@ async function viewAlbumDz(v, tok) {
 /* ================= MusicBrainz fallbacks ================= */
 /* Used for links saved before the Deezer catalog, and for artists Deezer lacks. */
 async function viewArtistMB(v, tok) {
+  v._artistTop = null;
   const id = S.arg;
   v.innerHTML = `${backBtn()}<div class="loading">Loading artist</div>`;
   try {
@@ -11809,11 +12621,11 @@ async function viewAlbumMB(v, tok) {
       <label class="row" style="margin-left:auto;gap:8px">
         <span class="muted" style="font-size:13px">Edition</span>
         <select class="input" id="edition" style="width:auto;max-width:340px;padding:7px 10px">
-          ${rels.map(r => `<option value="${r.id}" ${r.id === relId ? 'selected' : ''}>${esc(edLabel(r))}</option>`).join('')}
+          ${rels.map(r => `<option value="${esc(r.id)}" ${r.id === relId ? 'selected' : ''}>${esc(edLabel(r))}</option>`).join('')}
         </select>
       </label>`);
     const artistButton = albArtistId
-      ? `<button class="link" data-action="nav" data-view="artist" data-arg="${albArtistId}">${esc(albArtist)}</button>`
+      ? `<button class="link" data-action="nav" data-view="artist" data-arg="${esc(albArtistId)}">${esc(albArtist)}</button>`
       : `<span>${esc(albArtist)}</span>`;
 
     v.innerHTML = `${backBtn()}
@@ -11832,6 +12644,7 @@ async function viewAlbumMB(v, tok) {
       ${playButtons('alb', { playlist: true, extra: editionPicker })}
       ${trackList(tracks, 'album', { art: false })}`;
     v._albumTracks = tracks;
+    v._albumCtx = null; // not a catalog album: playing it doesn't make a home tile
     $('#edition')?.addEventListener('change', e => {
       albumEdition.set(rgid, e.target.value);
       renderView(true);
@@ -11845,7 +12658,7 @@ async function viewAlbumMB(v, tok) {
 
 
 /* ###################################################################
-   Views: playlist, queue, now playing, import, settings.
+   Views: playlist, liked songs, queue, now playing, import, settings.
    ################################################################### */
 
 const searchButton = () =>
@@ -12024,23 +12837,36 @@ async function homeFetchDz() {
 async function homeFetchYt() {
   const region = ytRegion();
   const ids = YT_CHARTS.filter(([, where]) => where === 'global' || where === region).map(([id]) => id);
+  // A failed read (a bad or restricted key, quota used up) isn't an empty answer: if both
+  // fail it's an error (asked again in five minutes), and if one does, what came back is
+  // kept for half an hour instead of six.
+  let failed = 0;
+  let err = null;
+  const soft = p => p.catch(e => {
+    failed++;
+    err = e;
+    return { items: [] };
+  });
   const [trend, lists] = await Promise.all([
-    ytGet('videos', {
+    soft(ytGet('videos', {
       part: 'snippet,contentDetails,status',
       chart: 'mostPopular',
       videoCategoryId: '10',
       regionCode: region,
       maxResults: '24'
-    }).catch(() => ({ items: [] })),
-    ytGet('playlists', {
+    })),
+    soft(ytGet('playlists', {
       part: 'snippet,contentDetails',
       id: ids.join(','),
       maxResults: '10'
-    }).catch(() => ({ items: [] }))
+    }))
   ]);
+  if (failed === 2) {
+    throw err;
+  }
   const order = new Map(ids.map((id, i) => [id, i]));
   return {
-    at: Date.now(),
+    at: failed ? Date.now() - HOME_TTL.yt + 30 * 60e3 : Date.now(),
     trending: ytItemsToTracks(trend.items || [], region),
     charts: (lists.items || []).sort((a, b) => order.get(a.id) - order.get(b.id)).map(p => ({
       id: p.id,
@@ -12110,7 +12936,7 @@ async function homeFetchTaste(top, key) {
       }
       return true;
     }).slice(0, 16);
-    like = { artist: seed.name, id: seed.id, tracks };
+    like = { artist: seed.name, tracks };
   }
   return { at: Date.now(), key, mixes, like };
 }
@@ -12135,6 +12961,12 @@ async function homeGet(part, fetcher, sections) {
   }
 }
 
+/* A new YouTube key: home's YouTube rows are fetched again with it, right away. */
+function homeKeyChanged() {
+  Home.yt = null;
+  delete homeFailed.yt;
+}
+
 /* Refresh whatever is missing or out of date. */
 function homeLoad() {
   const now = Date.now();
@@ -12154,9 +12986,11 @@ function homeLoad() {
 /* ---------- drawing ---------- */
 /* Song cards: clicking one plays that song on its own (like a search result); ⋯ has the
    usual song menu. They're registered as a list, so the row actions work on them. */
-function songCards(tracks) {
-  const lid = 'L' + (++listSeq);
-  LISTS.set(lid, { tracks, ctx: 'search', start: 0, art: true, shown: tracks.length });
+function songCards(tracks, key) {
+  // One list per home row, under the row's name: redrawing a row (Recently played changes
+  // with every song) replaces its list instead of adding another.
+  const lid = 'H' + key;
+  LISTS.set(lid, { tracks, ctx: 'search', start: 0, art: true, shown: tracks.length, owner: 'view' });
   const c = cur();
   return tracks.map((t, i) => `
     <div class="card ${sameTrack(t, c) ? 'cur' : ''}" data-list="${lid}" data-i="${i}" data-action="row-play" role="button" tabindex="0">
@@ -12174,7 +13008,7 @@ function songCards(tracks) {
    whole thing. */
 function pageCard({ view, arg, play, art, t1, t2, round = false }) {
   return `
-    <div class="card" data-action="nav" data-view="${view}" data-arg="${esc(arg)}" role="button" tabindex="0">
+    <div class="card" data-action="nav" data-view="${esc(view)}" data-arg="${esc(arg)}" role="button" tabindex="0">
       <div class="card-art ${round ? 'round' : ''}">
         ${art}
         <button class="card-play" ${play} aria-label="Play ${esc(t1)}">${svg('play', 'f')}</button>
@@ -12231,7 +13065,7 @@ function homeSection(key) {
   const loadingTaste = !Home.taste && homeBusy.taste;
   if (key === 'recent') {
     const list = S.recent.slice(0, 20);
-    return list.length ? shelf('recent', 'Recently played', songCards(list), { more: 'recent' }) : homeSlot(key);
+    return list.length ? shelf('recent', 'Recently played', songCards(list, 'recent'), { more: 'recent' }) : homeSlot(key);
   }
   if (key === 'mixes') {
     const mixes = Home.taste?.mixes || [];
@@ -12250,7 +13084,7 @@ function homeSection(key) {
   if (key === 'like') {
     const like = Home.taste?.like;
     return like?.tracks?.length
-      ? shelf(key, like.artist, songCards(like.tracks), { kicker: 'More like' })
+      ? shelf(key, like.artist, songCards(like.tracks, key), { kicker: 'More like' })
       : homeSlot(key);
   }
   if (key === 'trending') {
@@ -12258,7 +13092,7 @@ function homeSection(key) {
     if (!list.length) {
       return loadingYt ? shelf(key, 'Trending on YouTube', skelCards()) : homeSlot(key);
     }
-    return shelf(key, 'Trending on YouTube', songCards(list), { more: 'yt:trending' });
+    return shelf(key, 'Trending on YouTube', songCards(list, key), { more: 'yt:trending' });
   }
   if (key === 'ytpl') {
     const list = Home.yt?.charts || [];
@@ -12287,7 +13121,7 @@ function homeSection(key) {
   }
   if (key === 'top') {
     const list = Home.dz?.tracks || [];
-    return list.length ? shelf(key, 'Top songs right now', songCards(list), { more: 'dz:chart' }) : homeSlot(key);
+    return list.length ? shelf(key, 'Top songs right now', songCards(list, key), { more: 'dz:chart' }) : homeSlot(key);
   }
   if (key === 'albums') {
     const list = Home.dz?.albums || [];
@@ -12369,7 +13203,7 @@ function quickTile(it) {
     nav = `data-view="playlist" data-arg="${esc(it.id)}"`;
   } else if (it.kind === 'local' || it.kind === 'liked') {
     art = '';
-    nav = `data-view="${it.kind}"`;
+    nav = `data-view="${esc(it.kind)}"`;
   } else if (it.kind === 'album') {
     art = artHTML(it.art);
     nav = `data-view="album" data-arg="${esc(it.id)}"`;
@@ -12386,7 +13220,7 @@ function quickTile(it) {
     <div class="qt" data-action="nav" ${nav} role="button" tabindex="0">
       ${artBox}
       <span class="qt-name">${esc(it.name)}</span>
-      <button class="qt-play" data-action="home-play" data-kind="${it.kind}" data-id="${esc(it.id)}" aria-label="Play ${esc(it.name)}">${svg('play', 'f')}</button>
+      <button class="qt-play" data-action="home-play" data-kind="${esc(it.kind)}" data-id="${esc(it.id)}" aria-label="Play ${esc(it.name)}">${svg('play', 'f')}</button>
     </div>`;
 }
 
@@ -12434,8 +13268,8 @@ function homeUpdate(...keys) {
 }
 
 /* The scroll arrows show only where there's more to see. */
-function shelfEdges(root = document) {
-  for (const s of $$('.shelf', root)) {
+function shelfEdges() {
+  for (const s of $$('.shelf')) {
     const w = s.parentElement;
     w.classList.toggle('can-prev', s.scrollLeft > 4);
     w.classList.toggle('can-next', s.scrollLeft + s.clientWidth < s.scrollWidth - 4);
@@ -12577,7 +13411,6 @@ async function collLoad(arg) {
   } else {
     throw new Error('Unknown page');
   }
-  c.arg = arg;
   c.at = Date.now();
   c.rowCtx ||= 'collection';
   if (!c.noCache) {
@@ -12806,22 +13639,26 @@ function viewNow(v) {
   const poster = (playsLocal(t) || S.loadedFor !== t.id) && t.art ? `background-image:url('${esc(bigArt(t.art))}')` : '';
   const vizMode = playsLocal(t) && S.stageMode !== 'art';
 
-  v.innerHTML = `
-    <div class="now">
-      <div class="now-stage" style="${poster}" aria-label="Video"></div>
-      <aside class="now-side">
-        <div class="now-meta">
-          <h1>${esc(t.title)}</h1>
-          <div class="sub">${creditLine(t)}</div>
-        </div>
-        <div class="row">
-          <button class="btn ghost" data-action="add-current">${svg('plus')}Add to playlist</button>
-          ${when(!playsLocal(t) || vizMode, () => `<button class="btn ghost" data-action="video-full">${svg('full')}${vizMode ? 'Fullscreen visualizer' : 'Fullscreen video'}</button>`)}
-        </div>
-        ${candsHTML(t, false)}
-        ${upNextHTML('')}
-      </aside>
-    </div>`;
+  // Like the side panel's, the Up next list keeps its scroll when the theater is redrawn
+  // for the same song (a removal, another video match, the stage switch).
+  keepUpNextScroll(v, () => {
+    v.innerHTML = `
+      <div class="now">
+        <div class="now-stage" style="${poster}" aria-label="Video"></div>
+        <aside class="now-side">
+          <div class="now-meta">
+            <h1>${esc(t.title)}</h1>
+            <div class="sub">${creditLine(t)}</div>
+          </div>
+          <div class="row">
+            <button class="btn ghost" data-action="add-current">${svg('plus')}Add to playlist</button>
+            ${when(!playsLocal(t) || vizMode, () => `<button class="btn ghost" data-action="video-full">${svg('full')}${vizMode ? 'Fullscreen visualizer' : 'Fullscreen video'}</button>`)}
+          </div>
+          ${candsHTML(t, false)}
+          ${upNextHTML('')}
+        </aside>
+      </div>`;
+  });
 }
 
 /* ================= import ================= */
@@ -12970,15 +13807,15 @@ function viewSettings(v) {
   themeSel.value = S.theme;
   themeSel.onchange = () => {
     S.theme = themeSel.value;
-    save();
+    save('theme');
     applyTheme();
   };
   const vizSel = $('#vizStyleSel');
   vizSel.value = vizStyle();
-  $('#vizStyleNote').hidden = vgReady();
+  $('#vizStyleNote').hidden = vgSupported();
   vizSel.onchange = () => {
     S.settings.vizStyle = vizSel.value;
-    save();
+    save('settings');
     if (Viz.shown) {
       vizDraw();
       vizKick();
@@ -12988,22 +13825,22 @@ function viewSettings(v) {
   accentSel.value = accentName();
   accentSel.onchange = () => {
     S.accent = accentSel.value;
-    save();
+    save('accent');
     applyTheme();
   };
   $('#dlAuto').onchange = e => {
     S.settings.autoDownload = e.target.checked;
-    save();
+    save('settings');
   };
   $('#dlPlay').onchange = e => {
     S.settings.playDownloads = e.target.checked;
-    save();
+    save('settings');
   };
   const parallelSel = $('#dlParallel');
   parallelSel.value = String(dlParallel());
   parallelSel.onchange = () => {
     S.settings.dlParallel = +parallelSel.value;
-    save();
+    save('settings');
     // Applies right away, even to downloads already running.
     dlApi('/api/dl/config', { parallel: dlParallel() }).then(dlRefresh).catch(() => { });
   };
@@ -13069,14 +13906,38 @@ async function spImportLink(text) {
       art: x.art || (d.type === 'album' ? d.cover || '' : ''),
       source: 'spotify'
     }));
-    const p = newPlaylist(d.name || 'Spotify import', tracks);
-    p.cover = d.cover || '';
-    save();
-    // d.partial: Spotify only let the helper read part of a long playlist.
-    const msg = d.partial
-      ? `Imported ${tracks.length}${d.total > tracks.length ? ' of ' + d.total : ''} songs into ${p.name}. Spotify only shared the first ${tracks.length} this time; import the link again later to try for the rest.`
-      : `Imported ${tracks.length} songs into ${p.name}.`;
-    toast(msg, d.partial ? 9000 : 3500);
+    // Importing a link again (as a partial import suggests) updates the playlist it made
+    // before, adding the songs it's missing, instead of making a second one.
+    const source = `spotify:${link.kind}:${link.id}`;
+    let p = S.playlists.find(x => x.source === source);
+    let added = tracks.length;
+    if (p) {
+      const fresh = tracks.filter(t => !p.tracks.some(x => queueSameTrack(x, t)));
+      added = fresh.length;
+      p.tracks.push(...fresh.map(clean));
+      p.cover ||= d.cover || '';
+    } else {
+      p = newPlaylist(d.name || 'Spotify import', tracks);
+      p.cover = d.cover || '';
+      p.source = source;
+    }
+    save('playlists');
+    renderSide();
+    // d.partial: Spotify only let the helper read part of a long playlist. Songs Spotify
+    // leaves out entirely (your own local files, songs taken off Spotify) are counted too.
+    const missing = Math.max(0, (d.total || 0) - d.tracks.length);
+    let msg;
+    if (d.partial) {
+      msg = `Imported ${tracks.length}${d.total > tracks.length ? ' of ' + d.total : ''} songs into ${p.name}. Spotify only shared the first ${tracks.length} this time; import the link again later to try for the rest.`;
+    } else if (p.source === source && added !== tracks.length) {
+      msg = added ? `Updated ${p.name}: added ${added} new song${added === 1 ? '' : 's'}.` : `${p.name} is already up to date.`;
+    } else {
+      msg = `Imported ${tracks.length} songs into ${p.name}.`;
+    }
+    if (missing && !d.partial) {
+      msg += ` ${missing} song${missing === 1 ? '' : 's'} on Spotify couldn’t come over (local files, or no longer on Spotify).`;
+    }
+    toast(msg, d.partial || missing ? 9000 : 3500);
     nav('playlist', p.id);
     fillFromDeezer(p.id);
   } finally {
@@ -13097,7 +13958,7 @@ async function fillFromDeezer(playlistId) {
       return;
     }
     lastPaint = Date.now();
-    save();
+    save('playlists');
     if (S.view === 'playlist' && S.arg === playlistId) {
       renderView(true);
     }
@@ -13168,18 +14029,33 @@ function csvRow(line) {
   return out.map(s => s.trim());
 }
 
+/* The artist column: "Artist Name(s)" or "Artist" itself before anything else that mentions
+   an artist. (Exportify puts "Artist URI(s)" first, which made every artist import as a
+   spotify:artist: code; an "Album Artist" column could win the same way.) */
+function artistColumn(head) {
+  const exact = head.findIndex(h => /^(artist name\(s\)|artist names?|artists?|artist\(s\)|performer)$/.test(h));
+  if (exact >= 0) {
+    return exact;
+  }
+  const named = head.findIndex(h => /artist/.test(h) && !/uri|url|\bid\b|album artist/.test(h));
+  return named >= 0 ? named : head.findIndex(h => /artist/.test(h));
+}
+
 function parseTracklist(text) {
-  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+  const lines = text.replace(/^\ufeff/, '').split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#'));
   if (!lines.length) {
     return [];
   }
-  const head = csvRow(lines[0]).map(h => h.toLowerCase());
-  const ti = head.findIndex(h => /^(track name|track|title|song|song name|name)$/.test(h));
-  const ai = head.findIndex(h => /artist/.test(h));
+  // Rows copied from a spreadsheet are separated by tabs, CSV files by commas.
+  const tabs = lines[0].includes('\t');
+  const cells = l => tabs ? l.split('\t').map(x => x.trim()) : csvRow(l);
+  const head = cells(lines[0]).map(h => h.toLowerCase());
+  const ti = head.findIndex(h => /^(track name|track|title|song|song name|song title|track title|name)$/.test(h));
+  const ai = artistColumn(head);
   if (lines.length > 1 && ti >= 0 && ai >= 0) {
-    const al = head.findIndex(h => /^(album name|album)$/.test(h));
-    const di = head.findIndex(h => /duration/.test(h));
-    return lines.slice(1).map(csvRow).filter(c => c[ti]).map(c => {
+    const al = head.findIndex(h => /^(album name|album|album title)$/.test(h));
+    const di = head.findIndex(h => /^(duration|length)|^time$/.test(h));
+    return lines.slice(1).map(cells).filter(c => c[ti]).map(c => {
       let dur = +c[di] || 0;
       if (dur && dur < 5000) {
         dur *= 1000;
@@ -13195,17 +14071,20 @@ function parseTracklist(text) {
   }
   return lines.map(l => {
     l = l.replace(/^\d+[.)]\s*/, '').replace(/\s*[\(\[]?\d{1,2}:\d{2}[\)\]]?$/, '');
+    // A spreadsheet row: artist, then title.
+    const t = l.split('\t').map(x => x.trim()).filter(Boolean);
+    if (t.length >= 2) {
+      return mkTrack({ artist: t[0], title: t[1], source: 'text' });
+    }
     let m = l.match(/^(.+?)\s+[-–—]\s+(.+)$/);
     if (m) {
       return mkTrack({ artist: m[1], title: m[2], source: 'text' });
     }
-    m = l.match(/^(.+?)\s+by\s+(.+)$/i);
+    // "Title by Artist": a lowercase "by", the last one, so "Stand By Me" stays a title and
+    // "Stand By Me by Ben E. King" splits in the right place.
+    m = l.match(/^(.+)\s+by\s+(.+?)$/);
     if (m) {
       return mkTrack({ title: m[1], artist: m[2], source: 'text' });
-    }
-    const t = l.split('\t');
-    if (t.length >= 2) {
-      return mkTrack({ artist: t[0], title: t[1], source: 'text' });
     }
     return mkTrack({ title: l, artist: '', source: 'text' });
   });
@@ -13238,17 +14117,25 @@ function listOp(op, tracks, el, playlist = null, ctx = null) {
 }
 
 const A = {
-  nav: el => nav(el.dataset.view, el.dataset.arg || null),
-  back: () => back(),
-  // The logo and name go home (the search page with nothing typed).
-  home: () => {
-    S.search.q = '';
-    if (S.view === 'search') {
-      renderView();
-    } else {
-      nav('search');
+  nav: el => {
+    nav(el.dataset.view, el.dataset.arg || null);
+    // Search in the sidebar puts you in the search box. (Home itself doesn't take the
+    // keyboard: at launch Space should play, not type a space.)
+    if (el.dataset.view === 'search') {
+      focusSearch();
     }
-    $('#view').scrollTop = 0;
+  },
+  back: () => back(),
+  // The logo and name go home (the search page with nothing typed), as a new step in the
+  // history so Back returns to the results you were on.
+  home: () => {
+    if (S.view === 'search' && !S.search.q.trim()) {
+      $('#view').scrollTop = 0;
+      return;
+    }
+    syncRoute();
+    S.search.q = '';
+    pushPage('search', null);
   },
   'home-play': el => homePlay(el.dataset.kind, el.dataset.id),
   shelf: el => {
@@ -13262,11 +14149,19 @@ const A = {
       return;
     }
     if (el.dataset.op === 'save') {
+      // Saved once: a second click (or a double-click) opens the copy that's already there.
+      const source = 'coll:' + S.arg;
+      const have = S.playlists.find(x => x.source === source);
+      if (have) {
+        toast(`“${have.name}” is already in your playlists`);
+        return;
+      }
       const p = newPlaylist(c.title, c.tracks);
+      p.source = source;
       if (c.coverUrl) {
         p.cover = c.coverUrl;
-        save();
       }
+      save('playlists');
       toast(`Saved “${c.title}” to your playlists`);
       return;
     }
@@ -13325,7 +14220,7 @@ const A = {
   video: () => {
     if (S.view !== 'now') {
       nav('now');
-    } else if (S.hist.length) {
+    } else if (canGoBack()) {
       back();
     } else {
       nav('search');
@@ -13348,7 +14243,7 @@ const A = {
   },
   'toggle-panel': () => {
     S.panel = !S.panel;
-    save();
+    save('panel');
     $('#app').classList.toggle('nopanel', !S.panel);
     if (S.view === 'settings') {
       renderView(true);
@@ -13470,17 +14365,17 @@ const A = {
   },
   'disco-order': el => {
     S.discoOrder = el.dataset.order;
-    save();
+    save('discoOrder');
     $('#view')._redrawDisco?.();
   },
+  // A search tab is a step in the history, so Back returns to the tab you were on.
   stype: el => {
-    S.search.type = el.dataset.type;
-    S.search.q = $('#q')?.value ?? S.search.q;
-    if (S.view !== 'search') {
-      nav('search');
-    } else {
-      renderView();
+    if (S.view === 'search') {
+      S.search.q = $('#q')?.value ?? S.search.q;
+      syncRoute();
     }
+    S.search.type = el.dataset.type;
+    pushPage('search', null);
   },
   'yt-link': el => {
     const t = $('#results')?._yt;
@@ -13519,7 +14414,7 @@ const A = {
             const n = await ask('Rename playlist', { value: p.name });
             if (n) {
               p.name = n;
-              save();
+              save('playlists');
               if (DL.folders[p.id]) { // its downloads folder follows the new name
                 dlApi('/api/dl/folder', { pl: p.id, name: n }).then(dlRefresh).catch(() => { });
               }
@@ -13546,10 +14441,14 @@ const A = {
             const kept = DL.folders[p.id] ? ` Its downloaded songs stay in the “${DL.folders[p.id]}” folder in Music.` : '';
             if (await confirmBox('Delete playlist?', `“${p.name}” and its ${p.tracks.length} tracks will be removed. This can’t be undone.${kept}`)) {
               S.playlists = S.playlists.filter(x => x !== p);
-              save();
-              S.hist = S.hist.filter(h => h.arg !== p.id);
-              S.view = 'search';
-              S.arg = null;
+              save('playlists');
+              // Its page becomes home (Back to it would only say "Playlist not found").
+              if (S.view === 'playlist' && S.arg === p.id) {
+                S.view = 'search';
+                S.arg = null;
+                S.search.q = '';
+                syncRoute();
+              }
               renderSide();
               renderView();
               toast('Playlist deleted');
@@ -13577,7 +14476,7 @@ const A = {
     t._ci = k;
     // Remember the pick for next time
     if (!t.ytId) {
-      const e = S.yt[trackKey(t)];
+      const e = S.yt[ytKey(t)];
       if (e) {
         e.pin = list[k].id;
         saveYtSoon();
@@ -13597,14 +14496,14 @@ const A = {
       return;
     }
     try {
-      const raw = await ytSearch(q, 15, false, true);
+      const raw = await ytSearch(q, 15);
       if (!raw.length) {
         toast('No videos matched that search');
         return;
       }
       const res = rankCands(raw, t).slice(0, 10);
       if (!t.ytId) {
-        ytPut(trackKey(t), res, { pin: res[0].id });
+        ytPut(ytKey(t), res, { pin: res[0].id });
       }
       t._cands = res;
       t._ci = 0;
@@ -13628,7 +14527,8 @@ const A = {
   },
   'save-yt': () => {
     S.settings.ytKey = $('#ytKey').value.trim();
-    save();
+    save('settings');
+    homeKeyChanged();
     toast('YouTube key saved');
   },
   'test-yt': async () => {
@@ -13642,7 +14542,8 @@ const A = {
       const j = await r.json();
       if (r.ok) {
         S.settings.ytKey = key;
-        save();
+        save('settings');
+        homeKeyChanged();
         toast(location.protocol === 'file:' ? 'API key works. For playback, close this file and launch start.bat.' : 'API key works and playback environment is ready');
       } else {
         toast(/referr?er/i.test(j.error?.message || '') ? `This key doesn’t allow ${location.origin}. Add ${location.origin}/* to its website restrictions in Google Cloud.` : 'YouTube says: ' + (j.error?.message || r.status), 7000);
@@ -13660,7 +14561,6 @@ const A = {
     }
   },
 
-  copy: el => copyText(el.dataset.text, 'Copied'),
   'export-lib': () => {
     const backup = {
       app: 'muse',
@@ -13698,16 +14598,33 @@ $('#fileIn').addEventListener('change', async (e) => {
   try {
     const j = JSON.parse(await f.text());
     const pls = Array.isArray(j.playlists) ? j.playlists : [];
+    // A playlist that's already here (same id, as when the same backup is restored twice)
+    // only gets the songs it's missing, instead of a second copy of the whole playlist.
+    let added = 0;
+    let updated = 0;
     for (const p of pls) {
       if (!p || !Array.isArray(p.tracks)) {
         continue;
       }
+      const tracks = p.tracks.map(t => clean(mkTrack(t)));
+      const have = typeof p.id === 'string' && SAFE_ID.test(p.id) ? getPl(p.id) : null;
+      if (have) {
+        const missing = tracks.filter(t => !have.tracks.some(x => queueSameTrack(x, t)));
+        if (missing.length) {
+          have.tracks.push(...missing);
+          updated++;
+        }
+        continue;
+      }
       S.playlists.push({
-        id: uid(),
+        id: typeof p.id === 'string' && SAFE_ID.test(p.id) ? p.id : uid(),
         name: String(p.name || 'Restored playlist'),
-        tracks: p.tracks.map(t => clean(mkTrack(t))),
-        created: p.created || Date.now()
+        tracks,
+        created: p.created || Date.now(),
+        ...(typeof p.cover === 'string' && p.cover.startsWith('https://') ? { cover: p.cover } : {}),
+        ...(typeof p.source === 'string' ? { source: p.source } : {})
       });
+      added++;
     }
     // Liked songs from the backup join yours (each song once), newest first.
     let likedAdded = 0;
@@ -13728,7 +14645,8 @@ $('#fileIn').addEventListener('change', async (e) => {
     renderSide();
     refreshLikes();
     const likedNote = likedAdded ? ` and ${likedAdded} liked song${likedAdded === 1 ? '' : 's'}` : '';
-    toast(`Restored ${pls.length} playlist${pls.length === 1 ? '' : 's'}${likedNote}`);
+    const updNote = updated ? `, updated ${updated} you already had` : '';
+    toast(`Restored ${added} playlist${added === 1 ? '' : 's'}${updNote}${likedNote}`);
   } catch (err) {
     toast('That file isn’t a valid backup: ' + err.message, 5000);
   }
@@ -13854,14 +14772,14 @@ document.addEventListener('drop', e => {
       return;
     }
     moveItem(p.tracks, from, to);
-    save();
+    save('playlists');
     renderView(true);
   } else {
     const s = drag.L.start || 0;
     const id = cur()?.id;
     moveItem(S.queue, from + s, to + s);
     S.index = S.queue.findIndex(t => t.id === id);
-    save();
+    queueChanged();
     renderView(true);
   }
 });
@@ -13876,25 +14794,36 @@ document.addEventListener('keydown', e => {
     e.target.click();
     return;
   }
-  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+  // Typing is a text box or a list. Sliders and checkboxes aren't: after clicking the seek
+  // or volume slider the shortcuts keep working, and ←/→ seek 5 s instead of nudging it.
+  const el = e.target;
+  const typing = el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable
+    || (el.tagName === 'INPUT' && !/^(range|checkbox|radio|button|submit|color)$/.test(el.type));
   if (e.key === 'Escape') {
     closeMenu();
     if (typing) {
-      e.target.blur();
+      el.blur();
     }
     return;
   }
-  if (typing || e.ctrlKey || e.metaKey) {
+  // Alt+← is Back between Muse's pages (also from the search box), but never out of Muse.
+  if (e.altKey && !e.ctrlKey && !e.metaKey && e.key === 'ArrowLeft') {
+    e.preventDefault();
+    back();
     return;
   }
-  if (e.altKey) {
-    if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      back();
-    }
+  if (typing || e.ctrlKey || e.metaKey || e.altKey) {
+    return;
+  }
+  // An open menu has the keyboard: Space and Enter pick the focused item.
+  if (!$('#menu').hidden && $('#menu').contains(el)) {
     return;
   }
   const k = e.key;
+  // Holding a key down repeats only the ones meant to (seeking and volume).
+  if (e.repeat && !/^Arrow/.test(k)) {
+    return;
+  }
   if (k === ' ') {
     e.preventDefault();
     togglePlay();
@@ -13931,10 +14860,7 @@ document.addEventListener('keydown', e => {
     if (S.view !== 'search') {
       nav('search');
     }
-    setTimeout(() => {
-      $('#q')?.focus();
-      $('#q')?.select();
-    }, 0);
+    focusSearch();
   }
 });
 
@@ -14009,10 +14935,21 @@ async function unpackLibrary(str) {
 /* The incoming library is the newer one, so it wins; anything only present here is kept.
    If this address already sent its library away earlier, its playlists are stale copies
    and are replaced outright (so playlists deleted since then don't come back). */
+const MOVE_KEYS = /^mp\.(queue|index|shuffle|unshuffled|repeat|volume|muted|panel|theme|accent|playlists|liked|settings|discoOrder|ytcache|recent|recentCtx|playCounts|artistImages|artistIds|legacyIds|mbKinds2|stageMode|homeCache)$/;
+
 function applyIncomingLibrary(data) {
   const stale = store.get('movedTo127', false);
   for (const k in data) {
     const incoming = data[k];
+    // Only Muse's own keys, holding valid saved data, are taken.
+    if (!MOVE_KEYS.test(k) || typeof incoming !== 'string') {
+      continue;
+    }
+    try {
+      JSON.parse(incoming);
+    } catch {
+      continue;
+    }
     const have = stale && k === 'mp.playlists' ? null : localStorage.getItem(k);
     try {
       if (have != null && k === 'mp.playlists') {
@@ -14139,10 +15076,10 @@ async function settleAddress() {
       try {
         payload = await packLibrary();
         localFiles = await countLocalFiles();
+        store.set('movedHome', true); // only once it's packed, so a failed try runs again next time
       } catch (e) {
         console.warn('Library hand-off failed', e);
       }
-      store.set('movedHome', true);
     }
     const hash = payload ? `#bbmove=${payload}&local=${localFiles}` : (/bbask/.test(location.hash) ? '#bbmove=none' : '');
     location.replace(`${homeOrigin()}${location.pathname}${location.search}${hash}`);
@@ -14155,6 +15092,18 @@ async function settleAddress() {
   const m = location.hash.match(/bbmove=([^&]*)(?:&local=(\d+))?/);
   if (m) {
     history.replaceState(null, '', location.pathname + location.search);
+    // Only Muse itself, forwarding from the old address, may hand a library over. Without
+    // this check any web page could link here with a made-up "library" that replaced your
+    // settings, likes and queue. The browser names the page a link came from, and a page
+    // can't pretend to be http://127.0.0.1:8765.
+    let from = '';
+    try {
+      from = new URL(document.referrer).origin;
+    } catch { }
+    if (from !== oldOrigin()) {
+      console.warn('Ignored a library hand-off that didn’t come from Muse’s old address:', document.referrer || '(no referrer)');
+      return false;
+    }
     store.set('homeChecked', true);
     if (m[1] && m[1] !== 'none') {
       try {
@@ -14178,6 +15127,92 @@ async function settleAddress() {
   return false;
 }
 
+/* ================= other Muse windows ================= */
+/* Two Muse windows share one library (running start.bat while Muse is open makes a second
+   one). Each window writes only what it changed (see save), and takes in what the other one
+   saved: playlists, liked songs, settings, theme and accent, home's quick tiles and video
+   matches. Before, every save wrote the whole library, so a volume change in one window
+   could wipe out a playlist just made in the other. The queue and what's playing stay each
+   window's own, and only one window plays at a time: starting a song pauses the other. */
+const SYNC_KEYS = {
+  playlists: v => {
+    S.playlists = v;
+    sanitizeLibrary();
+    renderSide();
+    if (S.view === 'playlist' || S.view === 'search') {
+      renderView(true);
+    }
+  },
+  liked: v => {
+    S.liked = Array.isArray(v) ? v : [];
+    likedKeys = new Set(S.liked.map(likeKey));
+    refreshLikes();
+    homeUpdate('quick');
+  },
+  settings: v => {
+    S.settings = Object.assign({ ytKey: '' }, v);
+    if (S.view === 'settings') {
+      renderView(true);
+    }
+  },
+  theme: v => {
+    S.theme = v;
+    applyTheme();
+  },
+  accent: v => {
+    S.accent = v;
+    applyTheme();
+  },
+  recentCtx: v => {
+    S.recentCtx = v;
+    sanitizeLibrary();
+    homeUpdate('quick');
+  },
+  ytcache: v => {
+    const inc = migrateYt(v);
+    for (const k in inc) {
+      if (!S.yt[k] || (inc[k].t || 0) > (S.yt[k].t || 0)) {
+        S.yt[k] = inc[k];
+      }
+    }
+  }
+};
+
+addEventListener('storage', e => {
+  const k = String(e.key || '').replace(/^mp\./, '');
+  const apply = SYNC_KEYS[k];
+  // A change this window hasn't written yet is newer, and wins when it's written.
+  if (!apply || e.newValue == null || !e.key.startsWith('mp.') || dirty.has(k)) {
+    return;
+  }
+  let v;
+  try {
+    v = JSON.parse(e.newValue);
+  } catch {
+    return;
+  }
+  apply(v);
+});
+
+const museChannel = 'BroadcastChannel' in window ? new BroadcastChannel('muse') : null;
+
+function announcePlaying() {
+  museChannel?.postMessage({ type: 'playing' });
+}
+
+museChannel?.addEventListener('message', e => {
+  if (e.data?.type !== 'playing' || !S.playing) {
+    return;
+  }
+  if (engine === 'local') {
+    audioEl.pause();
+  } else {
+    try {
+      player?.pauseVideo();
+    } catch { }
+  }
+});
+
 /* Anything the security policy blocks is logged, so a new service is easy to spot. */
 document.addEventListener('securitypolicyviolation', e => console.warn('Blocked by Muse security policy:', e.violatedDirective, e.blockedURI));
 
@@ -14192,14 +15227,40 @@ document.addEventListener('securitypolicyviolation', e => console.warn('Blocked 
   }
   if ('spClientId' in S.settings) {
     delete S.settings.spClientId;
-    save();
+    save('settings');
   }
-  await LocalLib.init();
-  hydrateLocalArt();
+  // The page in the address: a reload stays on the page you were on.
+  const route = parseRoute(location.hash);
+  if (route) {
+    S.view = route.view;
+    S.arg = route.arg;
+    if (route.view === 'search') {
+      S.search.q = route.q;
+      S.search.type = route.type;
+    }
+  }
+  histN = history.state?.muse ? history.state.n || 0 : 0;
+  const scrolled = history.state?.muse ? history.state.scroll || 0 : 0;
+  // Muse draws first and reads the local files' list (with their thumbnails) right after,
+  // instead of keeping the window blank until a large library has loaded.
+  hydrateLocalArt(); // last session's picture addresses are dead: placeholders until then
   applyTheme();
   renderSide();
   renderView();
   updateTransport();
+  syncRoute();
+  restoreScroll(scrolled);
+  LocalLib.init().then(() => {
+    hydrateLocalArt();
+    renderSide();
+    updateTransport();
+    renderPanel(true);
+    if (LocalLib.meta.size && S.view !== 'search' && S.view !== 'artist' && S.view !== 'album' && S.view !== 'list') {
+      renderView(true);
+    } else if (S.view === 'local') {
+      renderView(true);
+    }
+  });
   if (store.get('movedNotice', false)) {
     store.set('movedNotice', false);
     const files = store.get('localPending', 0);
