@@ -13,6 +13,7 @@ Muse is a local music player that combines catalog search, YouTube playback, loc
 - Use the now-playing panel, theater view, fullscreen, and keyboard shortcuts.
 - Choose dark, light, or system mode with Cherry, Aqua, or Muse Violet accents in **Settings → Appearance**. The full color reference is in `assets/palette.html`.
 - Show an audio-reactive visualizer for local and downloaded files, in nine styles. YouTube tracks show their video instead.
+- Shape the sound of local and downloaded songs with a seven-band equalizer and presets in **Settings → Equalizer**.
 - Back up and restore playlists and saved video matches.
 
 ## Setup
@@ -136,6 +137,31 @@ Choose a style in **Settings → Appearance → Visualizer**:
 
 The styles adjust to each song’s loudness and follow light or dark mode. All of them follow your accent color (Muse Violet, Cherry or Aqua); in Muse Violet, Orb and Field also use its cyan. Every style except the bars is drawn on the graphics card (WebGL) so it stays smooth at full screen; if a browser has WebGL turned off, the bars show instead.
 
+## Equalizer
+
+**Settings → Equalizer** shapes the sound of local files and saved songs. YouTube videos play inside YouTube’s own player, which Muse can’t change, so keep **Play saved songs from the Music folder** on in Settings → Downloads to hear the equalizer on songs you’ve saved.
+
+- **Bands:** seven, from −12 to +12 dB: 60 Hz (sub-bass), 150 Hz (bass), 400 Hz (low mids), 1 kHz (mids), 2.4 kHz (presence), 6 kHz (brilliance) and 15 kHz (air).
+- **Adjusting:** drag a dot, or press anywhere on the curve to bring the nearest band there; it catches at 0 dB. From the keyboard, Tab to a dot, then use ↑ and ↓ for half a decibel or Page Up and Page Down for 3. The curve is the equalizer’s real response, so what you see is what you hear.
+- **Presets:** a few, each clearly different (see the table below). Moving a dot makes your own **Custom** curve, which stays in the list while you try presets. **Reset** goes back to flat.
+- **On and off:** the switch beside the title. Changing anything turns the equalizer on.
+- **Volume:** raising a band turns the overall volume down by the same amount, so loud songs don’t distort. The presets keep their boosts modest to keep that small; turn the volume up a little to compare them with Flat at the same loudness.
+
+| Preset | What it does | Good for |
+|---|---|---|
+| Flat | Nothing: the song as it was mastered | Everything |
+| Bass boost | Deep bass up about 5 dB; the upper bass stays clean, so it thumps without booming | More low end on any music |
+| Treble boost | Detail and air up 2.5–3.5 dB from 4 kHz | Dull recordings, warm headphones |
+| Vocal boost | Brings voices forward (1–4 kHz up) and turns down the bass that masks them | Singers, podcasts, audiobooks |
+| Low volume | Restores the bass and air your ears stop hearing when music is quiet | Late-night or background listening |
+| Rock & pop | Kick-drum punch, less boxiness, a little bite and cymbal air | Rock, metal, pop, country |
+| Hip-hop & electronic | Deep, tight sub-bass and crisp hi-hats | Hip-hop, R&B, EDM, dance, reggaeton |
+| Acoustic & classical | Warm body and open air | Acoustic, folk, jazz, classical, piano |
+
+The presets were built from listening research (Harman's studies of preferred sound, the ISO 226 equal-loudness contours, speech-clarity research) and checked against real songs. The genre ones stay gentle on purpose, because songs are already mastered for their genre.
+
+The visualizer shows the sound after the equalizer.
+
 ## Downloads
 
 ### Install and save
@@ -188,3 +214,4 @@ If you previously used the app at `127.0.0.1`, Muse can transfer its saved brows
 | `py` or `python` is not recognized | Install Python 3 with **Add Python to PATH** enabled. The launcher tries both commands. |
 | Downloads fail | Choose **Update downloader** in Settings. If a rate-limit pause is shown, let the queue resume. If YouTube asks Muse to confirm it isn't a bot, downloads pause for an hour; updating the downloader often helps. |
 | An artist is missing from search | Try the **YouTube** search tab. Muse may also offer a MusicBrainz result when Deezer has no match. |
+| The equalizer changes nothing | It works on local files and saved songs. A YouTube video playing shows its video, and YouTube's player keeps its sound to itself. Turn on **Play saved songs from the Music folder** in Settings → Downloads, or play a local file. |

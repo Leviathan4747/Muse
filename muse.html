@@ -2792,6 +2792,284 @@ input[type=range]:focus-visible::-moz-range-thumb {
   padding: 2px 8px;
 }
 
+/* a section title with a control beside it */
+.sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.sec-head h2 {
+  margin: 0;
+}
+
+/* on/off switch */
+.switch {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--track);
+  transition: background .18s;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--thumb);
+  box-shadow: var(--thumb-shadow);
+  transition: transform .18s;
+}
+
+.switch[aria-checked="true"] {
+  background: var(--accent);
+}
+
+.switch[aria-checked="true"]::after {
+  transform: translateX(18px);
+}
+
+.switch:focus-visible {
+  border-radius: 999px;
+}
+
+/* ---------- equalizer (Settings → Equalizer) ----------
+   The curve takes the accent's visualizer colors, low notes to high: the same ink as the bars. */
+.eq-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 18px 0 16px;
+}
+
+.eq-bar .field {
+  flex: 0 1 260px;
+  margin: 0;
+}
+
+.eq-bar .btn {
+  margin-bottom: 5px;   /* centered on the preset box beside it */
+}
+
+.eq-plot {
+  display: grid;
+  grid-template-columns: 30px minmax(0,1fr);
+  column-gap: 10px;
+}
+
+.eq-scale {
+  position: relative;
+}
+
+.eq-scale span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.eq-graph {
+  position: relative;
+  height: 236px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-l);
+  background: radial-gradient(120% 90% at 50% 0%,rgba(var(--accent-rgb),.07),transparent 62%),var(--fill);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.eq-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.eq-grid line {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.eq-grid .db {
+  stroke-dasharray: 2 5;
+}
+
+.eq-grid .zero {
+  stroke: var(--track);
+}
+
+.eq-grid .guide {
+  stroke-dasharray: 1 4;
+  transition: stroke .15s;
+}
+
+.eq-grid .guide.hot {
+  stroke: rgba(var(--accent-rgb),.55);
+  stroke-dasharray: none;
+}
+
+.eq-ink-low {
+  stop-color: var(--viz-mid);
+}
+
+.eq-ink-high {
+  stop-color: var(--viz-high);
+}
+
+.eq-fill {
+  fill: url(#eqInk);
+  opacity: .16;
+}
+
+.eq-glow {
+  fill: none;
+  stroke: url(#eqInk);
+  stroke-width: 6;
+  opacity: .5;
+  filter: url(#eqBlur);
+}
+
+.eq-line {
+  fill: none;
+  stroke: url(#eqInk);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+:root[data-theme="light"] .eq-glow {
+  opacity: .28;
+}
+
+.eq-dot {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2.5px solid var(--accent-text);
+  cursor: grab;
+  transition: transform .12s,background .12s,box-shadow .12s;
+}
+
+.eq-dot.hot {
+  transform: scale(1.2);
+  background: var(--accent-text);
+  box-shadow: 0 0 0 6px rgba(var(--accent-rgb),.2);
+}
+
+.eq-dot:focus-visible {
+  border-radius: 50%;
+  outline-offset: 4px;
+}
+
+/* off: the curve keeps its shape but goes gray */
+.eq.off .eq-line {
+  stroke: var(--dim);
+}
+
+.eq.off .eq-fill {
+  fill: var(--fill-2);
+  opacity: 1;
+}
+
+.eq.off .eq-glow {
+  display: none;
+}
+
+.eq.off .eq-dot {
+  border-color: var(--dim);
+}
+
+.eq.off .eq-dot.hot {
+  background: var(--dim);
+  box-shadow: 0 0 0 6px var(--fill-2);
+}
+
+/* the readout above the dot in use */
+.eq-tip {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%,calc(-100% - 16px));
+  padding: 6px 11px 7px;
+  border-radius: 9px;
+  background: var(--menu-bg);
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.eq-tip.below {
+  transform: translate(-50%,16px);
+}
+
+.eq-tip b {
+  display: block;
+  font-size: 14px;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+}
+
+.eq-tip span {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.eq-axis {
+  grid-column: 2;
+  position: relative;
+  height: 40px;
+  margin-top: 10px;
+}
+
+.eq-axis span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 680;
+  line-height: 1.25;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.eq-axis small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--dim);
+}
+
+.eq.narrow .eq-axis {
+  height: 20px;
+}
+
+.eq.narrow .eq-axis small {
+  display: none;
+}
+
 /* local files drop box */
 .dropzone {
   display: flex;
@@ -3202,11 +3480,11 @@ dialog p {
       2. MusicBrainz client (rate limited to one request per second).
       3. Deezer catalog: search, ranking, discographies, legacy links, hover prefetch.
       4. YouTube Data API search, the video-match cache, and music-video ranking.
-      5. Local audio files: format checks, tag readers, storage, import, playback engine, visualizer.
+      5. Local audio files: format checks, tag readers, storage, import, playback engine, equalizer, visualizer.
       6. Player: YouTube embed, transport bar, video placement, theme and accent color, now-playing panel.
       7. Small HTML helpers, navigation, sidebar, track lists and the view dispatcher.
       8. Views: search, artist, album (plus the MusicBrainz fallback pages).
-      9. Views: playlist, liked songs, queue, now playing, import, settings.
+      9. Views: playlist, liked songs, queue, now playing, import, settings (with the equalizer's controls).
      10. Spotify link import (through server.py) and text/CSV tracklist import.
      11. Click actions, drag and drop, keyboard shortcuts.
      12. Address hand-off (Muse lives at localhost; libraries from the old 127.0.0.1 address move over) and app start-up.
@@ -6980,6 +7258,281 @@ function seekTo(sec) {
 }
 
 
+/* ---------- equalizer ----------
+   Settings → Equalizer shapes the sound of everything that plays through the audio element:
+   local files and saved songs. (YouTube keeps its audio inside its own player, out of reach.)
+   Seven bands about 1⅓ octaves apart: Spotify's 60 Hz to 2.4 kHz spacing, carried on with a
+   6 kHz band, because Spotify jumps straight from 2.4 to 15 kHz and leaves vocal detail,
+   cymbals and sibilance without a control of their own.
+   Each band is one Web Audio peaking filter, wide enough that the curve stays smooth. Wide
+   filters overlap, so raising one band would lift its neighbours too and the dots wouldn't
+   say what you hear. eqSolve() works out filter gains that make the real response pass
+   exactly through every dot (the overlap correction from Välimäki & Liski, "Accurate Cascade
+   Graphic Equalizer", 2017), and the curve in Settings is drawn from that real response.
+   Boosting can push a loud song past full scale, which clips (crackles). So the overall level
+   comes down by the curve's highest point, like a preamp that sets itself: a boost makes the
+   rest quieter instead of distorting. Every change glides in (see EQ_GLIDE) instead of
+   jumping, because a jump in a filter clicks. */
+const EQ_BANDS = [
+  { hz: 60, label: '60', name: 'Sub-bass' },
+  { hz: 150, label: '150', name: 'Bass' },
+  { hz: 400, label: '400', name: 'Low mids' },
+  { hz: 1000, label: '1K', name: 'Mids' },
+  { hz: 2400, label: '2.4K', name: 'Presence' },
+  { hz: 6000, label: '6K', name: 'Brilliance' },
+  { hz: 15000, label: '15K', name: 'Air' }
+];
+const EQ_Q = 0.7;       // filter width: about two octaves at half height
+const EQ_MAX = 12;      // each dot goes from −12 to +12 dB
+// Seconds a change takes to settle in the sound. A dot being dragged follows quickly. The switch
+// and presets move every band at once, and bass filters that change fast overshoot for a moment
+// (a full-scale 60 Hz tone went 8% over full scale with 0.03 s, under 2% with 0.12 s).
+const EQ_GLIDE = 0.12;
+const EQ_GLIDE_DRAG = 0.03;
+
+/* Muse's presets (dB per band, 60 Hz first). Few on purpose: each one sounds clearly different
+   from the others (at least 1.4 dB apart across some octave, level-matched; the old list of 22
+   had many pairs within 0.5 dB, too close to hear). Each was designed as a smooth target curve
+   from listening research and then fitted to the seven bands (within 0.4 dB):
+   - Bass boost: a low shelf like Harman's preference research, where a sizable group of
+     listeners wanted 3–6 dB more bass. Deep bass only, so it thumps without turning boomy.
+   - Treble boost: a high shelf from 4 kHz, for the group in the same research who preferred less
+     bass and a little more treble, and for dull recordings.
+   - Vocal boost: lifts 1–4 kHz, the band speech clarity depends on most, and turns down the
+     bass that masks voices. For singers and spoken word.
+   - Low volume: the ISO 226 equal-loudness contours. Ears lose bass (and some treble) as music
+     gets quieter; this is 3/4 of the correction for listening 20 dB below mixing level.
+   - The genre presets stay gentle, because songs are already mastered for their genre. They
+     were checked against 85 of Levi's songs so they never push a song well outside the range
+     professional masters fall in. Similar genres share a preset: pop and rock came out nearly
+     identical, so did hip-hop and electronic. */
+const EQ_PRESETS = [
+  { id: 'flat', name: 'Flat', gains: [0, 0, 0, 0, 0, 0, 0] },
+  { id: 'bass-boost', group: 'Tone', name: 'Bass boost', gains: [5, 1.5, 0, 0, 0, 0, 0] },
+  { id: 'treble-boost', group: 'Tone', name: 'Treble boost', gains: [0, 0, 0, 0, 0.5, 2.5, 3.5] },
+  { id: 'vocal-boost', group: 'Tone', name: 'Vocal boost', gains: [-3, -1, 0, 1.5, 3, 0.5, -1] },
+  { id: 'low-volume', group: 'Tone', name: 'Low volume', gains: [6.5, 3.5, 1.5, 0, -0.5, -0.5, 3] },
+  // punch from the kick and bass, less boxiness, guitar and vocal bite, cymbal air
+  { id: 'rock-pop', group: 'Genre', name: 'Rock & pop', gains: [1.5, 1, -1.5, 0, 1.5, 0.5, 2] },
+  // deep sub-bass that stays tight (upper bass left alone), cleaner low mids, crisp hi-hats
+  { id: 'hiphop-electronic', group: 'Genre', name: 'Hip-hop & electronic', gains: [4.5, 0, -1, 0, 0.5, 0.5, 3] },
+  // warm body (cello, guitar, piano), open air on top; for jazz and folk too
+  { id: 'acoustic-classical', group: 'Genre', name: 'Acoustic & classical', gains: [0.5, 2, 0.5, -0.5, 0, 0.5, 3] }
+];
+
+/* Presets removed in the October 2026 refinement: a saved choice of one moves to its closest
+   successor, by intent where there is one (Loudness → Low volume) and otherwise by sound. */
+const EQ_REPLACED = {
+  'bass-cut': 'vocal-boost',
+  'treble-cut': 'flat',
+  'loudness': 'low-volume',
+  'deep': 'bass-boost',
+  'small-speakers': 'acoustic-classical',
+  'spoken-word': 'vocal-boost',
+  'acoustic': 'acoustic-classical',
+  'classical': 'acoustic-classical',
+  'jazz': 'acoustic-classical',
+  'piano': 'acoustic-classical',
+  'lounge': 'flat',
+  'pop': 'rock-pop',
+  'rock': 'rock-pop',
+  'dance': 'hiphop-electronic',
+  'electronic': 'hiphop-electronic',
+  'hip-hop': 'hiphop-electronic',
+  'rnb': 'hiphop-electronic',
+  'latin': 'hiphop-electronic'
+};
+
+/* The audio side: one filter per band, then the level that makes room for boosts. Built with the
+   rest of the audio graph (vizConnectAudio), on the first play of a local file or saved song. */
+const EQ = {
+  filters: [],
+  level: null,
+  ro: null          // watches the Settings graph's size
+};
+
+const eqZero = () => EQ_BANDS.map(() => 0);
+const eqClamp = v => Math.max(-EQ_MAX, Math.min(EQ_MAX, v));
+
+/* A copy of a saved band list, or null if it isn't one (wrong length, not numbers). */
+function eqGainsFrom(a) {
+  if (!Array.isArray(a) || a.length !== EQ_BANDS.length || !a.every(Number.isFinite)) {
+    return null;
+  }
+  return a.map(v => Math.round(eqClamp(v) * 10) / 10);
+}
+
+/* S.settings.eq, checked once at start-up and whenever another window changes the settings:
+   on (off until you turn it on), the preset's id or 'custom', the bands in dB, and the last
+   hand-made curve (custom), so picking a preset and then Custom brings it back.
+   A preset's bands always come from EQ_PRESETS, so when a preset is refined, a saved choice of
+   it gets the new sound; a removed preset moves to its successor (EQ_REPLACED). */
+function eqLoad() {
+  const raw = S.settings.eq && typeof S.settings.eq === 'object' ? S.settings.eq : {};
+  const id = EQ_REPLACED[raw.preset] || raw.preset;
+  const preset = EQ_PRESETS.find(p => p.id === id);
+  const customGains = id === 'custom' ? eqGainsFrom(raw.gains) : null;
+  S.settings.eq = {
+    on: raw.on === true,
+    preset: preset ? id : customGains ? 'custom' : 'flat',
+    gains: preset ? preset.gains.slice() : customGains || eqZero(),
+    custom: eqGainsFrom(raw.custom) || customGains
+  };
+}
+
+const eqRate = () => Viz.actx?.sampleRate || 48000;
+
+/* What one band's filter does at frequency f, in dB. Web Audio's own peaking-filter formula
+   (from the spec), so the curve drawn is exactly what Chrome plays. */
+function eqFilterDb(hz, gain, f, rate) {
+  if (!gain) {
+    return 0;
+  }
+  const A = Math.pow(10, gain / 40);
+  const w0 = 2 * Math.PI * hz / rate;
+  const alpha = Math.sin(w0) / (2 * EQ_Q);
+  const b0 = 1 + alpha * A;
+  const b1 = -2 * Math.cos(w0);   // the same number is a1
+  const b2 = 1 - alpha * A;
+  const a0 = 1 + alpha / A;
+  const a2 = 1 - alpha / A;
+  const w = 2 * Math.PI * f / rate;
+  const c1 = Math.cos(w);
+  const s1 = Math.sin(w);
+  const c2 = Math.cos(2 * w);
+  const s2 = Math.sin(2 * w);
+  const top = (b0 + b1 * c1 + b2 * c2) ** 2 + (b1 * s1 + b2 * s2) ** 2;
+  const bottom = (a0 + b1 * c1 + a2 * c2) ** 2 + (b1 * s1 + a2 * s2) ** 2;
+  return 10 * Math.log10(top / bottom);
+}
+
+/* The whole equalizer's response at f, in dB, for the given filter gains. */
+function eqResponse(filterGains, f, rate) {
+  let db = 0;
+  for (let j = 0; j < EQ_BANDS.length; j++) {
+    db += eqFilterDb(EQ_BANDS[j].hz, filterGains[j], f, rate);
+  }
+  return db;
+}
+
+/* Filter gains whose combined response passes through every dot (targets: dB at each band's
+   frequency). Starts from the dots themselves, then corrects for the overlap: each round
+   measures how far each dot is missed and how much every filter moves every dot, and solves
+   for the fix (Newton's method). Three or four rounds land within 0.005 dB. */
+function eqSolve(targets, rate) {
+  const n = EQ_BANDS.length;
+  const g = targets.slice();
+  for (let round = 0; round < 8; round++) {
+    // own[j][i]: what filter j adds at band i's frequency
+    const own = EQ_BANDS.map((b, j) => EQ_BANDS.map(c => eqFilterDb(b.hz, g[j], c.hz, rate)));
+    const miss = targets.map((t, i) => t - own.reduce((sum, col) => sum + col[i], 0));
+    if (Math.max(...miss.map(Math.abs)) < 0.005) {
+      break;
+    }
+    // slope[i][j]: how much band i's dot moves per dB of filter j
+    const slope = EQ_BANDS.map((c, i) => EQ_BANDS.map((b, j) => {
+      return (eqFilterDb(b.hz, g[j] + 0.01, c.hz, rate) - own[j][i]) / 0.01;
+    }));
+    const fix = eqLinSolve(slope, miss);
+    for (let j = 0; j < n; j++) {
+      // A zigzag of ±12 dB asks for about ±26: past ±24 it stops chasing the dots exactly.
+      g[j] = Math.max(-24, Math.min(24, g[j] + fix[j]));
+    }
+  }
+  return g;
+}
+
+/* Solves m · x = v (small square systems; Gaussian elimination with partial pivoting). */
+function eqLinSolve(m, v) {
+  const n = v.length;
+  const a = m.map((row, i) => [...row, v[i]]);
+  for (let col = 0; col < n; col++) {
+    let best = col;
+    for (let r = col + 1; r < n; r++) {
+      if (Math.abs(a[r][col]) > Math.abs(a[best][col])) {
+        best = r;
+      }
+    }
+    [a[col], a[best]] = [a[best], a[col]];
+    for (let r = col + 1; r < n; r++) {
+      const k = a[r][col] / a[col][col];
+      for (let c = col; c <= n; c++) {
+        a[r][c] -= k * a[col][c];
+      }
+    }
+  }
+  const x = new Array(n).fill(0);
+  for (let r = n - 1; r >= 0; r--) {
+    let s = a[r][n];
+    for (let c = r + 1; c < n; c++) {
+      s -= a[r][c] * x[c];
+    }
+    x[r] = s / a[r][r];
+  }
+  return x;
+}
+
+/* How far the overall level comes down (dB, 0 or less): the curve's highest point anywhere
+   from 20 Hz to 20 kHz. Between two raised dots the curve can sit a little above both. */
+const EQ_PEAK_HZ = Array.from({ length: 241 }, (_, i) => 20 * Math.pow(1000, i / 240));
+
+function eqHeadroom(filterGains, rate) {
+  let peak = 0;
+  for (const f of EQ_PEAK_HZ) {
+    peak = Math.max(peak, eqResponse(filterGains, f, rate));
+  }
+  return -peak;
+}
+
+/* The filters and the level, created inside the audio graph (see vizConnectAudio). */
+function eqNodes(actx) {
+  EQ.filters = EQ_BANDS.map(b => {
+    const f = actx.createBiquadFilter();
+    f.type = 'peaking';
+    f.frequency.value = b.hz;
+    f.Q.value = EQ_Q;
+    f.gain.value = 0;
+    return f;
+  });
+  for (let i = 1; i < EQ.filters.length; i++) {
+    EQ.filters[i - 1].connect(EQ.filters[i]);
+  }
+  EQ.level = actx.createGain();
+  eqApply(true);
+  return { first: EQ.filters[0], last: EQ.filters[EQ.filters.length - 1] };
+}
+
+/* Moves an audio setting to v: at once (instant) or gliding, so the sound never jumps (a jump
+   in a filter's gain clicks). `glide` is roughly how long it takes to get there, in seconds. */
+function eqSetParam(param, v, instant, glide = EQ_GLIDE) {
+  const t = EQ.level.context.currentTime;
+  param.cancelScheduledValues(t);
+  if (instant) {
+    param.setValueAtTime(v, t);
+  } else {
+    param.setTargetAtTime(v, t, glide / 3);
+  }
+}
+
+/* Puts the current settings into the sound. Off, every filter goes to 0 dB, which passes the
+   sound through untouched. The level goes down a little ahead of a boost coming in and comes
+   back up a little after it has gone, so the glide itself doesn't push the sound over full scale. */
+function eqApply(instant = false, glide = EQ_GLIDE) {
+  if (!EQ.level) {
+    return;
+  }
+  const st = S.settings.eq;
+  const rate = eqRate();
+  const gains = st.on ? eqSolve(st.gains, rate) : eqZero();
+  const level = Math.pow(10, (st.on ? eqHeadroom(gains, rate) : 0) / 20);
+  EQ.filters.forEach((f, i) => eqSetParam(f.gain, gains[i], instant, glide));
+  const down = level < EQ.level.gain.value;
+  eqSetParam(EQ.level.gain, level, instant, down ? glide / 4 : glide * 2);
+}
+
+eqLoad();
+
+
 /* ---------- visualizer ----------
    A spectrum like VLC's: one bar per slice of the audio range, each with a small cap
    that sticks at the bar's peak for a moment and then falls. It reads the real sound
@@ -7080,15 +7633,21 @@ async function vizConnectAudio() {
     // The other styles read a quicker analyser: 2048 samples is about 45 ms of sound, so
     // a kick drum shows the moment you hear it. (8192 samples is about 185 ms: fine detail
     // for the bars, but it smears beats and runs ~80 ms behind the music.) Analysers pass
-    // the sound through unchanged, so they're chained: file → quick → bars → speakers.
+    // the sound through unchanged, so they're chained:
+    //   file → equalizer → quick → bars → equalizer level → speakers
+    // The analysers come after the equalizer so the visualizer shows what you hear, and
+    // before its level, so making room for a boost doesn't shrink the picture.
     const q = Viz.actx.createAnalyser();
     q.fftSize = 2048;
     q.smoothingTimeConstant = 0.45;
     q.minDecibels = -100;
     q.maxDecibels = -10;
-    Viz.actx.createMediaElementSource(audioEl).connect(q);
+    const eq = eqNodes(Viz.actx);
+    Viz.actx.createMediaElementSource(audioEl).connect(eq.first);
+    eq.last.connect(q);
     q.connect(a);
-    a.connect(Viz.actx.destination);
+    a.connect(EQ.level);
+    EQ.level.connect(Viz.actx.destination);
     Viz.analyser = a;
     Viz.quick = q;
     Viz.freq = new Float32Array(a.frequencyBinCount);
@@ -13711,6 +14270,338 @@ const SHORTCUTS = [
   ['<kbd>Alt</kbd> + <kbd>←</kbd>', 'Back']
 ];
 
+/* ================= Settings → Equalizer ================= */
+/* The on/off switch, presets, Reset, and the curve with a dot per band. Drag a dot, or press
+   anywhere on the curve to bring the nearest band there; each dot is also a slider for the
+   keyboard (↑/↓ half a dB, Page Up/Down 3 dB). Changing anything turns the equalizer on, so a
+   change is never silently ignored. The sound side is "equalizer" in section 5. */
+const EQ_PAD = 18;   // px above +12 dB and below −12 dB, so the end dots aren't cut off
+
+// The band being dragged, the one under the mouse, and the one the keyboard is on (−1: none).
+EQ.ui = { drag: -1, hover: -1, focus: -1 };
+
+const eqHzText = hz => hz >= 1000 ? `${hz / 1000} kHz` : `${hz} Hz`;
+
+/* "+3.5 dB", "−2.0 dB", "0 dB"; short ("+6", "−12") for the scale beside the curve. */
+function eqDbText(db, short = false) {
+  const v = Math.round(db * 10) / 10;
+  const sign = v > 0 ? '+' : v < 0 ? '−' : '';
+  if (short) {
+    return sign + Math.abs(v);
+  }
+  return v ? `${sign}${Math.abs(v).toFixed(1)} dB` : '0 dB';
+}
+
+/* Where band i's dot sits across the graph (0 to 1): evenly spaced, half a gap in from each side. */
+const eqX = i => (i + 0.5) / EQ_BANDS.length;
+
+/* The frequency at a point across the graph (0 to 1). Pitch runs evenly from one dot to the next
+   (the bands are spaced about evenly in pitch), so the curve between dots is drawn true. The
+   edges are half a gap past the end dots: about 38 Hz, and 20 kHz, the top of hearing. */
+function eqHzAt(x) {
+  const n = EQ_BANDS.length;
+  const pos = x * n - 0.5;   // in band steps: 0 at the first dot, n − 1 at the last
+  if (pos >= n - 1) {
+    return EQ_BANDS[n - 1].hz * Math.pow(20000 / EQ_BANDS[n - 1].hz, (pos - (n - 1)) * 2);
+  }
+  const lo = Math.max(0, Math.floor(pos));
+  const a = Math.log(EQ_BANDS[lo].hz);
+  const b = Math.log(EQ_BANDS[lo + 1].hz);
+  return Math.exp(a + (b - a) * (pos - lo));
+}
+
+/* Custom is listed once there's a hand-made curve to go back to. */
+function eqPresetOptions(st) {
+  const opt = p => `<option value="${p.id}">${esc(p.name)}</option>`;
+  const group = name => `<optgroup label="${name}">${EQ_PRESETS.filter(p => p.group === name).map(opt).join('')}</optgroup>`;
+  const custom = st.custom ? '<option value="custom">Custom</option>' : '';
+  return `${custom}${opt(EQ_PRESETS[0])}${group('Tone')}${group('Genre')}`;
+}
+
+function eqSectionHTML() {
+  const st = S.settings.eq;
+  return `
+    <section class="sec eq ${st.on ? 'on' : 'off'}" id="eqSec">
+      <div class="sec-head">
+        <h2 id="eqTitle">Equalizer</h2>
+        <button class="switch" id="eqOn" role="switch" aria-checked="${st.on}" aria-labelledby="eqTitle"></button>
+      </div>
+      <p class="note">Shape the sound of local files and saved songs. YouTube videos play inside YouTube’s own
+        player, which Muse can’t change. Raising a band turns the overall volume down by the same amount, so loud
+        songs don’t distort.</p>
+      <div class="eq-bar">
+        <label class="field"><span>Preset</span>
+          <select class="input" id="eqPreset">${eqPresetOptions(st)}</select>
+        </label>
+        <button class="btn ghost sm" id="eqReset">Reset</button>
+      </div>
+      <div class="eq-plot">
+        <div class="eq-scale" aria-hidden="true">
+          ${[12, 6, 0, -6, -12].map(db => `<span data-db="${db}">${eqDbText(db, true)}</span>`).join('')}
+        </div>
+        <div class="eq-graph" id="eqGraph">
+          <svg class="eq-svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="eqInk" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="0">
+                <stop offset="0" class="eq-ink-low"></stop>
+                <stop offset="1" class="eq-ink-high"></stop>
+              </linearGradient>
+              <filter id="eqBlur" x="-10%" y="-60%" width="120%" height="220%">
+                <feGaussianBlur stdDeviation="5"></feGaussianBlur>
+              </filter>
+            </defs>
+            <g class="eq-grid"></g>
+            <path class="eq-fill"></path>
+            <path class="eq-glow"></path>
+            <path class="eq-line"></path>
+          </svg>
+          ${EQ_BANDS.map((b, i) => `<div class="eq-dot" role="slider" tabindex="0" data-band="${i}"
+            aria-label="${b.name}, ${eqHzText(b.hz)}" aria-valuemin="${-EQ_MAX}" aria-valuemax="${EQ_MAX}"></div>`).join('')}
+          <div class="eq-tip" hidden></div>
+        </div>
+        <div class="eq-axis" aria-hidden="true">
+          ${EQ_BANDS.map((b, i) => `<span style="left:${(eqX(i) * 100).toFixed(3)}%">${b.label}<small>${b.name}</small></span>`).join('')}
+        </div>
+      </div>
+    </section>`;
+}
+
+/* Draws the grid, curve and dots for the current settings at the graph's current size. The
+   curve is the equalizer's real response (the same math the sound uses), sampled every 3 px. */
+function eqDraw() {
+  const graph = $('#eqGraph');
+  const w = graph?.clientWidth;
+  const h = graph?.clientHeight;
+  if (!w || !h) {
+    return;
+  }
+  const st = S.settings.eq;
+  const rate = eqRate();
+  const gains = eqSolve(st.gains, rate);
+  const y = db => EQ_PAD + (EQ_MAX - Math.max(-EQ_MAX - 1, Math.min(EQ_MAX + 1, db))) / (2 * EQ_MAX) * (h - 2 * EQ_PAD);
+  const steps = Math.max(48, Math.round(w / 3));
+  let line = '';
+  for (let k = 0; k <= steps; k++) {
+    const db = eqResponse(gains, eqHzAt(k / steps), rate);
+    line += `${k ? 'L' : 'M'}${(k / steps * w).toFixed(1)} ${y(db).toFixed(1)}`;
+  }
+  const zero = y(0).toFixed(1);
+  const svg = graph.querySelector('svg');
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.querySelector('#eqInk').setAttribute('x2', w);
+  svg.querySelector('.eq-line').setAttribute('d', line);
+  svg.querySelector('.eq-glow').setAttribute('d', line);
+  // the area between the curve and 0 dB: boosts above the line, cuts below it
+  svg.querySelector('.eq-fill').setAttribute('d', `${line}L${w} ${zero}L0 ${zero}Z`);
+  let grid = '';
+  for (const db of [12, 6, 0, -6, -12]) {
+    grid += `<line class="${db ? 'db' : 'zero'}" x1="0" x2="${w}" y1="${y(db)}" y2="${y(db)}"></line>`;
+  }
+  for (let i = 0; i < EQ_BANDS.length; i++) {
+    const x = (eqX(i) * w).toFixed(1);
+    grid += `<line class="guide" data-band="${i}" x1="${x}" x2="${x}" y1="${y(EQ_MAX)}" y2="${y(-EQ_MAX)}"></line>`;
+  }
+  svg.querySelector('.eq-grid').innerHTML = grid;
+  graph.querySelectorAll('.eq-dot').forEach((dot, i) => {
+    const v = st.gains[i];
+    dot.style.left = `${eqX(i) * w}px`;
+    dot.style.top = `${y(v)}px`;
+    dot.setAttribute('aria-valuenow', String(v));
+    dot.setAttribute('aria-valuetext', eqDbText(v));
+  });
+  for (const s of $$('.eq-scale span')) {
+    s.style.top = `${y(+s.dataset.db)}px`;
+  }
+  // Band names under the frequencies only when there's room for them.
+  $('#eqSec').classList.toggle('narrow', w < 520);
+  eqTip();
+}
+
+/* The band whose readout shows: the one being dragged, else the one the pointer is over, else
+   the one with keyboard focus; -1 for none. Its dot and guide line light up too. */
+function eqTip() {
+  const graph = $('#eqGraph');
+  if (!graph) {
+    return;
+  }
+  const ui = EQ.ui;
+  const i = ui.drag >= 0 ? ui.drag : ui.hover >= 0 ? ui.hover : ui.focus;
+  graph.querySelectorAll('.eq-dot').forEach((dot, k) => dot.classList.toggle('hot', k === i));
+  graph.querySelectorAll('.guide').forEach(g => g.classList.toggle('hot', +g.dataset.band === i));
+  const tip = graph.querySelector('.eq-tip');
+  if (i < 0) {
+    tip.hidden = true;
+    return;
+  }
+  const b = EQ_BANDS[i];
+  const dot = graph.querySelectorAll('.eq-dot')[i];
+  tip.innerHTML = `<b>${eqDbText(S.settings.eq.gains[i])}</b><span>${b.name} · ${eqHzText(b.hz)}</span>`;
+  tip.style.left = dot.style.left;
+  tip.style.top = dot.style.top;
+  // Near the top the readout goes under the dot, so it stays inside the page.
+  tip.classList.toggle('below', parseFloat(dot.style.top) < 64);
+  tip.hidden = false;
+}
+
+/* After any change: the sound, the curve, the switch and preset list, and the saved settings.
+   quick: one dot moved by hand, so the sound follows it closely (see EQ_GLIDE). */
+function eqChanged(keep = true, quick = false) {
+  const st = S.settings.eq;
+  eqApply(false, quick ? EQ_GLIDE_DRAG : EQ_GLIDE);
+  eqDraw();
+  const sec = $('#eqSec');
+  if (sec) {
+    sec.classList.toggle('on', st.on);
+    sec.classList.toggle('off', !st.on);
+    $('#eqOn').setAttribute('aria-checked', String(st.on));
+    const sel = $('#eqPreset');
+    if (st.custom && !sel.querySelector('option[value="custom"]')) {
+      sel.insertAdjacentHTML('afterbegin', '<option value="custom">Custom</option>');
+    }
+    sel.value = st.preset;
+  }
+  if (keep) {
+    save('settings');
+  }
+}
+
+/* One band moved by hand: the curve becomes Custom (and is remembered as such). keep = false
+   while dragging; the settings are saved once the dot is let go. */
+function eqSetBand(i, db, keep = true) {
+  const st = S.settings.eq;
+  st.gains[i] = Math.round(eqClamp(db) * 10) / 10;
+  st.preset = 'custom';
+  st.custom = st.gains.slice();
+  // Turning on from off moves every band at once, so that part takes the slower glide.
+  const quick = st.on;
+  st.on = true;
+  eqChanged(keep, quick);
+}
+
+function eqPick(id) {
+  const st = S.settings.eq;
+  const preset = EQ_PRESETS.find(p => p.id === id);
+  const gains = id === 'custom' ? st.custom : preset?.gains;
+  if (!gains) {
+    return;
+  }
+  st.gains = gains.slice();
+  st.preset = id;
+  st.on = true;
+  eqChanged();
+}
+
+function eqWire() {
+  const graph = $('#eqGraph');
+  const st = () => S.settings.eq;
+  EQ.ui = { drag: -1, hover: -1, focus: -1 };
+
+  $('#eqOn').onclick = () => {
+    st().on = !st().on;
+    eqChanged();
+  };
+  // Space is play/pause everywhere else; on the switch it flips the switch.
+  $('#eqOn').onkeydown = e => {
+    if (e.key === ' ') {
+      e.preventDefault();
+      e.stopPropagation();
+      e.currentTarget.click();
+    }
+  };
+  const sel = $('#eqPreset');
+  sel.value = st().preset;
+  sel.onchange = () => eqPick(sel.value);
+  $('#eqReset').onclick = () => {
+    st().gains = eqZero();
+    st().preset = 'flat';
+    eqChanged();
+  };
+
+  // Pointer position → band (nearest dot across) and level (up and down).
+  const bandAt = e => {
+    const r = graph.getBoundingClientRect();
+    const x = (e.clientX - r.left - graph.clientLeft) / graph.clientWidth;
+    return Math.max(0, Math.min(EQ_BANDS.length - 1, Math.round(x * EQ_BANDS.length - 0.5)));
+  };
+  const levelAt = e => {
+    const r = graph.getBoundingClientRect();
+    const y = e.clientY - r.top - graph.clientTop;
+    const db = EQ_MAX - (y - EQ_PAD) / (graph.clientHeight - 2 * EQ_PAD) * 2 * EQ_MAX;
+    // A small catch at 0 dB, so a band is easy to put back exactly flat.
+    return Math.abs(db) < 0.3 ? 0 : db;
+  };
+  graph.addEventListener('pointerdown', e => {
+    if (e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    const i = bandAt(e);
+    EQ.ui.drag = i;
+    graph.setPointerCapture(e.pointerId);
+    graph.querySelectorAll('.eq-dot')[i].focus({ preventScroll: true });
+    eqSetBand(i, levelAt(e), false);
+  });
+  graph.addEventListener('pointermove', e => {
+    if (EQ.ui.drag >= 0) {
+      eqSetBand(EQ.ui.drag, levelAt(e), false);
+    } else if (e.pointerType === 'mouse') {
+      const i = bandAt(e);
+      if (i !== EQ.ui.hover) {
+        EQ.ui.hover = i;
+        eqTip();
+      }
+    }
+  });
+  graph.addEventListener('pointerleave', () => {
+    EQ.ui.hover = -1;
+    eqTip();
+  });
+  const letGo = () => {
+    if (EQ.ui.drag >= 0) {
+      EQ.ui.drag = -1;
+      eqTip();
+      save('settings');
+    }
+  };
+  graph.addEventListener('pointerup', letGo);
+  graph.addEventListener('pointercancel', letGo);
+  graph.addEventListener('lostpointercapture', letGo);
+
+  // The keyboard: each dot is a slider. These keys seek and set the volume everywhere else,
+  // so they stop here.
+  graph.addEventListener('keydown', e => {
+    const dot = e.target.closest('.eq-dot');
+    const step = { ArrowUp: 0.5, ArrowRight: 0.5, ArrowDown: -0.5, ArrowLeft: -0.5, PageUp: 3, PageDown: -3 }[e.key];
+    if (!dot || step === undefined || e.ctrlKey || e.metaKey || e.altKey) {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    const i = +dot.dataset.band;
+    // The readout follows the keyboard now (whichever came last, keys or mouse, wins).
+    EQ.ui.focus = i;
+    EQ.ui.hover = -1;
+    eqSetBand(i, Math.round((st().gains[i] + step) * 2) / 2);
+  });
+  // The readout follows keyboard focus (not the focus a click leaves behind).
+  graph.addEventListener('focusin', e => {
+    const dot = e.target.closest('.eq-dot');
+    if (dot?.matches(':focus-visible')) {
+      EQ.ui.focus = +dot.dataset.band;
+      eqTip();
+    }
+  });
+  graph.addEventListener('focusout', () => {
+    EQ.ui.focus = -1;
+    eqTip();
+  });
+
+  EQ.ro?.disconnect();
+  EQ.ro = new ResizeObserver(() => eqDraw());
+  EQ.ro.observe(graph);
+  eqDraw();
+}
+
 function viewSettings(v) {
   const cached = Object.keys(S.yt).length;
   const fileWarning = when(location.protocol === 'file:', () => `
@@ -13746,6 +14637,7 @@ function viewSettings(v) {
         (WebGL, its graphics-card drawing, is turned off), so the bars show instead.</p>
       <button class="btn ghost" data-action="toggle-panel">Now playing panel: ${S.panel ? 'on' : 'off'}</button>
     </section>
+    ${eqSectionHTML()}
     ${fileWarning}
 
     <section class="sec">
@@ -13844,6 +14736,7 @@ function viewSettings(v) {
     // Applies right away, even to downloads already running.
     dlApi('/api/dl/config', { parallel: dlParallel() }).then(dlRefresh).catch(() => { });
   };
+  eqWire();
   dlRefresh();
 }
 
@@ -15151,6 +16044,8 @@ const SYNC_KEYS = {
   },
   settings: v => {
     S.settings = Object.assign({ ytKey: '' }, v);
+    eqLoad();
+    eqApply();
     if (S.view === 'settings') {
       renderView(true);
     }
