@@ -286,7 +286,6 @@ def fetch_spotify(link):
 
 MUSIC = ROOT / "Music"
 TOOLS = ROOT / "tools"
-OLD_TOOLS = TOOLS / "python"  # earlier versions installed a Python copy of yt-dlp here
 WINDOWS = os.name == "nt"
 YTDLP = TOOLS / ("yt-dlp.exe" if WINDOWS else "yt-dlp")
 DENO = TOOLS / ("deno.exe" if WINDOWS else "deno")
@@ -295,17 +294,15 @@ DENO_URL = "https://github.com/denoland/deno/releases/latest/download/" + (
     "deno-x86_64-pc-windows-msvc.zip" if WINDOWS else "deno-x86_64-unknown-linux-gnu.zip")
 NO_WINDOW = {"creationflags": 0x08000000} if WINDOWS else {}  # run without flashing a console
 INDEX = MUSIC / "muse-downloads.json"
-LEGACY_INDEX = MUSIC / "brokebeats-downloads.json"
 YT_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 PLAYLIST_ID = re.compile(r"^[A-Za-z0-9_-]{1,100}$")  # the app's playlist ids
-OLD_NAME = re.compile(r"^(.+) \[[A-Za-z0-9_-]{11}\](\.\w+)$")  # "Artist - Title [videoId].m4a", before Muse
 LIVE_WORDS = ("live", "live at", "live from", "live in", "in concert", "concert", "unplugged", "tour",
               "session", "sessions", "bbc", "mtv", "festival", "performance", "rehearsal")
-AVOID = tuple(re.escape(w) for w in LIVE_WORDS) + tuple(re.escape(w) for w in (
+LIVE_PATTERNS = tuple(re.escape(w) for w in LIVE_WORDS)  # as regex text, the way AVOID holds them
+AVOID = LIVE_PATTERNS + tuple(re.escape(w) for w in (
     "cover", "karaoke", "remix", "rmx", "sped up", "speed up", "slowed", "nightcore", "reverb", "8d",
     "instrumental", "acapella", "a cappella", "acoustic", "demo", "extended", "edit", "1 hour", "10 hours",
     "loop", "reaction", "tutorial", "lesson", "bass boosted", "full album", "mashup", "tribute", "parody"))
-LIVE_WORDS = tuple(re.escape(w) for w in LIVE_WORDS)
 MAX_QUEUE = 5000
 
 # Several songs download at once: 3 unless Settings → Downloads says otherwise (1-4).
@@ -446,10 +443,7 @@ class Downloads:
     # ---------- saved songs ----------
     def _load(self):
         try:
-            # Downloads saved before the rebrand are listed in the old index; the next save
-            # writes Muse's.
-            source_index = INDEX if INDEX.exists() else LEGACY_INDEX
-            data = json.loads(source_index.read_text("utf-8"))
+            data = json.loads(INDEX.read_text("utf-8"))
             self.folders = {str(k): str(v) for k, v in (data.get("folders") or {}).items()}
             for it in data.get("items", []):
                 # Before playlist folders an entry had one "file", straight in Music.
@@ -474,28 +468,6 @@ class Downloads:
                     leftover.unlink()
                 except OSError:
                     pass
-        if self._rename_old_files():
-            self._save()
-
-    def _rename_old_files(self):
-        """Drops the video id that older versions put in file names:
-        "Artist - Title [xwTPvcPYaOo].m4a" becomes "Artist - Title.m4a". True if any changed."""
-        renamed = {}  # old index path -> new one (two songs can share one file)
-        for it in self.items.values():
-            for old in it["copies"].values():
-                m = OLD_NAME.match(old)
-                if not m or old in renamed:
-                    continue
-                new = _free_path(MUSIC, m.group(1), m.group(2))
-                try:
-                    (MUSIC / old).rename(new)
-                except OSError:
-                    continue  # open in another program: try again next time
-                renamed[old] = _rel(new)
-        for it in self.items.values():
-            it["copies"] = {pl: renamed.get(rel, rel) for pl, rel in it["copies"].items()}
-            it["file"] = renamed.get(it["file"], it["file"])
-        return bool(renamed)
 
     def _save(self):
         """Marks the list of saved songs (and the waiting downloads) for writing. It's written a
@@ -682,9 +654,6 @@ class Downloads:
             if not WINDOWS:
                 DENO.chmod(0o755)
             zpath.unlink()
-            # The older setup's folder of Python packages isn't needed any more.
-            if OLD_TOOLS.is_dir():
-                shutil.rmtree(OLD_TOOLS, ignore_errors=True)
         except Exception as e:  # network trouble, antivirus, a full disk…
             ok, msg = False, f"Couldn't install the downloader: {e}"
         self._version = None
@@ -821,7 +790,6 @@ class Downloads:
                 "ready": self.ready(),
                 "version": version,
                 "deno": DENO.is_file(),
-                "oldTools": OLD_TOOLS.is_dir(),
                 "install": dict(self.install),
                 "itemsVer": f"{self.run_id}-{self.items_ver}",
                 **({} if have == f"{self.run_id}-{self.items_ver}" else {"items": list(self.items.values())}),
@@ -966,7 +934,7 @@ class Downloads:
         # Versions nobody asked for.
         for w in AVOID:
             if re.search(rf"\b{w}\b", name) and not re.search(rf"\b{w}\b", asked):
-                score -= 60 if w in LIVE_WORDS else 45
+                score -= 60 if w in LIVE_PATTERNS else 45
         if "official audio" in name or "provided to youtube" in name:
             score += 12
         elif "audio" in name:
@@ -1182,7 +1150,7 @@ class Handler(SimpleHTTPRequestHandler):
         if not self.host_ok():
             return
         url = urlparse(self.path)
-        if url.path in ("/", "/brokebeats.html"):
+        if url.path == "/":
             self.send_response(302)
             self.send_header("Location", "/muse.html" + ("?" + url.query if url.query else ""))
             self.end_headers()

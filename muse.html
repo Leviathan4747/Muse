@@ -16,15 +16,14 @@
 <link rel="icon" id="favicon" type="image/png" href="assets/muse-icon-violet.png">
 <script>
 /* Theme and accent color before the first paint, so the page never flashes the other
-   colors while it starts. applyTheme() (section 6) sets the same things once the app runs. */
+   colors while it starts. applyTheme() (section 8) sets the same things once the app runs. */
 try {
   const saved = k => JSON.parse(localStorage.getItem('mp.' + k));
   const theme = saved('theme') || 'dark';
   const root = document.documentElement;
   root.dataset.theme = theme === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme;
   const storedAccent = saved('accent');
-  const accent = storedAccent === 'forest' ? 'aqua'
-    : ['cherry', 'aqua', 'violet'].includes(storedAccent) ? storedAccent : 'violet';
+  const accent = ['cherry', 'aqua', 'violet'].includes(storedAccent) ? storedAccent : 'violet';
   root.dataset.accent = accent;
   document.getElementById('favicon').href = `assets/muse-icon-${accent}.png`;
 } catch { }
@@ -107,7 +106,7 @@ try {
   --ph-ink: #ffffff;
   /* on top of video and artwork */
   --scrim: rgba(0,0,0,.62);    /* shade under text on imagery */
-  --on-media: #ffffff;         /* spinner over artwork */
+  --on-media: #ffffff;         /* icons, labels and the spinner over artwork */
   --thumb: #ffffff;            /* slider knob */
   --thumb-shadow: 0 1px 5px rgba(0,0,0,.45);
   /* feedback */
@@ -1496,7 +1495,7 @@ textarea.input {
   width: 64px;
   height: 64px;
   flex: none;
-  box-shadow: 0 0 16px rgba(0,0,0,.22);
+  box-shadow: var(--shadow-sm);
 }
 
 .qt-art .art,
@@ -1705,7 +1704,7 @@ textarea.input {
   color: var(--accent-ink);
   display: grid;
   place-items: center;
-  box-shadow: 0 8px 20px rgba(0,0,0,.32);
+  box-shadow: var(--shadow-sm);
   opacity: 0;
   transform: translateY(8px);
   transition: opacity .16s,transform .16s;
@@ -1726,8 +1725,8 @@ textarea.input {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: rgba(0,0,0,.55);
-  color: #fff;
+  background: var(--scrim);
+  color: var(--on-media);
   opacity: 0;
   transition: opacity .15s;
 }
@@ -1754,8 +1753,8 @@ textarea.input {
   font-weight: 820;
   letter-spacing: .14em;
   text-transform: uppercase;
-  color: #fff;
-  text-shadow: 0 1px 6px rgba(0,0,0,.55);
+  color: var(--on-media);
+  text-shadow: 0 1px 6px var(--scrim);
 }
 
 .mix-art .mix-band {
@@ -2268,6 +2267,12 @@ button.brand:hover .brand-name {
   flex-direction: column;
   gap: 21px;
   padding: 2px 4px 8px;
+}
+
+/* The panel's two parts (redrawn separately) lay out as if they weren't there. */
+.pn-song,
+.pn-next {
+  display: contents;
 }
 
 .pn-title {
@@ -2792,284 +2797,6 @@ input[type=range]:focus-visible::-moz-range-thumb {
   padding: 2px 8px;
 }
 
-/* a section title with a control beside it */
-.sec-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 12px;
-}
-
-.sec-head h2 {
-  margin: 0;
-}
-
-/* on/off switch */
-.switch {
-  position: relative;
-  flex: none;
-  width: 44px;
-  height: 26px;
-  border-radius: 999px;
-  background: var(--track);
-  transition: background .18s;
-}
-
-.switch::after {
-  content: '';
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--thumb);
-  box-shadow: var(--thumb-shadow);
-  transition: transform .18s;
-}
-
-.switch[aria-checked="true"] {
-  background: var(--accent);
-}
-
-.switch[aria-checked="true"]::after {
-  transform: translateX(18px);
-}
-
-.switch:focus-visible {
-  border-radius: 999px;
-}
-
-/* ---------- equalizer (Settings → Equalizer) ----------
-   The curve takes the accent's visualizer colors, low notes to high: the same ink as the bars. */
-.eq-bar {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin: 18px 0 16px;
-}
-
-.eq-bar .field {
-  flex: 0 1 260px;
-  margin: 0;
-}
-
-.eq-bar .btn {
-  margin-bottom: 5px;   /* centered on the preset box beside it */
-}
-
-.eq-plot {
-  display: grid;
-  grid-template-columns: 30px minmax(0,1fr);
-  column-gap: 10px;
-}
-
-.eq-scale {
-  position: relative;
-}
-
-.eq-scale span {
-  position: absolute;
-  right: 0;
-  transform: translateY(-50%);
-  font-size: 11px;
-  line-height: 1;
-  color: var(--dim);
-  font-variant-numeric: tabular-nums;
-}
-
-.eq-graph {
-  position: relative;
-  height: 236px;
-  border: 1px solid var(--edge);
-  border-radius: var(--r-l);
-  background: radial-gradient(120% 90% at 50% 0%,rgba(var(--accent-rgb),.07),transparent 62%),var(--fill);
-  cursor: ns-resize;
-  touch-action: none;
-  user-select: none;
-}
-
-.eq-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-}
-
-.eq-grid line {
-  stroke: var(--line);
-  stroke-width: 1;
-}
-
-.eq-grid .db {
-  stroke-dasharray: 2 5;
-}
-
-.eq-grid .zero {
-  stroke: var(--track);
-}
-
-.eq-grid .guide {
-  stroke-dasharray: 1 4;
-  transition: stroke .15s;
-}
-
-.eq-grid .guide.hot {
-  stroke: rgba(var(--accent-rgb),.55);
-  stroke-dasharray: none;
-}
-
-.eq-ink-low {
-  stop-color: var(--viz-mid);
-}
-
-.eq-ink-high {
-  stop-color: var(--viz-high);
-}
-
-.eq-fill {
-  fill: url(#eqInk);
-  opacity: .16;
-}
-
-.eq-glow {
-  fill: none;
-  stroke: url(#eqInk);
-  stroke-width: 6;
-  opacity: .5;
-  filter: url(#eqBlur);
-}
-
-.eq-line {
-  fill: none;
-  stroke: url(#eqInk);
-  stroke-width: 2.5;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-
-:root[data-theme="light"] .eq-glow {
-  opacity: .28;
-}
-
-.eq-dot {
-  position: absolute;
-  width: 16px;
-  height: 16px;
-  margin: -8px 0 0 -8px;
-  border-radius: 50%;
-  background: var(--surface);
-  border: 2.5px solid var(--accent-text);
-  cursor: grab;
-  transition: transform .12s,background .12s,box-shadow .12s;
-}
-
-.eq-dot.hot {
-  transform: scale(1.2);
-  background: var(--accent-text);
-  box-shadow: 0 0 0 6px rgba(var(--accent-rgb),.2);
-}
-
-.eq-dot:focus-visible {
-  border-radius: 50%;
-  outline-offset: 4px;
-}
-
-/* off: the curve keeps its shape but goes gray */
-.eq.off .eq-line {
-  stroke: var(--dim);
-}
-
-.eq.off .eq-fill {
-  fill: var(--fill-2);
-  opacity: 1;
-}
-
-.eq.off .eq-glow {
-  display: none;
-}
-
-.eq.off .eq-dot {
-  border-color: var(--dim);
-}
-
-.eq.off .eq-dot.hot {
-  background: var(--dim);
-  box-shadow: 0 0 0 6px var(--fill-2);
-}
-
-/* the readout above the dot in use */
-.eq-tip {
-  position: absolute;
-  z-index: 3;
-  transform: translate(-50%,calc(-100% - 16px));
-  padding: 6px 11px 7px;
-  border-radius: 9px;
-  background: var(--menu-bg);
-  border: 1px solid var(--edge);
-  box-shadow: var(--shadow-sm);
-  text-align: center;
-  line-height: 1.3;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.eq-tip.below {
-  transform: translate(-50%,16px);
-}
-
-.eq-tip b {
-  display: block;
-  font-size: 14px;
-  font-weight: 760;
-  font-variant-numeric: tabular-nums;
-}
-
-.eq-tip span {
-  font-size: 11.5px;
-  color: var(--muted);
-}
-
-.eq-axis {
-  grid-column: 2;
-  position: relative;
-  height: 40px;
-  margin-top: 10px;
-}
-
-.eq-axis span {
-  position: absolute;
-  top: 0;
-  transform: translateX(-50%);
-  text-align: center;
-  font-size: 12.5px;
-  font-weight: 680;
-  line-height: 1.25;
-  color: var(--text-2);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.eq-axis small {
-  display: block;
-  margin-top: 2px;
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--dim);
-}
-
-.eq.narrow .eq-axis {
-  height: 20px;
-}
-
-.eq.narrow .eq-axis small {
-  display: none;
-}
-
 /* local files drop box */
 .dropzone {
   display: flex;
@@ -3480,14 +3207,16 @@ dialog p {
       2. MusicBrainz client (rate limited to one request per second).
       3. Deezer catalog: search, ranking, discographies, legacy links, hover prefetch.
       4. YouTube Data API search, the video-match cache, and music-video ranking.
-      5. Local audio files: format checks, tag readers, storage, import, playback engine, equalizer, visualizer.
-      6. Player: YouTube embed, transport bar, video placement, theme and accent color, now-playing panel.
-      7. Small HTML helpers, navigation, sidebar, track lists and the view dispatcher.
-      8. Views: search, artist, album (plus the MusicBrainz fallback pages).
-      9. Views: playlist, liked songs, queue, now playing, import, settings (with the equalizer's controls).
-     10. Spotify link import (through server.py) and text/CSV tracklist import.
-     11. Click actions, drag and drop, keyboard shortcuts.
-     12. Address hand-off (Muse lives at localhost; libraries from the old 127.0.0.1 address move over) and app start-up.
+      5. Local audio files: format checks, tag readers, storage, import, playback engine.
+      6. Visualizer: the spectrum bars (canvas) and the other styles (WebGL).
+      7. Downloads: songs saved in the Music folder (through server.py).
+      8. Player: YouTube embed, transport bar, video placement, theme and accent color, now-playing panel.
+      9. Small HTML helpers, navigation, sidebar, track lists and the view dispatcher.
+     10. Views: search, artist, album (plus the MusicBrainz fallback pages).
+     11. Views: home, playlist, liked songs, queue, now playing, import, settings.
+     12. Spotify link import (through server.py) and text/CSV tracklist import.
+     13. Click actions, drag and drop, keyboard shortcuts.
+     14. Other Muse windows and app start-up.
    Styles are in the <style> block above; every color is a token in its :root blocks (Cherry dark and
    light, then Aqua and Muse Violet in dark and light). The small script in <head> sets the theme before the first paint. */
 'use strict';
@@ -3611,6 +3340,7 @@ function freeStorage(keep) {
     ks.slice(0, ks.length - 500).forEach(x => delete S.plays[x]);
     try {
       localStorage.setItem('mp.playCounts', JSON.stringify(S.plays));
+      playsNew.clear(); // they're in what was just written
     } catch { }
     freed = true;
   }
@@ -3674,7 +3404,7 @@ const S = {
   muted: store.get('muted', false),
   panel: store.get('panel', true),
   theme: store.get('theme', 'dark'),
-  accent: String(store.get('accent', 'violet')).replace(/^forest$/, 'aqua'), // Forest was retired; it became Aqua
+  accent: store.get('accent', 'violet'), // accentName() reads it
   playlists: store.get('playlists', []),
   settings: Object.assign({ ytKey: '' }, store.get('settings', {})),
   yt: migrateYt(store.get('ytcache', {})),
@@ -3715,7 +3445,7 @@ function restoreUnshuffled(raw) {
 }
 
 /* Playlist ids and home tile kinds end up inside the page's HTML. Saved data comes from
-   this browser, a backup file or the old address, so anything that isn't a plain id is
+   this browser or a backup file, so anything that isn't a plain id is
    replaced (a playlist keeps its songs under a new id) or dropped (a home tile). */
 const SAFE_ID = /^[\w-]{1,64}$/;
 
@@ -4127,8 +3857,15 @@ function addToPlaylist(pid, tracks) {
   if (!p || !tracks?.length) {
     return;
   }
-  const add = tracks.filter((t, k) => !p.tracks.some(x => queueSameTrack(x, t))
-    && !tracks.slice(0, k).some(x => queueSameTrack(x, t)));
+  // Nor is a song twice: each one is checked against the playlist and the songs before it.
+  const have = trackLookup(p.tracks);
+  const add = [];
+  for (const t of tracks) {
+    if (!lookupHas(have, t)) {
+      add.push(t);
+    }
+    lookupAdd(have, t);
+  }
   if (!add.length) {
     toast(tracks.length === 1 ? `Already in ${p.name}` : `Those songs are already in ${p.name}`);
     return;
@@ -4348,41 +4085,51 @@ function queueSameTrack(a, b) {
 
 const queueIndexOf = t => S.queue.findIndex(q => queueSameTrack(q, t));
 
-/* Every id queueSameTrack compares, for the songs in the queue. Built once after each
-   queue change, so checking a row is instant: scanning the whole queue for every row made
-   a 2,000-song playlist take seconds to open with a long queue. */
+/* Every id queueSameTrack compares, for the songs in a list. Checking a song against it is
+   instant, where comparing it with each song in turn takes seconds for thousands of songs
+   (opening a 2,000-song playlist with a long queue, adding thousands to a playlist). */
+function trackLookup(list) {
+  const s = { local: new Set(), yt: new Set(), mb: new Set(), key: new Set() };
+  for (const t of list) {
+    lookupAdd(s, t);
+  }
+  return s;
+}
+
+function lookupAdd(s, t) {
+  if (t.localId) {
+    s.local.add(t.localId);
+    return;
+  }
+  if (t.ytId) {
+    s.yt.add(t.ytId);
+  }
+  if (t.mbid) {
+    s.mb.add(t.mbid);
+  }
+  s.key.add(trackKey(t));
+}
+
+/* True when queueSameTrack would match t with one of the lookup's songs. */
+function lookupHas(s, t) {
+  if (t.localId) {
+    return s.local.has(t.localId);
+  }
+  return !!((t.ytId && s.yt.has(t.ytId)) || (t.mbid && s.mb.has(t.mbid)) || s.key.has(trackKey(t)));
+}
+
+/* The queue's lookup is built once after each queue change. */
 let queueSets = null;
 
 function queueLookup() {
   if (queueSets?.ver !== queueVer || queueSets.q !== S.queue) {
-    const s = { ver: queueVer, q: S.queue, local: new Set(), yt: new Set(), mb: new Set(), key: new Set() };
-    for (const t of S.queue) {
-      if (t.localId) {
-        s.local.add(t.localId);
-        continue;
-      }
-      if (t.ytId) {
-        s.yt.add(t.ytId);
-      }
-      if (t.mbid) {
-        s.mb.add(t.mbid);
-      }
-      s.key.add(trackKey(t));
-    }
-    queueSets = s;
+    queueSets = { ver: queueVer, q: S.queue, ...trackLookup(S.queue) };
   }
   return queueSets;
 }
 
 function isQueued(t) {
-  if (!t) {
-    return false;
-  }
-  const s = queueLookup();
-  if (t.localId) {
-    return s.local.has(t.localId);
-  }
-  return !!((t.ytId && s.yt.has(t.ytId)) || (t.mbid && s.mb.has(t.mbid)) || s.key.has(trackKey(t)));
+  return !!t && lookupHas(queueLookup(), t);
 }
 
 function refreshQueueButtons() {
@@ -4449,16 +4196,19 @@ function removeFromQueue(i) {
   if (i < S.index) {
     S.index--;
   } else if (i === S.index) {
-    if (!S.queue.length) {
-      S.index = -1;
-      stopPlayback();
-    } else {
-      S.index = Math.min(i, S.queue.length - 1);
+    // The song after it takes its place. Removing the last song ends the queue the way the
+    // last song ending does: playback stops, unless Repeat all goes back to the first song.
+    if (i < S.queue.length || (S.queue.length && S.repeat === 'all')) {
+      S.index = i < S.queue.length ? i : 0;
       if (S.playing) {
         playIndex(S.index);
       } else {
         S.loadedFor = null;
+        pendingLoad = null; // its video, if it was waiting for YouTube's player
       }
+    } else {
+      S.index = S.queue.length - 1; // the last song left, or -1 when the queue is empty
+      stopPlayback();
     }
   }
   queueChanged();
@@ -5155,9 +4905,11 @@ async function enrichStar(res) {
   if (!alb && !top) {
     return false; // both failed: tried again the next time these results are drawn
   }
-  res.albRaw = alb;
-  res.starTop = top?.data || null;
-  res.enriched = true;
+  // A part that came through is kept. One that failed is asked for again the next time these
+  // results are drawn (the other part is answered from memory then).
+  res.albRaw = alb || res.albRaw;
+  res.starTop = top?.data || res.starTop;
+  res.enriched = !!(res.albRaw && res.starTop);
   if (alb) {
     res.disco = discography(classify(alb, mbKindCache[String(res.star.id)]?.m));
   }
@@ -5831,7 +5583,7 @@ async function ytTrackFromId(id) {
 
 
 /* ###################################################################
-   Local audio files: format checks, tag readers, storage, import, playback engine, visualizer.
+   Local audio files: format checks, tag readers, storage, import, playback engine.
    ################################################################### */
 
 /* ================= local audio files ================= */
@@ -5980,8 +5732,10 @@ const td16le = new TextDecoder('utf-16le');
 const td16be = new TextDecoder('utf-16be');
 const tdLatin = new TextDecoder('latin1');
 
-function decText(bytes, enc) {
-  if (enc === 1) {
+/* textEnc is the tag's text encoding byte: 0 Latin-1, 1 UTF-16 with a byte order mark,
+   2 UTF-16 big-endian, 3 UTF-8. */
+function decText(bytes, textEnc) {
+  if (textEnc === 1) {
     if (bytes[0] === 0xFE && bytes[1] === 0xFF) {
       return td16be.decode(bytes.subarray(2));
     }
@@ -5990,18 +5744,18 @@ function decText(bytes, enc) {
     }
     return td16le.decode(bytes);
   }
-  if (enc === 2) {
+  if (textEnc === 2) {
     return td16be.decode(bytes);
   }
-  if (enc === 3) {
+  if (textEnc === 3) {
     return td8.decode(bytes);
   }
   return tdLatin.decode(bytes);
 }
 
 /* Index of the terminator for a string starting at o (1 zero byte, or 2 for UTF-16). */
-function strEnd(b, o, enc) {
-  if (enc === 1 || enc === 2) {
+function strEnd(b, o, textEnc) {
+  if (textEnc === 1 || textEnc === 2) {
     for (let i = o; i + 1 < b.length; i += 2) {
       if (b[i] === 0 && b[i + 1] === 0) {
         return i;
@@ -6085,21 +5839,19 @@ function parseID3(b) {
       out[map[id]] = decText(body.subarray(1), body[0]).split('\u0000')[0];
     } else if ((id === 'APIC' || id === 'PIC') && !out.front) {
       // The front cover (picture type 3) wins over any other picture in the tag.
-      const enc = body[0];
-      let q = 1;
-      let mime;
+      // The image format after the text encoding is skipped: makeThumb reads it from the
+      // picture's own first bytes.
+      const textEnc = body[0];
+      let q;
       if (id === 'PIC') {
-        mime = tdLatin.decode(body.subarray(1, 4));
-        q = 4;
+        q = 4; // a 3-letter format
       } else {
-        const e = strEnd(body, 1, 0);
-        mime = tdLatin.decode(body.subarray(1, e));
-        q = e + 1;
+        q = strEnd(body, 1, 0) + 1; // a format name ending in a zero byte
       }
       const ptype = body[q];
       q++;
-      const d = strEnd(body, q, enc);
-      q = d + ((enc === 1 || enc === 2) ? 2 : 1);
+      const d = strEnd(body, q, textEnc);
+      q = d + ((textEnc === 1 || textEnc === 2) ? 2 : 1);
       if (q < body.length && (ptype === 3 || !out.pic)) {
         out.pic = body.slice(q);
         out.front = ptype === 3;
@@ -7076,10 +6828,6 @@ function localSectionHTML() {
         <div class="dz-status" id="dzStatus" aria-live="polite"></div>
       </div>
       <input type="file" id="localIn" multiple accept="${accept}" hidden>
-      ${when(store.get('localPending', 0) > 0, () => `
-        <div class="callout" style="margin-top:14px"><p>You have ${store.get('localPending', 0)} local audio
-          file${store.get('localPending', 0) === 1 ? '' : 's'} saved at the old address.
-          <button class="btn solid sm" data-action="local-bring" style="margin-left:8px">Bring them over</button></p></div>`)}
       ${skippedList}
     </section>`;
 }
@@ -7146,16 +6894,7 @@ async function loadLocal(t) {
     return;
   }
   if (!(blob instanceof Blob)) {
-    setLoading(false);
-    failStreak++;
-    toast(`“${t.title}” is no longer in your local files. Skipping.`, 3600);
-    if (failStreak < 5) {
-      setTimeout(() => {
-        if (tok === playToken) {
-          next(true);
-        }
-      }, 900);
-    }
+    skipFailed(`“${t.title}” is no longer in your local files`);
     return;
   }
   if (localUrl) {
@@ -7172,7 +6911,7 @@ async function loadLocal(t) {
       toast('Couldn’t start that file: ' + e.message, 4000);
     }
   });
-  placePlayer();
+  placePlayerSoon();
 }
 
 audioEl.addEventListener('playing', () => {
@@ -7215,19 +6954,7 @@ audioEl.addEventListener('error', () => {
     playIndex(S.index, { count: false });
     return;
   }
-  failStreak++;
-  setLoading(false);
-  S.playing = false;
-  updateTransport();
-  toast(`Couldn’t play “${t?.title || 'that file'}”${failStreak < 5 ? '. Skipping.' : '.'}`, 3600);
-  const tok = playToken;
-  if (failStreak < 5) {
-    setTimeout(() => {
-      if (tok === playToken) {
-        next(true);
-      }
-    }, 900);
-  }
+  skipFailed(`Couldn’t play “${t?.title || 'that file'}”`);
 });
 
 function stopLocal() {
@@ -7258,280 +6985,9 @@ function seekTo(sec) {
 }
 
 
-/* ---------- equalizer ----------
-   Settings → Equalizer shapes the sound of everything that plays through the audio element:
-   local files and saved songs. (YouTube keeps its audio inside its own player, out of reach.)
-   Seven bands about 1⅓ octaves apart: Spotify's 60 Hz to 2.4 kHz spacing, carried on with a
-   6 kHz band, because Spotify jumps straight from 2.4 to 15 kHz and leaves vocal detail,
-   cymbals and sibilance without a control of their own.
-   Each band is one Web Audio peaking filter, wide enough that the curve stays smooth. Wide
-   filters overlap, so raising one band would lift its neighbours too and the dots wouldn't
-   say what you hear. eqSolve() works out filter gains that make the real response pass
-   exactly through every dot (the overlap correction from Välimäki & Liski, "Accurate Cascade
-   Graphic Equalizer", 2017), and the curve in Settings is drawn from that real response.
-   Boosting can push a loud song past full scale, which clips (crackles). So the overall level
-   comes down by the curve's highest point, like a preamp that sets itself: a boost makes the
-   rest quieter instead of distorting. Every change glides in (see EQ_GLIDE) instead of
-   jumping, because a jump in a filter clicks. */
-const EQ_BANDS = [
-  { hz: 60, label: '60', name: 'Sub-bass' },
-  { hz: 150, label: '150', name: 'Bass' },
-  { hz: 400, label: '400', name: 'Low mids' },
-  { hz: 1000, label: '1K', name: 'Mids' },
-  { hz: 2400, label: '2.4K', name: 'Presence' },
-  { hz: 6000, label: '6K', name: 'Brilliance' },
-  { hz: 15000, label: '15K', name: 'Air' }
-];
-const EQ_Q = 0.7;       // filter width: about two octaves at half height
-const EQ_MAX = 12;      // each dot goes from −12 to +12 dB
-// Seconds a change takes to settle in the sound. A dot being dragged follows quickly. The switch
-// and presets move every band at once, and bass filters that change fast overshoot for a moment
-// (a full-scale 60 Hz tone went 8% over full scale with 0.03 s, under 2% with 0.12 s).
-const EQ_GLIDE = 0.12;
-const EQ_GLIDE_DRAG = 0.03;
-
-/* Muse's presets (dB per band, 60 Hz first). Few on purpose: each one sounds clearly different
-   from the others (at least 1.4 dB apart across some octave, level-matched; the old list of 22
-   had many pairs within 0.5 dB, too close to hear). Each was designed as a smooth target curve
-   from listening research and then fitted to the seven bands (within 0.4 dB):
-   - Bass boost: a low shelf like Harman's preference research, where a sizable group of
-     listeners wanted 3–6 dB more bass. Deep bass only, so it thumps without turning boomy.
-   - Treble boost: a high shelf from 4 kHz, for the group in the same research who preferred less
-     bass and a little more treble, and for dull recordings.
-   - Vocal boost: lifts 1–4 kHz, the band speech clarity depends on most, and turns down the
-     bass that masks voices. For singers and spoken word.
-   - Low volume: the ISO 226 equal-loudness contours. Ears lose bass (and some treble) as music
-     gets quieter; this is 3/4 of the correction for listening 20 dB below mixing level.
-   - The genre presets stay gentle, because songs are already mastered for their genre. They
-     were checked against 85 of Levi's songs so they never push a song well outside the range
-     professional masters fall in. Similar genres share a preset: pop and rock came out nearly
-     identical, so did hip-hop and electronic. */
-const EQ_PRESETS = [
-  { id: 'flat', name: 'Flat', gains: [0, 0, 0, 0, 0, 0, 0] },
-  { id: 'bass-boost', group: 'Tone', name: 'Bass boost', gains: [5, 1.5, 0, 0, 0, 0, 0] },
-  { id: 'treble-boost', group: 'Tone', name: 'Treble boost', gains: [0, 0, 0, 0, 0.5, 2.5, 3.5] },
-  { id: 'vocal-boost', group: 'Tone', name: 'Vocal boost', gains: [-3, -1, 0, 1.5, 3, 0.5, -1] },
-  { id: 'low-volume', group: 'Tone', name: 'Low volume', gains: [6.5, 3.5, 1.5, 0, -0.5, -0.5, 3] },
-  // punch from the kick and bass, less boxiness, guitar and vocal bite, cymbal air
-  { id: 'rock-pop', group: 'Genre', name: 'Rock & pop', gains: [1.5, 1, -1.5, 0, 1.5, 0.5, 2] },
-  // deep sub-bass that stays tight (upper bass left alone), cleaner low mids, crisp hi-hats
-  { id: 'hiphop-electronic', group: 'Genre', name: 'Hip-hop & electronic', gains: [4.5, 0, -1, 0, 0.5, 0.5, 3] },
-  // warm body (cello, guitar, piano), open air on top; for jazz and folk too
-  { id: 'acoustic-classical', group: 'Genre', name: 'Acoustic & classical', gains: [0.5, 2, 0.5, -0.5, 0, 0.5, 3] }
-];
-
-/* Presets removed in the October 2026 refinement: a saved choice of one moves to its closest
-   successor, by intent where there is one (Loudness → Low volume) and otherwise by sound. */
-const EQ_REPLACED = {
-  'bass-cut': 'vocal-boost',
-  'treble-cut': 'flat',
-  'loudness': 'low-volume',
-  'deep': 'bass-boost',
-  'small-speakers': 'acoustic-classical',
-  'spoken-word': 'vocal-boost',
-  'acoustic': 'acoustic-classical',
-  'classical': 'acoustic-classical',
-  'jazz': 'acoustic-classical',
-  'piano': 'acoustic-classical',
-  'lounge': 'flat',
-  'pop': 'rock-pop',
-  'rock': 'rock-pop',
-  'dance': 'hiphop-electronic',
-  'electronic': 'hiphop-electronic',
-  'hip-hop': 'hiphop-electronic',
-  'rnb': 'hiphop-electronic',
-  'latin': 'hiphop-electronic'
-};
-
-/* The audio side: one filter per band, then the level that makes room for boosts. Built with the
-   rest of the audio graph (vizConnectAudio), on the first play of a local file or saved song. */
-const EQ = {
-  filters: [],
-  level: null,
-  ro: null          // watches the Settings graph's size
-};
-
-const eqZero = () => EQ_BANDS.map(() => 0);
-const eqClamp = v => Math.max(-EQ_MAX, Math.min(EQ_MAX, v));
-
-/* A copy of a saved band list, or null if it isn't one (wrong length, not numbers). */
-function eqGainsFrom(a) {
-  if (!Array.isArray(a) || a.length !== EQ_BANDS.length || !a.every(Number.isFinite)) {
-    return null;
-  }
-  return a.map(v => Math.round(eqClamp(v) * 10) / 10);
-}
-
-/* S.settings.eq, checked once at start-up and whenever another window changes the settings:
-   on (off until you turn it on), the preset's id or 'custom', the bands in dB, and the last
-   hand-made curve (custom), so picking a preset and then Custom brings it back.
-   A preset's bands always come from EQ_PRESETS, so when a preset is refined, a saved choice of
-   it gets the new sound; a removed preset moves to its successor (EQ_REPLACED). */
-function eqLoad() {
-  const raw = S.settings.eq && typeof S.settings.eq === 'object' ? S.settings.eq : {};
-  const id = EQ_REPLACED[raw.preset] || raw.preset;
-  const preset = EQ_PRESETS.find(p => p.id === id);
-  const customGains = id === 'custom' ? eqGainsFrom(raw.gains) : null;
-  S.settings.eq = {
-    on: raw.on === true,
-    preset: preset ? id : customGains ? 'custom' : 'flat',
-    gains: preset ? preset.gains.slice() : customGains || eqZero(),
-    custom: eqGainsFrom(raw.custom) || customGains
-  };
-}
-
-const eqRate = () => Viz.actx?.sampleRate || 48000;
-
-/* What one band's filter does at frequency f, in dB. Web Audio's own peaking-filter formula
-   (from the spec), so the curve drawn is exactly what Chrome plays. */
-function eqFilterDb(hz, gain, f, rate) {
-  if (!gain) {
-    return 0;
-  }
-  const A = Math.pow(10, gain / 40);
-  const w0 = 2 * Math.PI * hz / rate;
-  const alpha = Math.sin(w0) / (2 * EQ_Q);
-  const b0 = 1 + alpha * A;
-  const b1 = -2 * Math.cos(w0);   // the same number is a1
-  const b2 = 1 - alpha * A;
-  const a0 = 1 + alpha / A;
-  const a2 = 1 - alpha / A;
-  const w = 2 * Math.PI * f / rate;
-  const c1 = Math.cos(w);
-  const s1 = Math.sin(w);
-  const c2 = Math.cos(2 * w);
-  const s2 = Math.sin(2 * w);
-  const top = (b0 + b1 * c1 + b2 * c2) ** 2 + (b1 * s1 + b2 * s2) ** 2;
-  const bottom = (a0 + b1 * c1 + a2 * c2) ** 2 + (b1 * s1 + a2 * s2) ** 2;
-  return 10 * Math.log10(top / bottom);
-}
-
-/* The whole equalizer's response at f, in dB, for the given filter gains. */
-function eqResponse(filterGains, f, rate) {
-  let db = 0;
-  for (let j = 0; j < EQ_BANDS.length; j++) {
-    db += eqFilterDb(EQ_BANDS[j].hz, filterGains[j], f, rate);
-  }
-  return db;
-}
-
-/* Filter gains whose combined response passes through every dot (targets: dB at each band's
-   frequency). Starts from the dots themselves, then corrects for the overlap: each round
-   measures how far each dot is missed and how much every filter moves every dot, and solves
-   for the fix (Newton's method). Three or four rounds land within 0.005 dB. */
-function eqSolve(targets, rate) {
-  const n = EQ_BANDS.length;
-  const g = targets.slice();
-  for (let round = 0; round < 8; round++) {
-    // own[j][i]: what filter j adds at band i's frequency
-    const own = EQ_BANDS.map((b, j) => EQ_BANDS.map(c => eqFilterDb(b.hz, g[j], c.hz, rate)));
-    const miss = targets.map((t, i) => t - own.reduce((sum, col) => sum + col[i], 0));
-    if (Math.max(...miss.map(Math.abs)) < 0.005) {
-      break;
-    }
-    // slope[i][j]: how much band i's dot moves per dB of filter j
-    const slope = EQ_BANDS.map((c, i) => EQ_BANDS.map((b, j) => {
-      return (eqFilterDb(b.hz, g[j] + 0.01, c.hz, rate) - own[j][i]) / 0.01;
-    }));
-    const fix = eqLinSolve(slope, miss);
-    for (let j = 0; j < n; j++) {
-      // A zigzag of ±12 dB asks for about ±26: past ±24 it stops chasing the dots exactly.
-      g[j] = Math.max(-24, Math.min(24, g[j] + fix[j]));
-    }
-  }
-  return g;
-}
-
-/* Solves m · x = v (small square systems; Gaussian elimination with partial pivoting). */
-function eqLinSolve(m, v) {
-  const n = v.length;
-  const a = m.map((row, i) => [...row, v[i]]);
-  for (let col = 0; col < n; col++) {
-    let best = col;
-    for (let r = col + 1; r < n; r++) {
-      if (Math.abs(a[r][col]) > Math.abs(a[best][col])) {
-        best = r;
-      }
-    }
-    [a[col], a[best]] = [a[best], a[col]];
-    for (let r = col + 1; r < n; r++) {
-      const k = a[r][col] / a[col][col];
-      for (let c = col; c <= n; c++) {
-        a[r][c] -= k * a[col][c];
-      }
-    }
-  }
-  const x = new Array(n).fill(0);
-  for (let r = n - 1; r >= 0; r--) {
-    let s = a[r][n];
-    for (let c = r + 1; c < n; c++) {
-      s -= a[r][c] * x[c];
-    }
-    x[r] = s / a[r][r];
-  }
-  return x;
-}
-
-/* How far the overall level comes down (dB, 0 or less): the curve's highest point anywhere
-   from 20 Hz to 20 kHz. Between two raised dots the curve can sit a little above both. */
-const EQ_PEAK_HZ = Array.from({ length: 241 }, (_, i) => 20 * Math.pow(1000, i / 240));
-
-function eqHeadroom(filterGains, rate) {
-  let peak = 0;
-  for (const f of EQ_PEAK_HZ) {
-    peak = Math.max(peak, eqResponse(filterGains, f, rate));
-  }
-  return -peak;
-}
-
-/* The filters and the level, created inside the audio graph (see vizConnectAudio). */
-function eqNodes(actx) {
-  EQ.filters = EQ_BANDS.map(b => {
-    const f = actx.createBiquadFilter();
-    f.type = 'peaking';
-    f.frequency.value = b.hz;
-    f.Q.value = EQ_Q;
-    f.gain.value = 0;
-    return f;
-  });
-  for (let i = 1; i < EQ.filters.length; i++) {
-    EQ.filters[i - 1].connect(EQ.filters[i]);
-  }
-  EQ.level = actx.createGain();
-  eqApply(true);
-  return { first: EQ.filters[0], last: EQ.filters[EQ.filters.length - 1] };
-}
-
-/* Moves an audio setting to v: at once (instant) or gliding, so the sound never jumps (a jump
-   in a filter's gain clicks). `glide` is roughly how long it takes to get there, in seconds. */
-function eqSetParam(param, v, instant, glide = EQ_GLIDE) {
-  const t = EQ.level.context.currentTime;
-  param.cancelScheduledValues(t);
-  if (instant) {
-    param.setValueAtTime(v, t);
-  } else {
-    param.setTargetAtTime(v, t, glide / 3);
-  }
-}
-
-/* Puts the current settings into the sound. Off, every filter goes to 0 dB, which passes the
-   sound through untouched. The level goes down a little ahead of a boost coming in and comes
-   back up a little after it has gone, so the glide itself doesn't push the sound over full scale. */
-function eqApply(instant = false, glide = EQ_GLIDE) {
-  if (!EQ.level) {
-    return;
-  }
-  const st = S.settings.eq;
-  const rate = eqRate();
-  const gains = st.on ? eqSolve(st.gains, rate) : eqZero();
-  const level = Math.pow(10, (st.on ? eqHeadroom(gains, rate) : 0) / 20);
-  EQ.filters.forEach((f, i) => eqSetParam(f.gain, gains[i], instant, glide));
-  const down = level < EQ.level.gain.value;
-  eqSetParam(EQ.level.gain, level, instant, down ? glide / 4 : glide * 2);
-}
-
-eqLoad();
-
+/* ###################################################################
+   Visualizer: the spectrum bars (canvas) and the other styles (WebGL).
+   ################################################################### */
 
 /* ---------- visualizer ----------
    A spectrum like VLC's: one bar per slice of the audio range, each with a small cap
@@ -7633,21 +7089,15 @@ async function vizConnectAudio() {
     // The other styles read a quicker analyser: 2048 samples is about 45 ms of sound, so
     // a kick drum shows the moment you hear it. (8192 samples is about 185 ms: fine detail
     // for the bars, but it smears beats and runs ~80 ms behind the music.) Analysers pass
-    // the sound through unchanged, so they're chained:
-    //   file → equalizer → quick → bars → equalizer level → speakers
-    // The analysers come after the equalizer so the visualizer shows what you hear, and
-    // before its level, so making room for a boost doesn't shrink the picture.
+    // the sound through unchanged, so they're chained: file → quick → bars → speakers.
     const q = Viz.actx.createAnalyser();
     q.fftSize = 2048;
     q.smoothingTimeConstant = 0.45;
     q.minDecibels = -100;
     q.maxDecibels = -10;
-    const eq = eqNodes(Viz.actx);
-    Viz.actx.createMediaElementSource(audioEl).connect(eq.first);
-    eq.last.connect(q);
+    Viz.actx.createMediaElementSource(audioEl).connect(q);
     q.connect(a);
-    a.connect(EQ.level);
-    EQ.level.connect(Viz.actx.destination);
+    a.connect(Viz.actx.destination);
     Viz.analyser = a;
     Viz.quick = q;
     Viz.freq = new Float32Array(a.frequencyBinCount);
@@ -8650,7 +8100,7 @@ function vzBackground(style) {
   // A faint pool of cyan light lying on Field's plane, under the dots.
   if (style === 'field') {
     const { project } = vzFieldView();
-    const [fx, fy] = project(0, 0, 0);
+    const [fx] = project(0, 0, 0);
     const [ex] = project(1, 0, 0);
     const [, ny] = project(0, 0, -1);
     const [, fary] = project(0, 0, 1);
@@ -9396,19 +8846,19 @@ function vzHorizon() {
     });
   }
   vgBatch(sc, 'over');
-  for (const S of shapes) {
-    if (S.sheet) {
-      const floor = new Float32Array(S.pts.length);
-      for (let i = 0; i < S.pts.length; i += 2) {
-        floor[i] = S.pts[i];
-        floor[i + 1] = S.base;
+  for (const shape of shapes) {
+    if (shape.sheet) {
+      const floor = new Float32Array(shape.pts.length);
+      for (let i = 0; i < shape.pts.length; i += 2) {
+        floor[i] = shape.pts[i];
+        floor[i + 1] = shape.base;
       }
-      vgBand(sc, S.pts, floor, S.sheetAlpha, sheetRow, byX, byX);
+      vgBand(sc, shape.pts, floor, shape.sheetAlpha, sheetRow, byX, byX);
     }
   }
   vgBatch(sc, dark ? 'add' : 'over');
-  for (const S of shapes) {
-    vgLine(sc, S.pts, S.half, S.alpha, lineRow, byHeight);
+  for (const shape of shapes) {
+    vgLine(sc, shape.pts, shape.half, shape.alpha, lineRow, byHeight);
   }
   // The horizon: a thin line of light along the floor.
   const hzRow = vgRow(sc, [[0, vzFade(R.mid, 0)], [0.2, vzFade(R.mid, 0.55)], [0.8, vzFade(R.mid, 0.55)], [1, vzFade(R.mid, 0)]]);
@@ -10396,6 +9846,10 @@ const VIZ_DRAW = {
 }
 
 
+/* ###################################################################
+   Downloads: songs saved in the Music folder (through server.py).
+   ################################################################### */
+
 /* ---------- downloads: songs saved in the Music folder ----------
    server.py saves a song's audio (M4A, straight from YouTube) into the
    Music folder with yt-dlp and lists it in Music/muse-downloads.json. A saved
@@ -10429,6 +9883,7 @@ const DL = {
 };
 
 S.plays = store.get('playCounts', {});
+const playsNew = new Map(); // track key -> plays in this window not saved yet (see savePlaysNow)
 
 async function dlApi(path, body) {
   const r = await fetch(path, body
@@ -10468,7 +9923,6 @@ async function dlRefresh() {
     ready: !!d.ready,
     version: d.version || '',
     deno: !!d.deno,
-    oldTools: !!d.oldTools,
     install: d.install || {},
     queue: d.queue || [],
     hold: d.hold || null,
@@ -10673,7 +10127,9 @@ async function dlOrganize() {
 
 /* Songs you keep coming back to save themselves after the third play. */
 /* Play counts are written a few seconds after a song starts (and when Muse closes) instead
-   of on every song start: the list can hold 5,000 songs. */
+   of on every song start: the list can hold 5,000 songs. A window adds its own new plays to
+   what's saved, rather than writing its whole copy: with two Muse windows open, each one's
+   copy used to overwrite the plays the other had counted. */
 let playsT = 0;
 
 function savePlaysSoon() {
@@ -10685,26 +10141,46 @@ function savePlaysNow() {
   if (playsT) {
     clearTimeout(playsT);
     playsT = 0;
-    store.set('playCounts', S.plays);
+    S.plays = withPendingPlays(store.get('playCounts', {}));
+    if (store.set('playCounts', S.plays)) {
+      playsNew.clear(); // (if storage is full they stay pending, for the next try)
+    }
   }
 }
 
 addEventListener('pagehide', savePlaysNow);
+
+/* Saved play counts (this window's or another's) plus the plays here not saved yet. */
+function withPendingPlays(saved) {
+  const out = saved && typeof saved === 'object' ? saved : {};
+  for (const [k, n] of playsNew) {
+    const total = (out[k] || 0) + n;
+    delete out[k]; // re-inserted, so the most recently played stay when the list is trimmed
+    out[k] = total;
+  }
+  trimPlays(out);
+  return out;
+}
+
+function trimPlays(plays) {
+  const keys = Object.keys(plays);
+  if (keys.length > 5000) {
+    for (const old of keys.slice(0, keys.length - 5000)) {
+      delete plays[old];
+    }
+  }
+}
 
 function countPlay(t) {
   if (!t || isLocal(t)) {
     return;
   }
   const k = trackKey(t);
+  playsNew.set(k, (playsNew.get(k) || 0) + 1);
   const n = (S.plays[k] || 0) + 1;
   delete S.plays[k]; // re-insert so the most recent stay when the list is trimmed
   S.plays[k] = n;
-  const keys = Object.keys(S.plays);
-  if (keys.length > 5000) {
-    for (const old of keys.slice(0, keys.length - 5000)) {
-      delete S.plays[old];
-    }
-  }
+  trimPlays(S.plays);
   savePlaysSoon();
   if (n >= 3 && S.settings.autoDownload !== false && DL.ready && !dlFor(t)) {
     dlTracks([t], { auto: true });
@@ -10713,6 +10189,7 @@ function countPlay(t) {
 
 function loadDownloaded(t, dl, at = 0) {
   engine = 'local';
+  pendingLoad = null; // a video still waiting for YouTube's player mustn't take over when it turns up
   try {
     player?.pauseVideo?.();
   } catch { }
@@ -10739,7 +10216,7 @@ function loadDownloaded(t, dl, at = 0) {
       setLoading(false);
     }
   });
-  placePlayer();
+  placePlayerSoon();
 }
 
 /* Plays this track's saved copy right now, from where the video was. */
@@ -10827,15 +10304,10 @@ function dlStatusHTML() {
   }
   const msg = when(inst.message && inst.ok === false, () => `<p class="err">${esc(inst.message)}</p>`);
   if (!DL.ready) {
-    const switching = DL.oldTools
-      ? `<p class="note">The downloader is now just two programs instead of a folder of Python packages. Choose
-          <b>Install downloader</b> to switch; the old <code>tools\\python</code> folder is removed afterwards. Your saved
-          songs stay where they are.</p>`
-      : `<p class="note">The downloader isn’t installed yet. Muse puts two programs in the <code>tools</code> folder
-          inside Muse: <b>yt-dlp.exe</b>, which downloads the audio, and <b>deno.exe</b>, which yt-dlp needs to
-          read YouTube. They come from their official GitHub pages (about 120 MB together). Nothing else on your
-          computer changes.</p>`;
-    return `${msg}${switching}
+    return `${msg}<p class="note">The downloader isn’t installed yet. Muse puts two programs in the <code>tools</code> folder
+        inside Muse: <b>yt-dlp.exe</b>, which downloads the audio, and <b>deno.exe</b>, which yt-dlp needs to
+        read YouTube. They come from their official GitHub pages (about 120 MB together). Nothing else on your
+        computer changes.</p>
       <div class="row"><button class="btn solid" data-action="dl-install">${svg('import')}Install downloader</button></div>`;
   }
   const active = DL.queue.filter(dlActive);
@@ -10916,7 +10388,7 @@ function dlPaintStatus() {
 
 
 /* ###################################################################
-   Player: YouTube embed, transport bar, video placement, theme, now-playing panel.
+   Player: YouTube embed, transport bar, video placement, theme and accent color, now-playing panel.
    ################################################################### */
 
 /* ================= YouTube player ================= */
@@ -10925,7 +10397,64 @@ let playToken = 0;
 let failStreak = 0;
 let pendingLoad = null;
 
+/* The YouTube player's code comes from youtube.com when Muse starts. If it can't be fetched
+   (no internet for a moment, say), Muse tries again every 15 seconds, as soon as the
+   connection is back, and whenever a YouTube song is asked for, and says why the song waits.
+   It used to be fetched once: one failed try left every YouTube song silent until a reload. */
+let ytApi = 'idle'; // 'loading', 'failed' or 'ready'
+let ytApiT = 0;
+
+function loadYtApi() {
+  if (ytApi === 'loading' || ytApi === 'ready') {
+    return;
+  }
+  ytApi = 'loading';
+  clearTimeout(ytApiT);
+  document.getElementById('ytApi')?.remove();
+  // An earlier try that got halfway leaves YT behind, which stops the API fetching the rest again.
+  window.YT = undefined;
+  const s = document.createElement('script');
+  s.id = 'ytApi';
+  s.src = 'https://www.youtube.com/iframe_api';
+  s.onerror = ytApiFailed;
+  // That first file can arrive while the player code it fetches next doesn't: not ready after
+  // 20 seconds counts as a failed try too.
+  ytApiT = setTimeout(ytApiFailed, 20000);
+  document.head.append(s);
+}
+
+function ytApiFailed() {
+  if (ytApi !== 'loading') {
+    return;
+  }
+  ytApi = 'failed';
+  clearTimeout(ytApiT);
+  ytApiT = setTimeout(loadYtApi, 15000);
+  // A song waiting with its spinner on is told why. Once: the note stops the spinner, so the
+  // tries every 15 seconds don't repeat it.
+  if (pendingLoad && S.loading) {
+    ytWaitNote();
+  }
+}
+
+/* A YouTube song is waiting for YouTube's player. */
+function ytWaitNote() {
+  setLoading(false);
+  toast('Can’t reach YouTube right now, so this song is waiting. Muse keeps trying and starts it as soon as YouTube answers.', 6000);
+}
+
+addEventListener('online', () => {
+  if (ytApi === 'failed') {
+    loadYtApi();
+  }
+});
+
 window.onYouTubeIframeAPIReady = () => {
+  ytApi = 'ready';
+  clearTimeout(ytApiT);
+  if (player) {
+    return; // a slow try finished after the next one had started
+  }
   // YouTube embedded playback needs a real HTTP(S) embedding origin so the
   // browser can send an HTTP Referer. Opening this document as file:// cannot
   // provide that identity and YouTube returns player error 153.
@@ -10972,6 +10501,14 @@ function loadVideo(id) {
   S.loadedFor = t?.id || null;
   if (!S.ready) {
     pendingLoad = id; // played as soon as the YouTube player is ready
+    if (location.protocol === 'file:') {
+      toast('Videos can’t play from a file opened directly. Open Muse with start.bat.', 6000);
+    } else if (ytApi === 'failed') {
+      ytWaitNote();
+      loadYtApi(); // and try again right away
+    } else {
+      setLoading(true);
+    }
     return;
   }
   player.loadVideoById(id);
@@ -10980,12 +10517,13 @@ function loadVideo(id) {
 function stopPlayback() {
   S.playing = false;
   S.loadedFor = null;
+  pendingLoad = null;
   try {
     player?.stopVideo();
   } catch { }
   stopLocal();
   updateTransport();
-  placePlayer();
+  placePlayerSoon();
 }
 
 function onYtState(e) {
@@ -11102,27 +10640,23 @@ function onYtError(e) {
           renderView(true);
         }
       } else {
-        failStreak++;
-        setLoading(false);
-        S.playing = false;
-        updateTransport();
-        toast(`No playable video found for “${t.title}”. Skipping.`, 3600);
-        if (failStreak < 5) {
-          setTimeout(() => {
-            if (tok === playToken) {
-              next(true);
-            }
-          }, 900);
-        }
+        skipFailed(`No playable video found for “${t.title}”`);
       }
     });
     return;
   }
+  skipFailed(`Couldn’t play “${t.title}” (YouTube error ${code || 'unknown'})`, 4200);
+}
+
+/* A song that can't play: say why, and move on to the next one a moment later, unless five
+   songs in a row have failed (then it stops there, so a dead connection doesn't run through
+   the whole queue). `why` is the sentence without its full stop. */
+function skipFailed(why, ms = 3600) {
   failStreak++;
   setLoading(false);
   S.playing = false;
   updateTransport();
-  toast(`Couldn’t play “${t.title}” (YouTube error ${code || 'unknown'})${failStreak < 5 ? '. Skipping.' : '.'}`, 4200);
+  toast(why + (failStreak < 5 ? '. Skipping.' : '.'), ms);
   if (failStreak < 5) {
     const tok = playToken;
     setTimeout(() => {
@@ -11156,6 +10690,9 @@ async function playIndex(i, { count = true } = {}) {
     return;
   }
   const tok = ++playToken;
+  // A video still waiting for YouTube's player belongs to the song before: it mustn't start
+  // over this one when the player turns up.
+  pendingLoad = null;
   S.index = i;
   save('index');
   const t = S.queue[i];
@@ -11169,7 +10706,6 @@ async function playIndex(i, { count = true } = {}) {
   if (S.view === 'queue') {
     renderView(true); // its Now playing and Next up follow the song
   }
-  placePlayer();
   if (isLocal(t)) {
     t._cands = null;
     setLoading(true);
@@ -11237,16 +10773,7 @@ async function playIndex(i, { count = true } = {}) {
     return;
   }
   if (!cands.length) {
-    setLoading(false);
-    failStreak++;
-    toast(`No video found for “${t.title}”`);
-    if (failStreak < 5) {
-      setTimeout(() => {
-        if (tok === playToken) {
-          next(true);
-        }
-      }, 900);
-    }
+    skipFailed(`No video found for “${t.title}”`);
     return;
   }
   t._cands = cands;
@@ -11314,6 +10841,10 @@ function togglePlay() {
     return;
   }
   if (!engineReady()) {
+    // The song's video is waiting for YouTube's player: this says why (and tries to reach it).
+    if (engine === 'yt' && pendingLoad) {
+      loadVideo(pendingLoad);
+    }
     return;
   }
   if (engine === 'local') {
@@ -11395,7 +10926,7 @@ function updateTransport() {
   document.title = t ? `${S.playing ? '▶ ' : ''}${t.title}${t.artist ? ' — ' + t.artist : ''}` : 'Muse';
   updateVolumeUI();
   renderPanel();
-  placePlayer();
+  placePlayerSoon();
 }
 
 function updateVolumeUI() {
@@ -11511,6 +11042,20 @@ if ('mediaSession' in navigator) {
 }
 
 /* ================= video stage placement ================= */
+/* After a change to the page, the player is placed once, just before the next frame is
+   drawn. Measuring right after a change makes the browser lay the whole page out there and
+   then, and a song change did that five times (scrolling and resizing still place it at once). */
+let placeRaf = 0;
+
+function placePlayerSoon() {
+  if (!placeRaf) {
+    placeRaf = requestAnimationFrame(() => {
+      placeRaf = 0;
+      placePlayer();
+    });
+  }
+}
+
 function placePlayer() {
   const st = $('#stage');
   const t = cur();
@@ -11604,7 +11149,8 @@ mqDark.addEventListener?.('change', () => {
 });
 
 /* ================= right panel ================= */
-let panelSig = '';
+let panelSig = '';     // what the song part shows (see renderPanel)
+let panelNextSig = ''; // and what Up next shows
 
 /* The "Video match" list: the playing video plus the other candidates. Compact
    (side panel) shows only the current one with the rest folded away. */
@@ -11677,8 +11223,8 @@ function upNextHTML(emptyNote) {
     </section>`;
 }
 
-// A long queue is drawn 150 songs at a time, more as you scroll, so the panel stays quick.
-const UPNEXT_BATCH = 150;
+// A long queue is drawn 50 songs at a time, more as you scroll, so the panel stays quick.
+const UPNEXT_BATCH = 50;
 document.addEventListener('scroll', e => {
   const list = e.target;
   if (list.classList?.contains('upnext-list') && list.scrollTop + list.clientHeight > list.scrollHeight - 600) {
@@ -11709,22 +11255,27 @@ function renderPanel(force = false) {
   }
   // Hidden (switched off, or the theater has the screen): drawn when it shows again.
   if (!S.panel || S.view === 'now') {
-    panelSig = 'hidden';
+    panelSig = panelNextSig = 'hidden';
     return;
   }
   const t = cur();
-  const nextIds = S.queue.slice(S.index + 1).map(x => x.id + x.title).join(',');
+  // Two parts, each redrawn only when what it shows changed: the song with its video match
+  // (small, and it changes while a video is found and starts) and Up next (its rows change only
+  // with the songs after this one). Redrawing both for every change made each song change,
+  // and each Play or + click, slow.
   const sig = [
-    t?.id, t?.title, t?.artist, S.index, t?._ci, t?._cands?.length, S.loadedFor, S.loading, nextIds, S.panel,
+    t?.id, t?.title, t?.artist, t?.art, t?._ci, t?._cands?.length, S.loadedFor, S.loading,
     t?._dl?.key, !!dlFor(t)
   ].join('|');
-  if (!force && sig === panelSig) {
+  const nextSig = t ? S.index + '|' + S.queue.slice(S.index + 1).map(x => x.id + x.title).join(',') : '';
+  if (!force && sig === panelSig && nextSig === panelNextSig) {
     return;
   }
-  panelSig = sig;
   ps.classList.toggle('empty', !t);
   ps.style.backgroundImage = t?.art ? `url("${bigArt(t.art)}"),url("${t.art}")` : '';
   if (!t) {
+    panelSig = sig;
+    panelNextSig = nextSig;
     body.innerHTML = `
       <div class="panel-empty">
         <div class="pn-title">Nothing playing</div>
@@ -11732,24 +11283,38 @@ function renderPanel(force = false) {
       </div>`;
     return;
   }
-  dropLists('panel');
-  listOwner = 'panel';
-  try {
-    keepUpNextScroll(body, () => {
-      body.innerHTML = `
-        <div>
-          <div class="pn-title">${esc(t.title)}</div>
-          <div class="pn-sub">${creditLine(t)}</div>
-        </div>
-        <div class="row">
-          <button class="btn ghost sm" data-action="add-current">${svg('plus')}Add to playlist</button>
-          <button class="btn ghost sm" data-action="video">${svg('theater')}Theater</button>
-        </div>
-        ${candsHTML(t, true)}
-        ${upNextHTML('Nothing queued after this.')}`;
-    });
-  } finally {
-    listOwner = 'view';
+  let song = $('.pn-song', body);
+  let next = $('.pn-next', body);
+  if (!song || !next) {
+    body.innerHTML = '<div class="pn-song"></div><div class="pn-next"></div>';
+    song = $('.pn-song', body);
+    next = $('.pn-next', body);
+    force = true;
+  }
+  if (force || sig !== panelSig) {
+    panelSig = sig;
+    song.innerHTML = `
+      <div>
+        <div class="pn-title">${esc(t.title)}</div>
+        <div class="pn-sub">${creditLine(t)}</div>
+      </div>
+      <div class="row">
+        <button class="btn ghost sm" data-action="add-current">${svg('plus')}Add to playlist</button>
+        <button class="btn ghost sm" data-action="video">${svg('theater')}Theater</button>
+      </div>
+      ${candsHTML(t, true)}`;
+  }
+  if (force || nextSig !== panelNextSig) {
+    panelNextSig = nextSig;
+    dropLists('panel');
+    listOwner = 'panel';
+    try {
+      keepUpNextScroll(next, () => {
+        next.innerHTML = upNextHTML('Nothing queued after this.');
+      });
+    } finally {
+      listOwner = 'view';
+    }
   }
 }
 
@@ -12333,9 +11898,8 @@ function renderView(keepScroll = false) {
     v.scrollTop = top;
   }
   renderPanel(); // only redrawn if something it shows changed
-  updateTransport();
+  updateTransport(); // (this also places the player, once the page has its new layout)
   requestAnimationFrame(() => {
-    placePlayer();
     let n = 0;
     while (fillViewRows() && n++ < 10) { }
   });
@@ -12834,10 +12398,12 @@ async function viewArtistDz(v, tok) {
   const id = S.arg;
   // Play and Shuffle use this page's top songs, never the last artist's while these load.
   v._artistTop = null;
-  // Start every request at once; render each part as it lands.
+  // Start every request at once; render each part as it lands. A part that couldn't be
+  // loaded says so, rather than that the artist has no top songs or releases.
+  const safe = p => p.catch(e => ({ error: e }));
   const pArtist = dz(`artist/${id}`);
-  const pTop = dz(`artist/${id}/top?limit=10`).catch(() => null);
-  const pAlbums = artistAlbums(id).catch(() => null);
+  const pTop = safe(dz(`artist/${id}/top?limit=10`));
+  const pAlbums = safe(artistAlbums(id));
   v.innerHTML = backBtn() + heroSkeleton(true);
 
   let a;
@@ -12879,7 +12445,12 @@ async function viewArtistDz(v, tok) {
     if (!live(tok)) {
       return;
     }
-    const tracks = (d?.data || []).map(t => dzTrack(t));
+    if (d.error) {
+      v._artistTop = [];
+      $('#artTop').innerHTML = `<p class="err">Couldn’t load the top songs: ${esc(d.error.message)}</p>`;
+      return;
+    }
+    const tracks = (d.data || []).map(t => dzTrack(t));
     v._artistTop = tracks;
     $('#artTop').innerHTML = tracks.length
       ? trackList(tracks, 'search', { art: true })
@@ -12926,7 +12497,11 @@ async function viewArtistDz(v, tok) {
     if (!live(tok)) {
       return;
     }
-    albums = list || [];
+    if (list.error) {
+      $('#disco').innerHTML = `<p class="err">Couldn’t load the discography: ${esc(list.error.message)}</p>`;
+      return;
+    }
+    albums = list;
     drawDisco();
     if (!mbMap) {
       mbKindsFor(a).then(m => {
@@ -13217,7 +12792,7 @@ async function viewAlbumMB(v, tok) {
 
 
 /* ###################################################################
-   Views: playlist, liked songs, queue, now playing, import, settings.
+   Views: home, playlist, liked songs, queue, now playing, import, settings.
    ################################################################### */
 
 const searchButton = () =>
@@ -14270,338 +13845,6 @@ const SHORTCUTS = [
   ['<kbd>Alt</kbd> + <kbd>←</kbd>', 'Back']
 ];
 
-/* ================= Settings → Equalizer ================= */
-/* The on/off switch, presets, Reset, and the curve with a dot per band. Drag a dot, or press
-   anywhere on the curve to bring the nearest band there; each dot is also a slider for the
-   keyboard (↑/↓ half a dB, Page Up/Down 3 dB). Changing anything turns the equalizer on, so a
-   change is never silently ignored. The sound side is "equalizer" in section 5. */
-const EQ_PAD = 18;   // px above +12 dB and below −12 dB, so the end dots aren't cut off
-
-// The band being dragged, the one under the mouse, and the one the keyboard is on (−1: none).
-EQ.ui = { drag: -1, hover: -1, focus: -1 };
-
-const eqHzText = hz => hz >= 1000 ? `${hz / 1000} kHz` : `${hz} Hz`;
-
-/* "+3.5 dB", "−2.0 dB", "0 dB"; short ("+6", "−12") for the scale beside the curve. */
-function eqDbText(db, short = false) {
-  const v = Math.round(db * 10) / 10;
-  const sign = v > 0 ? '+' : v < 0 ? '−' : '';
-  if (short) {
-    return sign + Math.abs(v);
-  }
-  return v ? `${sign}${Math.abs(v).toFixed(1)} dB` : '0 dB';
-}
-
-/* Where band i's dot sits across the graph (0 to 1): evenly spaced, half a gap in from each side. */
-const eqX = i => (i + 0.5) / EQ_BANDS.length;
-
-/* The frequency at a point across the graph (0 to 1). Pitch runs evenly from one dot to the next
-   (the bands are spaced about evenly in pitch), so the curve between dots is drawn true. The
-   edges are half a gap past the end dots: about 38 Hz, and 20 kHz, the top of hearing. */
-function eqHzAt(x) {
-  const n = EQ_BANDS.length;
-  const pos = x * n - 0.5;   // in band steps: 0 at the first dot, n − 1 at the last
-  if (pos >= n - 1) {
-    return EQ_BANDS[n - 1].hz * Math.pow(20000 / EQ_BANDS[n - 1].hz, (pos - (n - 1)) * 2);
-  }
-  const lo = Math.max(0, Math.floor(pos));
-  const a = Math.log(EQ_BANDS[lo].hz);
-  const b = Math.log(EQ_BANDS[lo + 1].hz);
-  return Math.exp(a + (b - a) * (pos - lo));
-}
-
-/* Custom is listed once there's a hand-made curve to go back to. */
-function eqPresetOptions(st) {
-  const opt = p => `<option value="${p.id}">${esc(p.name)}</option>`;
-  const group = name => `<optgroup label="${name}">${EQ_PRESETS.filter(p => p.group === name).map(opt).join('')}</optgroup>`;
-  const custom = st.custom ? '<option value="custom">Custom</option>' : '';
-  return `${custom}${opt(EQ_PRESETS[0])}${group('Tone')}${group('Genre')}`;
-}
-
-function eqSectionHTML() {
-  const st = S.settings.eq;
-  return `
-    <section class="sec eq ${st.on ? 'on' : 'off'}" id="eqSec">
-      <div class="sec-head">
-        <h2 id="eqTitle">Equalizer</h2>
-        <button class="switch" id="eqOn" role="switch" aria-checked="${st.on}" aria-labelledby="eqTitle"></button>
-      </div>
-      <p class="note">Shape the sound of local files and saved songs. YouTube videos play inside YouTube’s own
-        player, which Muse can’t change. Raising a band turns the overall volume down by the same amount, so loud
-        songs don’t distort.</p>
-      <div class="eq-bar">
-        <label class="field"><span>Preset</span>
-          <select class="input" id="eqPreset">${eqPresetOptions(st)}</select>
-        </label>
-        <button class="btn ghost sm" id="eqReset">Reset</button>
-      </div>
-      <div class="eq-plot">
-        <div class="eq-scale" aria-hidden="true">
-          ${[12, 6, 0, -6, -12].map(db => `<span data-db="${db}">${eqDbText(db, true)}</span>`).join('')}
-        </div>
-        <div class="eq-graph" id="eqGraph">
-          <svg class="eq-svg" aria-hidden="true">
-            <defs>
-              <linearGradient id="eqInk" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="0">
-                <stop offset="0" class="eq-ink-low"></stop>
-                <stop offset="1" class="eq-ink-high"></stop>
-              </linearGradient>
-              <filter id="eqBlur" x="-10%" y="-60%" width="120%" height="220%">
-                <feGaussianBlur stdDeviation="5"></feGaussianBlur>
-              </filter>
-            </defs>
-            <g class="eq-grid"></g>
-            <path class="eq-fill"></path>
-            <path class="eq-glow"></path>
-            <path class="eq-line"></path>
-          </svg>
-          ${EQ_BANDS.map((b, i) => `<div class="eq-dot" role="slider" tabindex="0" data-band="${i}"
-            aria-label="${b.name}, ${eqHzText(b.hz)}" aria-valuemin="${-EQ_MAX}" aria-valuemax="${EQ_MAX}"></div>`).join('')}
-          <div class="eq-tip" hidden></div>
-        </div>
-        <div class="eq-axis" aria-hidden="true">
-          ${EQ_BANDS.map((b, i) => `<span style="left:${(eqX(i) * 100).toFixed(3)}%">${b.label}<small>${b.name}</small></span>`).join('')}
-        </div>
-      </div>
-    </section>`;
-}
-
-/* Draws the grid, curve and dots for the current settings at the graph's current size. The
-   curve is the equalizer's real response (the same math the sound uses), sampled every 3 px. */
-function eqDraw() {
-  const graph = $('#eqGraph');
-  const w = graph?.clientWidth;
-  const h = graph?.clientHeight;
-  if (!w || !h) {
-    return;
-  }
-  const st = S.settings.eq;
-  const rate = eqRate();
-  const gains = eqSolve(st.gains, rate);
-  const y = db => EQ_PAD + (EQ_MAX - Math.max(-EQ_MAX - 1, Math.min(EQ_MAX + 1, db))) / (2 * EQ_MAX) * (h - 2 * EQ_PAD);
-  const steps = Math.max(48, Math.round(w / 3));
-  let line = '';
-  for (let k = 0; k <= steps; k++) {
-    const db = eqResponse(gains, eqHzAt(k / steps), rate);
-    line += `${k ? 'L' : 'M'}${(k / steps * w).toFixed(1)} ${y(db).toFixed(1)}`;
-  }
-  const zero = y(0).toFixed(1);
-  const svg = graph.querySelector('svg');
-  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  svg.querySelector('#eqInk').setAttribute('x2', w);
-  svg.querySelector('.eq-line').setAttribute('d', line);
-  svg.querySelector('.eq-glow').setAttribute('d', line);
-  // the area between the curve and 0 dB: boosts above the line, cuts below it
-  svg.querySelector('.eq-fill').setAttribute('d', `${line}L${w} ${zero}L0 ${zero}Z`);
-  let grid = '';
-  for (const db of [12, 6, 0, -6, -12]) {
-    grid += `<line class="${db ? 'db' : 'zero'}" x1="0" x2="${w}" y1="${y(db)}" y2="${y(db)}"></line>`;
-  }
-  for (let i = 0; i < EQ_BANDS.length; i++) {
-    const x = (eqX(i) * w).toFixed(1);
-    grid += `<line class="guide" data-band="${i}" x1="${x}" x2="${x}" y1="${y(EQ_MAX)}" y2="${y(-EQ_MAX)}"></line>`;
-  }
-  svg.querySelector('.eq-grid').innerHTML = grid;
-  graph.querySelectorAll('.eq-dot').forEach((dot, i) => {
-    const v = st.gains[i];
-    dot.style.left = `${eqX(i) * w}px`;
-    dot.style.top = `${y(v)}px`;
-    dot.setAttribute('aria-valuenow', String(v));
-    dot.setAttribute('aria-valuetext', eqDbText(v));
-  });
-  for (const s of $$('.eq-scale span')) {
-    s.style.top = `${y(+s.dataset.db)}px`;
-  }
-  // Band names under the frequencies only when there's room for them.
-  $('#eqSec').classList.toggle('narrow', w < 520);
-  eqTip();
-}
-
-/* The band whose readout shows: the one being dragged, else the one the pointer is over, else
-   the one with keyboard focus; -1 for none. Its dot and guide line light up too. */
-function eqTip() {
-  const graph = $('#eqGraph');
-  if (!graph) {
-    return;
-  }
-  const ui = EQ.ui;
-  const i = ui.drag >= 0 ? ui.drag : ui.hover >= 0 ? ui.hover : ui.focus;
-  graph.querySelectorAll('.eq-dot').forEach((dot, k) => dot.classList.toggle('hot', k === i));
-  graph.querySelectorAll('.guide').forEach(g => g.classList.toggle('hot', +g.dataset.band === i));
-  const tip = graph.querySelector('.eq-tip');
-  if (i < 0) {
-    tip.hidden = true;
-    return;
-  }
-  const b = EQ_BANDS[i];
-  const dot = graph.querySelectorAll('.eq-dot')[i];
-  tip.innerHTML = `<b>${eqDbText(S.settings.eq.gains[i])}</b><span>${b.name} · ${eqHzText(b.hz)}</span>`;
-  tip.style.left = dot.style.left;
-  tip.style.top = dot.style.top;
-  // Near the top the readout goes under the dot, so it stays inside the page.
-  tip.classList.toggle('below', parseFloat(dot.style.top) < 64);
-  tip.hidden = false;
-}
-
-/* After any change: the sound, the curve, the switch and preset list, and the saved settings.
-   quick: one dot moved by hand, so the sound follows it closely (see EQ_GLIDE). */
-function eqChanged(keep = true, quick = false) {
-  const st = S.settings.eq;
-  eqApply(false, quick ? EQ_GLIDE_DRAG : EQ_GLIDE);
-  eqDraw();
-  const sec = $('#eqSec');
-  if (sec) {
-    sec.classList.toggle('on', st.on);
-    sec.classList.toggle('off', !st.on);
-    $('#eqOn').setAttribute('aria-checked', String(st.on));
-    const sel = $('#eqPreset');
-    if (st.custom && !sel.querySelector('option[value="custom"]')) {
-      sel.insertAdjacentHTML('afterbegin', '<option value="custom">Custom</option>');
-    }
-    sel.value = st.preset;
-  }
-  if (keep) {
-    save('settings');
-  }
-}
-
-/* One band moved by hand: the curve becomes Custom (and is remembered as such). keep = false
-   while dragging; the settings are saved once the dot is let go. */
-function eqSetBand(i, db, keep = true) {
-  const st = S.settings.eq;
-  st.gains[i] = Math.round(eqClamp(db) * 10) / 10;
-  st.preset = 'custom';
-  st.custom = st.gains.slice();
-  // Turning on from off moves every band at once, so that part takes the slower glide.
-  const quick = st.on;
-  st.on = true;
-  eqChanged(keep, quick);
-}
-
-function eqPick(id) {
-  const st = S.settings.eq;
-  const preset = EQ_PRESETS.find(p => p.id === id);
-  const gains = id === 'custom' ? st.custom : preset?.gains;
-  if (!gains) {
-    return;
-  }
-  st.gains = gains.slice();
-  st.preset = id;
-  st.on = true;
-  eqChanged();
-}
-
-function eqWire() {
-  const graph = $('#eqGraph');
-  const st = () => S.settings.eq;
-  EQ.ui = { drag: -1, hover: -1, focus: -1 };
-
-  $('#eqOn').onclick = () => {
-    st().on = !st().on;
-    eqChanged();
-  };
-  // Space is play/pause everywhere else; on the switch it flips the switch.
-  $('#eqOn').onkeydown = e => {
-    if (e.key === ' ') {
-      e.preventDefault();
-      e.stopPropagation();
-      e.currentTarget.click();
-    }
-  };
-  const sel = $('#eqPreset');
-  sel.value = st().preset;
-  sel.onchange = () => eqPick(sel.value);
-  $('#eqReset').onclick = () => {
-    st().gains = eqZero();
-    st().preset = 'flat';
-    eqChanged();
-  };
-
-  // Pointer position → band (nearest dot across) and level (up and down).
-  const bandAt = e => {
-    const r = graph.getBoundingClientRect();
-    const x = (e.clientX - r.left - graph.clientLeft) / graph.clientWidth;
-    return Math.max(0, Math.min(EQ_BANDS.length - 1, Math.round(x * EQ_BANDS.length - 0.5)));
-  };
-  const levelAt = e => {
-    const r = graph.getBoundingClientRect();
-    const y = e.clientY - r.top - graph.clientTop;
-    const db = EQ_MAX - (y - EQ_PAD) / (graph.clientHeight - 2 * EQ_PAD) * 2 * EQ_MAX;
-    // A small catch at 0 dB, so a band is easy to put back exactly flat.
-    return Math.abs(db) < 0.3 ? 0 : db;
-  };
-  graph.addEventListener('pointerdown', e => {
-    if (e.button !== 0) {
-      return;
-    }
-    e.preventDefault();
-    const i = bandAt(e);
-    EQ.ui.drag = i;
-    graph.setPointerCapture(e.pointerId);
-    graph.querySelectorAll('.eq-dot')[i].focus({ preventScroll: true });
-    eqSetBand(i, levelAt(e), false);
-  });
-  graph.addEventListener('pointermove', e => {
-    if (EQ.ui.drag >= 0) {
-      eqSetBand(EQ.ui.drag, levelAt(e), false);
-    } else if (e.pointerType === 'mouse') {
-      const i = bandAt(e);
-      if (i !== EQ.ui.hover) {
-        EQ.ui.hover = i;
-        eqTip();
-      }
-    }
-  });
-  graph.addEventListener('pointerleave', () => {
-    EQ.ui.hover = -1;
-    eqTip();
-  });
-  const letGo = () => {
-    if (EQ.ui.drag >= 0) {
-      EQ.ui.drag = -1;
-      eqTip();
-      save('settings');
-    }
-  };
-  graph.addEventListener('pointerup', letGo);
-  graph.addEventListener('pointercancel', letGo);
-  graph.addEventListener('lostpointercapture', letGo);
-
-  // The keyboard: each dot is a slider. These keys seek and set the volume everywhere else,
-  // so they stop here.
-  graph.addEventListener('keydown', e => {
-    const dot = e.target.closest('.eq-dot');
-    const step = { ArrowUp: 0.5, ArrowRight: 0.5, ArrowDown: -0.5, ArrowLeft: -0.5, PageUp: 3, PageDown: -3 }[e.key];
-    if (!dot || step === undefined || e.ctrlKey || e.metaKey || e.altKey) {
-      return;
-    }
-    e.preventDefault();
-    e.stopPropagation();
-    const i = +dot.dataset.band;
-    // The readout follows the keyboard now (whichever came last, keys or mouse, wins).
-    EQ.ui.focus = i;
-    EQ.ui.hover = -1;
-    eqSetBand(i, Math.round((st().gains[i] + step) * 2) / 2);
-  });
-  // The readout follows keyboard focus (not the focus a click leaves behind).
-  graph.addEventListener('focusin', e => {
-    const dot = e.target.closest('.eq-dot');
-    if (dot?.matches(':focus-visible')) {
-      EQ.ui.focus = +dot.dataset.band;
-      eqTip();
-    }
-  });
-  graph.addEventListener('focusout', () => {
-    EQ.ui.focus = -1;
-    eqTip();
-  });
-
-  EQ.ro?.disconnect();
-  EQ.ro = new ResizeObserver(() => eqDraw());
-  EQ.ro.observe(graph);
-  eqDraw();
-}
-
 function viewSettings(v) {
   const cached = Object.keys(S.yt).length;
   const fileWarning = when(location.protocol === 'file:', () => `
@@ -14637,7 +13880,6 @@ function viewSettings(v) {
         (WebGL, its graphics-card drawing, is turned off), so the bars show instead.</p>
       <button class="btn ghost" data-action="toggle-panel">Now playing panel: ${S.panel ? 'on' : 'off'}</button>
     </section>
-    ${eqSectionHTML()}
     ${fileWarning}
 
     <section class="sec">
@@ -14736,7 +13978,6 @@ function viewSettings(v) {
     // Applies right away, even to downloads already running.
     dlApi('/api/dl/config', { parallel: dlParallel() }).then(dlRefresh).catch(() => { });
   };
-  eqWire();
   dlRefresh();
 }
 
@@ -14805,7 +14046,8 @@ async function spImportLink(text) {
     let p = S.playlists.find(x => x.source === source);
     let added = tracks.length;
     if (p) {
-      const fresh = tracks.filter(t => !p.tracks.some(x => queueSameTrack(x, t)));
+      const known = trackLookup(p.tracks);
+      const fresh = tracks.filter(t => !lookupHas(known, t));
       added = fresh.length;
       p.tracks.push(...fresh.map(clean));
       p.cover ||= d.cover || '';
@@ -14846,6 +14088,8 @@ async function fillFromDeezer(playlistId) {
   let i = 0;
   let changed = 0;
   let lastPaint = Date.now();
+  // The search puts each value in double quotes, so quotes inside one ("Heroes") are left out.
+  const unquote = s => s.replace(/"/g, '');
   const paint = (final = false) => {
     if (!changed || (!final && Date.now() - lastPaint < 1500)) {
       return;
@@ -14862,7 +14106,7 @@ async function fillFromDeezer(playlistId) {
       const artist = primaryArtist(t.artist);
       const title = cleanTitle(t.title);
       try {
-        const d = await dz(`search?q=${enc(`artist:"${artist}" track:"${title}"`)}&limit=5`);
+        const d = await dz(`search?q=${enc(`artist:"${unquote(artist)}" track:"${unquote(title)}"`)}&limit=5`);
         const want = norm(title);
         const who = norm(artist);
         const hit = (d.data || []).find(x => norm(x.artist?.name).includes(who) && norm(cleanTitle(x.title)) === want)
@@ -15060,7 +14304,6 @@ const A = {
     }
     listOp(el.dataset.op, c.tracks, el, null, c.ctx);
   },
-  'local-bring': () => bringLocalFilesHome(),
   'dl-video': () => watchVideoInstead(),
   'row-dl': el => {
     const x = rowCtx(el);
@@ -15101,7 +14344,7 @@ const A = {
     if (S.view === 'now') {
       renderView(true);
     }
-    placePlayer();
+    placePlayerSoon();
   },
   play: () => togglePlay(),
   next: () => next(),
@@ -15249,9 +14492,9 @@ const A = {
     }
   },
   'artist-op': el => {
-    const tr = $('#view')._artistTop || [];
-    if (!tr.length) {
-      toast('Top songs are still loading');
+    const tr = $('#view')._artistTop;
+    if (!tr?.length) {
+      toast(tr ? 'No top songs to play' : 'Top songs are still loading');
       return;
     }
     listOp(el.dataset.op, tr, el);
@@ -15502,7 +14745,8 @@ $('#fileIn').addEventListener('change', async (e) => {
       const tracks = p.tracks.map(t => clean(mkTrack(t)));
       const have = typeof p.id === 'string' && SAFE_ID.test(p.id) ? getPl(p.id) : null;
       if (have) {
-        const missing = tracks.filter(t => !have.tracks.some(x => queueSameTrack(x, t)));
+        const known = trackLookup(have.tracks);
+        const missing = tracks.filter(t => !lookupHas(known, t));
         if (missing.length) {
           have.tracks.push(...missing);
           updated++;
@@ -15759,274 +15003,29 @@ document.addEventListener('keydown', e => {
 
 
 /* ###################################################################
-   Address hand-off (Muse lives at localhost; libraries from the old 127.0.0.1 address move over) and app start-up.
+   Other Muse windows and app start-up.
    ################################################################### */
 
 /* ================= one address: localhost ================= */
-/* YouTube refuses to play most music videos inside a page served from 127.0.0.1
-   (player error 150), but plays them from localhost. So Muse lives at
-   http://localhost:8765, and 127.0.0.1 only ever forwards there.
-   The browser keeps separate storage for each address. Builds from September 2026
-   ran at 127.0.0.1, so a library saved there is carried home once: settings,
-   playlists and video matches travel in the address hash; local audio files are
-   moved by a one-click transfer window from the Import tab. */
-const HOME_HOST = 'localhost';
-const OLD_HOST = '127.0.0.1';
-const portPart = () => location.port ? ':' + location.port : '';
-const homeOrigin = () => `http://${HOME_HOST}${portPart()}`;
-const oldOrigin = () => `http://${OLD_HOST}${portPart()}`;
-
-const b64u = {
-  enc(bytes) {
-    let s = '';
-    for (let i = 0; i < bytes.length; i += 0x8000) {
-      s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    }
-    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  },
-  dec(str) {
-    const s = atob(str.replace(/-/g, '+').replace(/_/g, '/'));
-    const b = new Uint8Array(s.length);
-    for (let i = 0; i < s.length; i++) {
-      b[i] = s.charCodeAt(i);
-    }
-    return b;
-  }
-};
-
-/* Everything under mp.* except sign-in secrets and the address-move flags, gzipped. */
-async function packLibrary() {
-  const skip = /^mp\.(spotify|spVerifier|spState|movedTo127|migrateChecked|movedHome|homeChecked|localPending|movedNotice)$/;
-  const data = {};
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (k && k.startsWith('mp.') && !skip.test(k)) {
-      data[k] = localStorage.getItem(k);
-    }
-  }
-  if (!Object.keys(data).length) {
-    return '';
-  }
-  const pack = async d => {
-    const gz = new Blob([JSON.stringify(d)]).stream().pipeThrough(new CompressionStream('gzip'));
-    return b64u.enc(new Uint8Array(await new Response(gz).arrayBuffer()));
-  };
-  let out = await pack(data);
-  // Stay well under URL limits: saved video matches can be re-found if needed.
-  if (out.length > 1.6e6) {
-    delete data['mp.ytcache'];
-    out = await pack(data);
-  }
-  return out;
-}
-
-async function unpackLibrary(str) {
-  const gz = new Blob([b64u.dec(str)]).stream().pipeThrough(new DecompressionStream('gzip'));
-  return JSON.parse(await new Response(gz).text());
-}
-
-/* The incoming library is the newer one, so it wins; anything only present here is kept.
-   If this address already sent its library away earlier, its playlists are stale copies
-   and are replaced outright (so playlists deleted since then don't come back). */
-const MOVE_KEYS = /^mp\.(queue|index|shuffle|unshuffled|repeat|volume|muted|panel|theme|accent|playlists|liked|settings|discoOrder|ytcache|recent|recentCtx|playCounts|artistImages|artistIds|legacyIds|mbKinds2|stageMode|homeCache)$/;
-
-function applyIncomingLibrary(data) {
-  const stale = store.get('movedTo127', false);
-  for (const k in data) {
-    const incoming = data[k];
-    // Only Muse's own keys, holding valid saved data, are taken.
-    if (!MOVE_KEYS.test(k) || typeof incoming !== 'string') {
-      continue;
-    }
-    try {
-      JSON.parse(incoming);
-    } catch {
-      continue;
-    }
-    const have = stale && k === 'mp.playlists' ? null : localStorage.getItem(k);
-    try {
-      if (have != null && k === 'mp.playlists') {
-        const inc = JSON.parse(incoming);
-        const ids = new Set(inc.map(p => p.id));
-        localStorage.setItem(k, JSON.stringify(inc.concat(JSON.parse(have).filter(p => !ids.has(p.id)))));
-      } else if (have != null && /^mp\.(ytcache|artistImages|mbKinds2|legacyIds)$/.test(k)) {
-        localStorage.setItem(k, JSON.stringify(Object.assign({}, JSON.parse(have), JSON.parse(incoming))));
-      } else {
-        localStorage.setItem(k, incoming);
-      }
-    } catch {
-      localStorage.setItem(k, incoming);
-    }
-  }
-}
-
-/* How many local audio files this address has stored (without loading them). */
-function countLocalFiles() {
-  return new Promise(res => {
-    try {
-      const r = indexedDB.open('brokebeats-local', 1);
-      r.onupgradeneeded = () => {
-        r.result.createObjectStore('audio');
-        r.result.createObjectStore('meta');
-      };
-      r.onsuccess = () => {
-        const q = r.result.transaction('meta').objectStore('meta').count();
-        q.onsuccess = () => {
-          r.result.close();
-          res(q.result || 0);
-        };
-        q.onerror = () => res(0);
-      };
-      r.onerror = () => res(0);
-    } catch {
-      res(0);
-    }
-  });
-}
-
-/* Runs in the small window the Import tab opens at 127.0.0.1: sends every stored
-   local audio file to the Muse window at localhost, one at a time, then closes.
-   Messages go only to the localhost origin, so no other site can receive them. */
-async function sendLocalFilesHome() {
-  document.title = 'Moving local files…';
-  document.body.innerHTML = '<p style="font:15px system-ui;padding:24px;color:#aaa">Moving your local audio files to Muse…</p>';
-  const target = window.opener;
-  if (!target) {
-    document.body.innerHTML = '<p style="font:15px system-ui;padding:24px;color:#aaa">Open this from Muse → Import.</p>';
-    return;
-  }
-  const db = await LocalLib.open();
-  const metas = await LocalLib.tx(['meta'], 'readonly', t => t.objectStore('meta').getAll());
-  let sent = 0;
-  for (const meta of metas || []) {
-    const audio = await new Promise(res => {
-      const q = db.transaction('audio').objectStore('audio').get(meta.id);
-      q.onsuccess = () => res(q.result);
-      q.onerror = () => res(null);
-    });
-    if (audio) {
-      target.postMessage({ type: 'bb-local-file', meta, audio }, homeOrigin());
-      sent++;
-    }
-  }
-  target.postMessage({ type: 'bb-local-done', sent }, homeOrigin());
-  setTimeout(() => window.close(), 400);
-}
-
-/* Import tab button: opens the transfer window and stores what arrives. */
-function bringLocalFilesHome() {
-  const win = window.open(`${oldOrigin()}${location.pathname}#bbsendlocal`, 'bbsendlocal', 'width=460,height=200');
-  if (!win) {
-    toast('Allow pop-ups for Muse, then try again');
-    return;
-  }
-  const known = new Set([...LocalLib.meta.values()].map(m => m.key));
-  let added = 0;
-  let saving = Promise.resolve(); // files are stored one after another, in arrival order
-  const onMessage = e => {
-    if (e.origin !== oldOrigin() || e.source !== win || !e.data) {
-      return;
-    }
-    saving = saving.then(() => handle(e.data)).catch(err => console.warn('Local file move failed', err));
-  };
-  const handle = async d => {
-    if (d.type === 'bb-local-file' && d.meta && d.audio instanceof Blob) {
-      const m = d.meta;
-      if (!known.has(m.key)) {
-        known.add(m.key);
-        await LocalLib.add(m, d.audio);
-        added++;
-      }
-    } else if (d.type === 'bb-local-done') {
-      window.removeEventListener('message', onMessage);
-      store.set('localPending', 0);
-      hydrateLocalArt();
-      toast(`Moved ${added} local file${added === 1 ? '' : 's'} into Muse`);
-      renderSide();
-      if (S.view === 'import' || S.view === 'local') {
-        renderView(true);
-      }
-    }
-  };
-  window.addEventListener('message', onMessage);
-}
-
-/* Returns true when this page is navigating away or is only a helper (boot should stop). */
-async function settleAddress() {
-  if (location.protocol !== 'http:') {
+/* YouTube refuses to play most music videos inside a page served from 127.0.0.1 (player
+   error 150), but plays them from localhost. So Muse lives at http://localhost:8765, and the
+   page sends itself there when it's opened at 127.0.0.1. False while it's on its way. */
+function atHomeAddress() {
+  if (location.protocol === 'http:' && location.hostname === '127.0.0.1') {
+    location.replace(`http://localhost${location.port ? ':' + location.port : ''}${location.pathname}${location.search}${location.hash}`);
     return false;
   }
-
-  if (location.hostname === OLD_HOST) {
-    if (location.hash === '#bbsendlocal') {
-      await sendLocalFilesHome();
-      return true;
-    }
-    // Carry this address's library home once, then always forward.
-    let payload = '';
-    let localFiles = 0;
-    if (!store.get('movedHome', false)) {
-      try {
-        payload = await packLibrary();
-        localFiles = await countLocalFiles();
-        store.set('movedHome', true); // only once it's packed, so a failed try runs again next time
-      } catch (e) {
-        console.warn('Library hand-off failed', e);
-      }
-    }
-    const hash = payload ? `#bbmove=${payload}&local=${localFiles}` : (/bbask/.test(location.hash) ? '#bbmove=none' : '');
-    location.replace(`${homeOrigin()}${location.pathname}${location.search}${hash}`);
-    return true;
-  }
-
-  if (location.hostname !== HOME_HOST) {
-    return false;
-  }
-  const m = location.hash.match(/bbmove=([^&]*)(?:&local=(\d+))?/);
-  if (m) {
-    history.replaceState(null, '', location.pathname + location.search);
-    // Only Muse itself, forwarding from the old address, may hand a library over. Without
-    // this check any web page could link here with a made-up "library" that replaced your
-    // settings, likes and queue. The browser names the page a link came from, and a page
-    // can't pretend to be http://127.0.0.1:8765.
-    let from = '';
-    try {
-      from = new URL(document.referrer).origin;
-    } catch { }
-    if (from !== oldOrigin()) {
-      console.warn('Ignored a library hand-off that didn’t come from Muse’s old address:', document.referrer || '(no referrer)');
-      return false;
-    }
-    store.set('homeChecked', true);
-    if (m[1] && m[1] !== 'none') {
-      try {
-        applyIncomingLibrary(await unpackLibrary(m[1]));
-        store.set('localPending', +(m[2] || 0));
-        store.set('movedNotice', true);
-        location.reload();
-        return true;
-      } catch (e) {
-        console.warn('Library hand-off could not be read', e);
-      }
-    }
-    return false;
-  }
-  // First visit at localhost: ask 127.0.0.1 once whether it has a newer library.
-  if (!store.get('homeChecked', false)) {
-    store.set('homeChecked', true);
-    location.replace(`${oldOrigin()}${location.pathname}${location.search}#bbask`);
-    return true;
-  }
-  return false;
+  return true;
 }
 
 /* ================= other Muse windows ================= */
 /* Two Muse windows share one library (running start.bat while Muse is open makes a second
    one). Each window writes only what it changed (see save), and takes in what the other one
-   saved: playlists, liked songs, settings, theme and accent, home's quick tiles and video
-   matches. Before, every save wrote the whole library, so a volume change in one window
-   could wipe out a playlist just made in the other. The queue and what's playing stay each
-   window's own, and only one window plays at a time: starting a song pauses the other. */
+   saved: playlists, liked songs, settings, theme and accent, home's quick tiles, Recently
+   played, play counts and video matches. Before, every save wrote the whole library, so a
+   volume change in one window could wipe out a playlist just made in the other. The queue
+   and what's playing stay each window's own, and only one window plays at a time: starting
+   a song pauses the other. */
 const SYNC_KEYS = {
   playlists: v => {
     S.playlists = v;
@@ -16044,8 +15043,6 @@ const SYNC_KEYS = {
   },
   settings: v => {
     S.settings = Object.assign({ ytKey: '' }, v);
-    eqLoad();
-    eqApply();
     if (S.view === 'settings') {
       renderView(true);
     }
@@ -16062,6 +15059,14 @@ const SYNC_KEYS = {
     S.recentCtx = v;
     sanitizeLibrary();
     homeUpdate('quick');
+  },
+  recent: v => {
+    S.recent = Array.isArray(v) ? v : [];
+    homeUpdate('recent');
+  },
+  // The plays this window hasn't saved yet are added on top.
+  playCounts: v => {
+    S.plays = withPendingPlays(v);
   },
   ytcache: v => {
     const inc = migrateYt(v);
@@ -16112,16 +15117,13 @@ museChannel?.addEventListener('message', e => {
 document.addEventListener('securitypolicyviolation', e => console.warn('Blocked by Muse security policy:', e.violatedDirective, e.blockedURI));
 
 /* ================= boot ================= */
-(async () => {
-  if (await settleAddress()) {
+(() => {
+  if (!atHomeAddress()) {
     return;
   }
-  // Leftovers from the Spotify sign-in, which link import replaced.
-  for (const k of ['spotify', 'spVerifier', 'spState']) {
-    localStorage.removeItem('mp.' + k);
-  }
-  if ('spClientId' in S.settings) {
-    delete S.settings.spClientId;
+  // Leftover from the equalizer, which was removed.
+  if ('eq' in S.settings) {
+    delete S.settings.eq;
     save('settings');
   }
   // The page in the address: a reload stays on the page you were on.
@@ -16150,22 +15152,17 @@ document.addEventListener('securitypolicyviolation', e => console.warn('Blocked 
     renderSide();
     updateTransport();
     renderPanel(true);
+    // Home was drawn before the local files were read: its Local files tile
+    // and the pictures of local songs in Recently played appear now.
+    homeUpdate('quick', 'recent');
     if (LocalLib.meta.size && S.view !== 'search' && S.view !== 'artist' && S.view !== 'album' && S.view !== 'list') {
       renderView(true);
     } else if (S.view === 'local') {
       renderView(true);
     }
   });
-  if (store.get('movedNotice', false)) {
-    store.set('movedNotice', false);
-    const files = store.get('localPending', 0);
-    setTimeout(() => toast('Muse is back at localhost, where YouTube plays music videos, and your library came with it.'
-      + (files ? ` Open Import to bring over your ${files} local audio file${files === 1 ? '' : 's'}.` : ''), 9000), 800);
-  }
   dlRefresh();
-  const s = document.createElement('script');
-  s.src = 'https://www.youtube.com/iframe_api';
-  document.head.append(s);
+  loadYtApi();
   if (location.protocol === 'file:') {
     setTimeout(() => toast('Playback setup: launch this app with start.bat so it runs at http://localhost:8765. '
       + 'YouTube blocks embedded playback from file:// pages.', 8500), 700);
