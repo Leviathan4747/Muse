@@ -7268,7 +7268,9 @@ function vizStepBars(dt, hearing, volFix) {
     } else if (Viz.hold[i] > 0) {
       Viz.hold[i] -= dt;
     } else {
-      Viz.fall[i] += dt * 2.6;
+      // Caps speed up as they fall, but gently: even from the top they never drop
+      // faster than the bars sink (1.9/s), so they linger over the music a little.
+      Viz.fall[i] += dt * 1.6;
       Viz.peaks[i] = Math.max(bar, Viz.peaks[i] - Viz.fall[i] * dt);
     }
     if (bar > 0.001 || Viz.peaks[i] > 0.001) {
