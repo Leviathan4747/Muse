@@ -8,6 +8,7 @@ Muse is a local music player that combines catalog search, YouTube playback, loc
 - Search songs, artists, and albums using Deezer, with MusicBrainz metadata support.
 - Play YouTube videos, imported audio, or downloaded copies.
 - Manage playlists and a queue with shuffle, repeat, drag-to-reorder, and play next.
+- Sort a playlist, Liked Songs or Local files by number, title or album with the **#**, **Title** and **Album** headings. Each list keeps its own order; sorting by album keeps each album's songs together in track order. Drag-to-reorder works when a playlist is sorted by **#**.
 - Like songs with the heart beside them in search results and playlists, or beside the playing song; they collect in **Liked Songs**.
 - Import public Spotify links or text/CSV tracklists.
 - Use the now-playing panel, theater view, fullscreen, and keyboard shortcuts.
@@ -114,7 +115,7 @@ In **Import**, drop files or folders into the upload box, or click it to choose 
 - **Formats:** MP3, M4A/AAC, FLAC, WAV, and OGG. Convert AIFF or WMA to a supported format first.
 - **Limits:** 1 GB per file and 2,000 files per drop.
 - **Storage:** Muse checks each file, reads its tags and artwork, and keeps a copy in this browser. Audio files are not uploaded.
-- **Removal:** **⋯ → Remove from local files** deletes Muse’s copy, not the original on your computer.
+- **Removal:** **⋯ → Remove from local files** deletes Muse’s copy, not the original on your computer. **Settings → Local files → Clear local files** removes all of them at once, and takes them out of your playlists, Liked Songs, the queue and Recently played too.
 
 Local files work with playlists, the queue, and the visualizer. Use the stage toggle to switch between the visualizer and cover art; double-click the visualizer or choose **Fullscreen visualizer** to enlarge it.
 

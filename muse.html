@@ -1875,6 +1875,31 @@ button.brand:hover .brand-name {
   text-align: right;
 }
 
+/* The #, Title and Album headings of a playlist, Liked Songs and Local files sort the list.
+   Each fills its column, so the whole heading can be clicked. */
+.tl-head .sort {
+  align-self: stretch;
+  width: 100%;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: left;
+  color: inherit;
+  transition: color .12s;
+}
+
+.tl-head .sort:hover {
+  color: var(--text);
+}
+
+.tl-head .sort.on {
+  color: var(--accent-text);
+}
+
+.tl-head .c {
+  text-align: center;
+}
+
 .tr {
   min-height: 54px;
   border-radius: 8px;
@@ -3207,7 +3232,7 @@ dialog p {
       2. MusicBrainz client (rate limited to one request per second).
       3. Deezer catalog: search, ranking, discographies, legacy links, hover prefetch.
       4. YouTube Data API search, the video-match cache, and music-video ranking.
-      5. Local audio files: format checks, tag readers, storage, import, playback engine.
+      5. Local audio files: format checks, tag readers, storage, import, playback engine, clearing.
       6. Visualizer: the spectrum bars (canvas) and the other styles (WebGL).
       7. Downloads: songs saved in the Music folder (through server.py).
       8. Player: YouTube embed, transport bar, video placement, theme and accent color, now-playing panel.
@@ -3412,6 +3437,7 @@ const S = {
   recent: store.get('recent', []),       // songs started lately, newest first (home's Recently played)
   recentCtx: store.get('recentCtx', []), // playlists, albums and mixes played lately (home's quick tiles)
   liked: store.get('liked', []),         // the songs you've liked, newest first (Liked Songs)
+  listSort: store.get('listSort', {}),   // how each playlist, Liked Songs and Local files are sorted (see setListSort)
   search: { q: '', type: 'all' },
   playing: false,
   ready: false,
@@ -3467,6 +3493,9 @@ function sanitizeLibrary() {
     S.queue = [];
   }
   S.recentCtx = (Array.isArray(S.recentCtx) ? S.recentCtx : []).filter(c => c && /^[a-z]{1,16}$/.test(c.kind));
+  if (!S.listSort || typeof S.listSort !== 'object' || Array.isArray(S.listSort)) {
+    S.listSort = {};
+  }
 }
 
 sanitizeLibrary();
@@ -3490,6 +3519,7 @@ const SAVE_KEYS = {
   accent: () => S.accent,
   playlists: () => S.playlists,
   liked: () => S.liked,
+  listSort: () => S.listSort,
   settings: () => S.settings,
   discoOrder: () => S.discoOrder
 };
@@ -5583,7 +5613,7 @@ async function ytTrackFromId(id) {
 
 
 /* ###################################################################
-   Local audio files: format checks, tag readers, storage, import, playback engine.
+   Local audio files: format checks, tag readers, storage, import, playback engine, clearing.
    ################################################################### */
 
 /* ================= local audio files ================= */
@@ -6328,6 +6358,23 @@ const LocalLib = {
       this.art.delete(id);
     }
   },
+  /* Settings → Clear local files: every file at once. */
+  async clear() {
+    await this.tx(['audio', 'meta'], 'readwrite', t => {
+      t.objectStore('audio').clear();
+      t.objectStore('meta').clear();
+    });
+    this.forget();
+  },
+  /* Lets go of the list read at start-up (also when another window cleared the files). */
+  forget() {
+    for (const u of this.art.values()) {
+      URL.revokeObjectURL(u);
+    }
+    this.meta.clear();
+    this.art.clear();
+    this.sorted = null;
+  },
   track(m) {
     return mkTrack({
       title: m.title,
@@ -6697,10 +6744,11 @@ window.addEventListener('drop', e => {
 });
 
 /* ---------- the Local files page: list, search ---------- */
-/* Refresh the songs list and what the search box looks through (title, artist, album and
-   file name). Called when the page is drawn and after files are added or removed. */
+/* Refresh the songs list (in the order picked with its column headings) and what the search
+   box looks through (title, artist, album and file name). Called when the page is drawn and
+   after files are added or removed. */
 function localTracks() {
-  const tracks = LocalLib.list().map(m => LocalLib.track(m));
+  const tracks = sortTracks(LocalLib.list().map(m => LocalLib.track(m)), listSortOf('local'));
   S._localTracks = tracks;
   S._localIndex = tracks.map(t => norm([t.title, t.artist, t.album, LocalLib.meta.get(t.localId)?.name].join(' ')));
   return tracks;
@@ -6727,7 +6775,7 @@ function localCountText() {
 
 function localListHTML(tracks) {
   return tracks.length
-    ? trackList(tracks, 'local', { art: true })
+    ? trackList(tracks, 'local', { art: true, sort: { key: 'local', by: listSortOf('local') } })
     : `<p class="muted" style="padding:14px 10px">No local files match “${esc((S.localQuery || '').trim())}”.</p>`;
 }
 
@@ -6832,6 +6880,15 @@ function localSectionHTML() {
     </section>`;
 }
 
+/* How much room the local files take, like "84.3 MB" or "1.2 GB". */
+function localSize() {
+  let bytes = 0;
+  for (const m of LocalLib.meta.values()) {
+    bytes += m.size || 0;
+  }
+  return bytes > 1073741824 ? `${(bytes / 1073741824).toFixed(1)} GB` : `${(bytes / 1048576).toFixed(1)} MB`;
+}
+
 /* Sidebar → Local files: every imported song, with search and the play buttons. */
 function viewLocal(v) {
   if (!LocalLib.ready) {
@@ -6844,11 +6901,7 @@ function viewLocal(v) {
       `<button class="btn solid" data-action="nav" data-view="import">${svg('import')}Go to Import</button>`);
     return;
   }
-  let bytes = 0;
-  for (const m of LocalLib.meta.values()) {
-    bytes += m.size || 0;
-  }
-  const size = bytes > 1073741824 ? `${(bytes / 1073741824).toFixed(1)} GB` : `${(bytes / 1048576).toFixed(1)} MB`;
+  const size = localSize();
   v.innerHTML = `${backBtn()}
     <div class="local-head">
       <h1>Local files</h1>
@@ -6982,6 +7035,63 @@ function seekTo(sec) {
   } else {
     player?.seekTo?.(Math.max(0, sec), true);
   }
+}
+
+/* ---------- clearing every local file (Settings → Local files) ---------- */
+/* Every imported song leaves Muse, and so does every place it was used: playlists, Liked
+   Songs, Recently played, home's Local files tile and the queue. The originals on the
+   computer and the songs saved in the Music folder aren't touched. */
+async function clearLocalFiles() {
+  await LocalLib.clear();
+  const keep = t => !isLocal(t);
+  for (const p of S.playlists) {
+    p.tracks = p.tracks.filter(keep);
+  }
+  S.liked = S.liked.filter(keep);
+  likedKeys = new Set(S.liked.map(likeKey));
+  save('playlists', 'liked');
+  S.recent = S.recent.filter(keep);
+  store.set('recent', S.recent);
+  S.recentCtx = S.recentCtx.filter(c => c.kind !== 'local');
+  store.set('recentCtx', S.recentCtx);
+  localFilesGone();
+  saveNow();
+  // Other Muse windows get the playlists, likes and Recently played through SYNC_KEYS;
+  // this tells them to let go of the files and take them out of their own queue.
+  museChannel?.postMessage({ type: 'local-cleared' });
+}
+
+/* What each window does for itself once the local files are gone: take them out of the
+   queue (one that's playing stops, and the next song left waits in its place), free the
+   last file the player opened, and redraw. */
+function localFilesGone() {
+  const keep = t => !isLocal(t);
+  const now = cur();
+  const after = S.queue.slice(S.index + 1).find(keep);
+  S.queue = S.queue.filter(keep);
+  if (S.unshuffled) {
+    S.unshuffled = S.unshuffled.filter(keep);
+  }
+  if (isLocal(now)) {
+    S.index = after ? S.queue.indexOf(after) : S.queue.length - 1;
+    stopPlayback();
+  } else {
+    S.index = now ? S.queue.indexOf(now) : Math.min(S.index, S.queue.length - 1);
+  }
+  if (localUrl) {
+    if (audioEl.src === localUrl) {
+      audioEl.removeAttribute('src');
+      audioEl.load();
+    }
+    URL.revokeObjectURL(localUrl);
+    localUrl = '';
+  }
+  S.localQuery = '';
+  queueChanged();
+  renderSide();
+  updateTransport();
+  homeUpdate('quick', 'recent');
+  renderView(true);
 }
 
 
@@ -11702,11 +11812,81 @@ function trackRow(t, i, { lid, ctx, art, start, isCur, playlist, like }) {
     </div>`;
 }
 
-function trackList(tracks, ctx, { art = true, head = true, pid = null, start = 0, noalb = false, limit = Infinity, info = null, like = false } = {}) {
+/* ---------- sorting a list by a column ---------- */
+/* On a playlist, Liked Songs and Local files, the #, Title and Album headings are buttons.
+   Each of those lists keeps its own choice in S.listSort ('pl:<playlist id>', 'liked' or
+   'local'); nothing saved means #, the list's own order. */
+const SORT_NAMES = { num: 'number', title: 'title', album: 'album' };
+
+function listSortOf(key) {
+  const by = S.listSort[key];
+  return by === 'title' || by === 'album' ? by : 'num';
+}
+
+function setListSort(key, by) {
+  if (by === 'num') {
+    delete S.listSort[key];
+  } else {
+    S.listSort[key] = by;
+  }
+  save('listSort');
+  renderView(true);
+  // The page was drawn again: the heading that was clicked keeps the keyboard focus.
+  $(`#view .tl-head [data-by="${by}"]`)?.focus({ preventScroll: true });
+}
+
+/* The songs in the chosen order, as a new list (the one passed in is left as it is).
+   Title: A–Z, then by artist. Album: A–Z by album, each album's songs together in disc and
+   track order; songs with no album go last. Songs that tie keep the list's own order. */
+function sortTracks(tracks, by) {
+  const cmp = LOCAL_COLLATOR.compare;
+  if (by === 'title') {
+    const key = new Map(tracks.map(t => [t, [sortFold(t.title), sortFold(t.artist)]]));
+    return tracks.slice().sort((a, b) => {
+      const ka = key.get(a);
+      const kb = key.get(b);
+      return cmp(ka[0], kb[0]) || cmp(ka[1], kb[1]);
+    });
+  }
+  if (by !== 'album') {
+    return tracks;
+  }
+  // Two albums with the same name (two artists' "Greatest Hits") both have a track 1, so
+  // when a track number comes up twice under one name, those albums are told apart by
+  // artist. A compilation has each number once, so its songs stay together whoever sings.
+  const numbers = new Map();
+  const shared = new Set();
+  for (const t of tracks) {
+    const name = sortFold(t.album);
+    if (!name || !t.pos) {
+      continue;
+    }
+    const seen = numbers.get(name) || new Set();
+    const n = `${+t.disc || 1}|${t.pos}`;
+    if (seen.has(n)) {
+      shared.add(name);
+    }
+    seen.add(n);
+    numbers.set(name, seen);
+  }
+  const key = new Map(tracks.map(t => {
+    const name = sortFold(t.album);
+    return [t, [name, shared.has(name) ? sortFold(t.artist) : '', +t.disc || 1, String(t.pos || '')]];
+  }));
+  return tracks.slice().sort((a, b) => {
+    const ka = key.get(a);
+    const kb = key.get(b);
+    return (!ka[0]) - (!kb[0]) || cmp(ka[0], kb[0]) || cmp(ka[1], kb[1]) || ka[2] - kb[2]
+      || (!ka[3]) - (!kb[3]) || cmp(ka[3], kb[3]);
+  });
+}
+
+function trackList(tracks, ctx, { art = true, head = true, pid = null, start = 0, noalb = false, limit = Infinity, info = null, like = false, sort = null } = {}) {
   const lid = 'L' + (++listSeq);
   // `limit`: draw only the first rows now; moreRows() adds the rest as the list scrolls.
   // `info`: the album, mix or playlist the list is, for home's quick tiles (see noteContext).
   // `like`: a heart beside each song (search results, playlists and Liked Songs).
+  // `sort`: { key, by } makes the #, Title and Album headings sort buttons (see setListSort).
   const first = limit === Infinity ? Math.max(LIST_FIRST, keepRows) : limit;
   const shown = Math.min(tracks.length, first);
   LISTS.set(lid, { tracks, ctx, pid, start, art, shown, info, like, owner: listOwner });
@@ -11723,10 +11903,14 @@ function trackList(tracks, ctx, { art = true, head = true, pid = null, start = 0
     const isCur = ctx === 'queue' ? i + start === S.index : sameTrack(t, c);
     return sep + trackRow(t, i, { lid, ctx, art, start, isCur, playlist, like });
   }).join('');
+  const heading = (by, label, cls) => sort
+    ? `<button class="sort ${cls} ${sort.by === by ? 'on' : ''}" data-action="list-sort" data-key="${esc(sort.key)}"
+        data-by="${by}" aria-pressed="${sort.by === by}" title="Sort by ${SORT_NAMES[by]}">${label}</button>`
+    : `<span class="${cls}">${label}</span>`;
   const header = when(head, () => `
     <div class="tl-head">
-      <span style="text-align:center">#</span>${art ? '<span></span>' : ''}
-      <span>Title</span><span class="h-alb">Album</span>${like ? '<span></span>' : ''}<span class="r h-dur">Time</span><span></span>
+      ${heading('num', '#', 'c')}${art ? '<span></span>' : ''}
+      ${heading('title', 'Title', '')}${heading('album', 'Album', 'h-alb')}${like ? '<span></span>' : ''}<span class="r h-dur">Time</span><span></span>
     </div>`);
   return `<div class="tl ${art ? '' : 'noart'} ${noalb && art ? 'noalb' : ''} ${like ? 'likes' : ''}" data-list="${lid}">${header}${rows}</div>`;
 }
@@ -11853,11 +12037,13 @@ function rowMenu(anchor, x) {
     items.push('-', {
       label: 'Remove from this playlist',
       fn: () => {
+        // Found by id: the page may be sorted, so its row number isn't the song's place.
         const p = getPl(L.pid);
-        if (!p) {
+        const at = p ? p.tracks.findIndex(x => x.id === t.id) : -1;
+        if (at < 0) {
           return;
         }
-        p.tracks.splice(i, 1);
+        p.tracks.splice(at, 1);
         save('playlists');
         renderSide();
         renderView(true);
@@ -13630,10 +13816,11 @@ async function viewList(v, tok) {
    buttons). */
 async function homePlay(kind, id) {
   try {
+    // (In the order chosen on their page.)
     if (kind === 'liked') {
       if (S.liked.length) {
         noteContext(LIKED_CTX);
-        playList(S.liked.slice(), 0, { shuffle: false });
+        playList(sortTracks(S.liked.slice(), listSortOf('liked')), 0, { shuffle: false });
       }
       return;
     }
@@ -13641,7 +13828,7 @@ async function homePlay(kind, id) {
       const p = getPl(id);
       if (p?.tracks.length) {
         noteContext({ kind: 'playlist', id: p.id, name: p.name });
-        playList(p.tracks, 0, { shuffle: false });
+        playList(sortTracks(p.tracks, listSortOf('pl:' + p.id)), 0, { shuffle: false });
       }
       return;
     }
@@ -13685,8 +13872,9 @@ function viewPlaylist(v) {
       : artHTML(arts[0]?.art || '', 'hero-art');
   const total = p.tracks.reduce((s, t) => s + (t.dur || 0), 0);
   const menuButton = `<button class="icon-btn" data-action="pl" data-op="menu" aria-label="Playlist options">${svg('more')}</button>`;
+  const by = listSortOf('pl:' + p.id);
   const body = n
-    ? trackList(p.tracks, 'playlist', { pid: p.id, like: true })
+    ? trackList(sortTracks(p.tracks, by), 'playlist', { pid: p.id, like: true, sort: { key: 'pl:' + p.id, by } })
     : emptyState('This playlist is empty',
       'Search for songs and choose Add to playlist from a track’s menu, or drag tracks onto the playlist’s name in the sidebar.',
       searchButton());
@@ -13711,8 +13899,9 @@ function viewPlaylist(v) {
 function viewLiked(v) {
   const n = S.liked.length;
   const total = S.liked.reduce((s, t) => s + (t.dur || 0), 0);
+  const by = listSortOf('liked');
   const body = n
-    ? trackList(S.liked.slice(), 'liked', { like: true, info: LIKED_CTX })
+    ? trackList(sortTracks(S.liked.slice(), by), 'liked', { like: true, info: LIKED_CTX, sort: { key: 'liked', by } })
     : emptyState('Songs you like show up here',
       'Click the heart beside a song in search results or a playlist, or the one beside the playing song in the player bar.',
       searchButton());
@@ -13849,6 +14038,13 @@ const SHORTCUTS = [
 
 function viewSettings(v) {
   const cached = Object.keys(S.yt).length;
+  const localCount = LocalLib.meta.size;
+  let localNote = 'No local files are stored in this browser.';
+  if (!LocalLib.ready) {
+    localNote = 'Reading your local files…';
+  } else if (localCount) {
+    localNote = `${localCount.toLocaleString()} local file${localCount === 1 ? ' is' : 's are'} stored in this browser (${localSize()}).`;
+  }
   const fileWarning = when(location.protocol === 'file:', () => `
     <div class="callout" style="margin-top:20px"><p>This page is open as a file, so YouTube videos and Spotify links won’t work.
       Close this window and open Muse with <code>start.bat</code>. It runs the app at <code>http://localhost:8765</code>.</p></div>`);
@@ -13922,6 +14118,12 @@ function viewSettings(v) {
       </label>
       <p class="note">More at once finishes albums and playlists sooner. Without an account, YouTube allows about
         300 songs an hour, so on very long playlists Muse pauses after 250 and carries on by itself.</p>
+    </section>
+
+    <section class="sec">
+      <h2>Local files</h2>
+      <p class="note">${localNote}</p>
+      <div class="row"><button class="btn ghost" data-action="clear-local" ${localCount ? '' : 'disabled'}>Clear local files</button></div>
     </section>
 
     <section class="sec">
@@ -14440,7 +14642,7 @@ const A = {
   // The buttons on the Liked Songs page.
   liked: el => {
     if (S.liked.length) {
-      listOp(el.dataset.op, S.liked.slice(), el, LIKED_PL, LIKED_CTX);
+      listOp(el.dataset.op, sortTracks(S.liked.slice(), listSortOf('liked')), el, LIKED_PL, LIKED_CTX);
     }
   },
   'queue-toggle': el => {
@@ -14456,6 +14658,11 @@ const A = {
     }
   },
   'artist-name': el => artistByName(el.dataset.name),
+  'list-sort': el => {
+    if (Object.hasOwn(SORT_NAMES, el.dataset.by)) {
+      setListSort(el.dataset.key, el.dataset.by);
+    }
+  },
   'local-op': el => {
     const tr = localFiltered(); // while searching, the buttons act on the matches
     if (tr.length) {
@@ -14533,7 +14740,7 @@ const A = {
       return;
     }
     if (el.dataset.op !== 'menu') {
-      listOp(el.dataset.op, p.tracks, el, p, { kind: 'playlist', id: p.id, name: p.name });
+      listOp(el.dataset.op, sortTracks(p.tracks, listSortOf('pl:' + p.id)), el, p, { kind: 'playlist', id: p.id, name: p.name });
     } else {
       const savedHere = p.tracks.filter(t => dlSavedIn(t, p));
       openMenu(el, [
@@ -14696,6 +14903,28 @@ const A = {
       saveYt();
       renderView(true);
       toast('Saved matches cleared');
+    }
+  },
+  'clear-local': async () => {
+    const n = LocalLib.meta.size;
+    if (!n) {
+      return;
+    }
+    // Files an import adds after the clear would stay behind.
+    if (localImporting) {
+      toast('Wait for the import to finish, then clear the local files');
+      return;
+    }
+    const what = n === 1 ? '1 local file' : `All ${n.toLocaleString()} local files`;
+    if (await confirmBox('Clear local files?', `${what} (${localSize()}) will be removed from Muse, and from your playlists, `
+      + 'Liked Songs, the queue and Recently played. The originals on your computer and the songs saved in the '
+      + 'Music folder aren’t touched.', 'Clear')) {
+      try {
+        await clearLocalFiles();
+        toast('Local files cleared');
+      } catch (e) {
+        toast('Couldn’t clear the local files: ' + e.message, 5000);
+      }
     }
   },
 
@@ -14865,6 +15094,10 @@ function dropTarget(e) {
     return null;
   }
   if (!(drag.L.ctx === 'playlist' || drag.L.ctx === 'queue')) {
+    return null;
+  }
+  // A playlist sorted by title or album isn't in its own order, so it can't be rearranged.
+  if (drag.L.ctx === 'playlist' && listSortOf('pl:' + drag.L.pid) !== 'num') {
     return null;
   }
   const rect = r.getBoundingClientRect();
@@ -15102,6 +15335,14 @@ function announcePlaying() {
   museChannel?.postMessage({ type: 'playing' });
 }
 
+// The local files were cleared in another window (see clearLocalFiles).
+museChannel?.addEventListener('message', e => {
+  if (e.data?.type === 'local-cleared') {
+    LocalLib.forget();
+    localFilesGone();
+  }
+});
+
 museChannel?.addEventListener('message', e => {
   if (e.data?.type !== 'playing' || !S.playing) {
     return;
@@ -15159,8 +15400,8 @@ document.addEventListener('securitypolicyviolation', e => console.warn('Blocked 
     homeUpdate('quick', 'recent');
     if (LocalLib.meta.size && S.view !== 'search' && S.view !== 'artist' && S.view !== 'album' && S.view !== 'list') {
       renderView(true);
-    } else if (S.view === 'local') {
-      renderView(true);
+    } else if (S.view === 'local' || S.view === 'settings') {
+      renderView(true); // Settings shows how many local files there are
     }
   });
   dlRefresh();
