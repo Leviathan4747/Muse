@@ -20,13 +20,16 @@ Muse is a local music player that combines catalog search, YouTube playback, loc
 
 ### 1. Requirements and files
 
-Install **Google Chrome** and **Python 3** on Windows. Enable **Add Python to PATH** during installation. Check Python in Command Prompt with `py --version` or `python --version`.
+**Windows:** install **Google Chrome** and **Python 3**. Enable **Add Python to PATH** during installation. Check Python in Command Prompt with `py --version` or `python --version`.
 
-Extract the app into a folder such as `Documents\Muse`. Keep these files together:
+**Linux:** install **Google Chrome** (or Chromium) and **Python 3.8 or newer**. Most Linux systems already have Python; check with `python3 --version` in a terminal.
+
+Extract the app into a folder such as `Documents\Muse` (on Linux, for example `~/Muse`). Keep these files together:
 
 | File or folder | Purpose |
 |---|---|
-| `start.bat` | Starts the server and opens Muse |
+| `start.bat` | Starts the server and opens Muse on Windows |
+| `start.sh` | Starts the server and opens Muse on Linux |
 | `server.py` | Serves the app, imports Spotify links, and manages downloads |
 | `muse.html` | App interface and player |
 | `assets/` | Logos, icons, and detailed color reference |
@@ -36,7 +39,9 @@ Extract the app into a folder such as `Documents\Muse`. Keep these files togethe
 
 ### 2. Start Muse
 
-Double-click **`start.bat`**. If Muse Server is already running the current `server.py`, it's left running (downloads in progress carry on) and Muse just opens. Otherwise it closes the old server, starts **Muse Server**, waits until it answers, and opens Muse in Chrome. Songs still waiting to download are saved and carry on after a restart. Keep the server window running while using the app. If the server can't start, its window stays open to show why.
+**Windows:** double-click **`start.bat`**. If Muse Server is already running the current `server.py`, it's left running (downloads in progress carry on) and Muse just opens. Otherwise it closes the old server, starts **Muse Server**, waits until it answers, and opens Muse in Chrome. Songs still waiting to download are saved and carry on after a restart. Keep the server window running while using the app. If the server can't start, its window stays open to show why.
+
+**Linux:** open a terminal in the Muse folder and run `bash start.sh`. It works the same way as `start.bat`, except that Muse Server runs in that terminal: keep the terminal open while you use Muse, and close it or press **Ctrl+C** to stop the server. Muse opens in its own Chrome or Chromium window, or in your default browser if neither is installed. If the server can't start, the terminal shows why. To run it as `./start.sh` instead, make it executable once with `chmod +x start.sh`.
 
 Every page has its own address, so the browser's Back and Forward buttons, your mouse's back button and **Alt+←** move between pages, going back returns to where a page was scrolled, and a reload stays on the page you were on.
 
@@ -74,7 +79,7 @@ This keeps anyone else from using your key if it ever leaks.
 
 **E. Add the key to Muse**
 
-10. Start Muse with `start.bat`, open **Settings → YouTube**, paste the key, and choose **Test key**. When it says the key works, it's saved.
+10. Start Muse with `start.bat` (`start.sh` on Linux), open **Settings → YouTube**, paste the key, and choose **Test key**. When it says the key works, it's saved.
 
 **How far the free key goes**
 
@@ -141,7 +146,7 @@ The styles adjust to each song’s loudness and follow light or dark mode. All o
 
 ### Install and save
 
-Open **Settings → Downloads → Install downloader**. This installs yt-dlp and Deno in the app’s `tools` folder. Use **Update downloader** if downloads stop working.
+Open **Settings → Downloads → Install downloader**. This installs yt-dlp and Deno in the app’s `tools` folder (on Linux, their Linux versions, which need a 64-bit Intel or AMD processor). Use **Update downloader** if downloads stop working.
 
 Choose **Download** on a song, album, or playlist. Audio is saved as M4A in `Music`, named `Artist - Title.m4a`; progress appears in **Settings → Downloads** and the sidebar.
 
@@ -177,12 +182,14 @@ Library backups contain playlists, liked songs and saved video matches, **not au
 
 | Problem | What to do |
 |---|---|
-| Muse looks unchanged after an update | Close the Muse window and run `start.bat` again. If it still looks old, press **Ctrl+F5** in the Muse window to reload it completely. |
-| Videos do not play, or YouTube shows error 150/153 | Close the app and launch `start.bat`. Confirm the address is `http://localhost:8765/muse.html`, not `file:///` or `127.0.0.1`. |
+| Muse looks unchanged after an update | Close the Muse window and run `start.bat` (or `start.sh`) again. If it still looks old, press **Ctrl+F5** in the Muse window to reload it completely. |
+| Videos do not play, or YouTube shows error 150/153 | Close the app and launch `start.bat` (or `start.sh`). Confirm the address is `http://localhost:8765/muse.html`, not `file:///` or `127.0.0.1`. |
 | API key does not allow this address | Add `http://localhost:8765/*` to the key’s website restrictions in Google Cloud, then test it again in Settings. |
 | Test key says the API isn't enabled or the key is invalid | Check that the project picker in Google Cloud shows the same project the key belongs to, and that **YouTube Data API v3** is enabled there (step 5). Wait 5 minutes after changes, then test again. |
 | YouTube API quota is used up for today | The 100 daily searches are spent. Songs you've already played still work; new songs can be matched again after midnight Pacific time. |
-| Spotify import says it needs the helper | Close **Muse Server** and relaunch `start.bat` to load the current server. |
+| Spotify import says it needs the helper | Close **Muse Server** (on Linux, its terminal) and relaunch `start.bat` or `start.sh` to load the current server. |
 | `py` or `python` is not recognized | Install Python 3 with **Add Python to PATH** enabled. The launcher tries both commands. |
+| `start.sh` says Muse needs Python 3.8 or newer | Install Python 3 with your package manager (for example `sudo apt install python3`), then run `bash start.sh` again. |
+| `start.sh` fails with `$'\r': command not found` | The file picked up Windows line endings when it was copied. Fix it with `sed -i 's/\r$//' start.sh`. |
 | Downloads fail | Choose **Update downloader** in Settings. If a rate-limit pause is shown, let the queue resume. If YouTube asks Muse to confirm it isn't a bot, downloads pause for an hour; updating the downloader often helps. |
 | An artist is missing from search | Try the **YouTube** search tab. Muse may also offer a MusicBrainz result when Deezer has no match. |
