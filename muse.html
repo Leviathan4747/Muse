@@ -1,4 +1,51 @@
 <!doctype html>
+<!--
+  MUSE: the whole app in this one file (styles, page markup and script). server.py serves it at
+  http://localhost:8765/muse.html; start.bat (Windows) or start.sh (Linux) starts the server and
+  opens Muse. Every part below starts with a banner holding its code: search for the code (for
+  example JS-17) to jump there.
+
+  STYLES
+    CSS-01  Colors: dark and light palettes       CSS-11  Home
+    CSS-02  Colors: Aqua and Muse Violet          CSS-12  Track lists
+    CSS-03  Base                                  CSS-13  Now-playing panel
+    CSS-04  App layout                            CSS-14  Theater view
+    CSS-05  Sidebar                               CSS-15  Video stage and visualizer
+    CSS-06  Text                                  CSS-16  Player bar
+    CSS-07  Buttons and form fields               CSS-17  Import, Local files and Settings
+    CSS-08  Page headers and artwork              CSS-18  Menus, toasts and dialogs
+    CSS-09  Search results                        CSS-19  Reduced motion and smaller windows
+    CSS-10  Tiles and grids
+
+  MARKUP
+    HTML-01  Icons                                HTML-03  Video, visualizer, menu, toast, dialog
+    HTML-02  App layout
+
+  SCRIPT
+    JS-01  Basics                                 JS-20  Video placement
+    JS-02  App state and saving                   JS-21  Theme and accent
+    JS-03  Tracks and artwork                     JS-22  Now-playing panel
+    JS-04  Toasts, dialogs and menus              JS-23  HTML helpers
+    JS-05  Playlists and Liked Songs              JS-24  Navigation and pages
+    JS-06  Queue                                  JS-25  Sidebar
+    JS-07  MusicBrainz                            JS-26  Track lists
+    JS-08  Deezer catalog                         JS-27  Search view
+    JS-09  YouTube: search and video matching     JS-28  Artist and album views
+    JS-10  Local files: reading files             JS-29  Home
+    JS-11  Local files: library and import        JS-30  List pages
+    JS-12  Local files: page, playback, clearing  JS-31  Playlist, Liked Songs, queue, theater
+    JS-13  Visualizer: audio and spectrum bars    JS-32  Import and Settings views
+    JS-14  Visualizer: helpers, backgrounds       JS-33  Spotify and text import
+    JS-15  Visualizer: WebGL engine               JS-34  Click actions
+    JS-16  Visualizer: the styles                 JS-35  Drag and drop
+    JS-17  Downloads                              JS-36  Keyboard shortcuts
+    JS-18  Playback: YouTube player, controls     JS-37  Other Muse windows
+    JS-19  Player bar                             JS-38  Start-up
+
+  Where to start looking:  playback JS-18 · video matches JS-09 · downloads JS-17 (and server.py
+  DOWNLOADS) · Spotify links JS-33 (and server.py SPOTIFY) · local files JS-10 to JS-12 · a button
+  JS-34 (search for its data-action) · a page JS-24 (VIEWS) · colors CSS-01 and CSS-02
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -16,7 +63,7 @@
 <link rel="icon" id="favicon" type="image/png" href="assets/muse-icon-violet.png">
 <script>
 /* Theme and accent color before the first paint, so the page never flashes the other
-   colors while it starts. applyTheme() (section 8) sets the same things once the app runs. */
+   colors while it starts. applyTheme() (JS-21) sets the same things once the app runs. */
 try {
   const saved = k => JSON.parse(localStorage.getItem('mp.' + k));
   const theme = saved('theme') || 'dark';
@@ -38,16 +85,16 @@ try {
 }
 </script>
 <style>
-/* ============================================================
-   Muse — styles
-   One stylesheet, driven by the color tokens below. The first two
-   :root blocks hold the full dark and light palettes (charcoal
-   neutrals with the Cherry accent). Each other accent, Aqua and
-   Muse Violet (the default), overrides only the accent, error and
-   visualizer tokens, in its own dark and light blocks. Every color
-   that differs between themes lives in a token, so all six
-   combinations stay readable. Swatches: assets/palette.html
-   ============================================================ */
+/* Muse's styles. Every color is a token from CSS-01 and CSS-02; the sections are listed in
+   the file map at the top of this file. */
+
+/* =============================================================================
+   CSS-01  COLORS: DARK AND LIGHT
+   The full dark and light palettes (charcoal neutrals with the Cherry accent). Every color
+   in Muse is one of these tokens, so all six theme and accent combinations stay readable.
+   Swatches of every token: assets/palette.html
+   ============================================================================= */
+
 :root {
   /* surfaces */
   --bg: #090a0c;
@@ -194,13 +241,14 @@ try {
   color-scheme:light;
 }
 
-/* ============================================================
-   Alternate accent: Charcoal & Aqua (Settings → Appearance → Accent color)
-   Same charcoal and gray neutrals as above; only the accent, the visualizer
-   and the error color change, so nothing is red. Built on the deep teal green
-   #0b6c72 from the Petrol & Aqua mock-up (light theme); the dark theme uses
-   the same green lifted slightly to #137e86 so it reads on charcoal.
-   ============================================================ */
+/* =============================================================================
+   CSS-02  COLORS: ACCENTS
+   Aqua and Muse Violet (the default accent) replace only the accent, error and visualizer
+   tokens, in a dark and a light block each. Settings → Appearance → Accent color.
+   ============================================================================= */
+
+/* Aqua: the same charcoal neutrals with a deep teal-green accent, so nothing is red. The light
+   theme uses #0b6c72 (from the Petrol & Aqua mock-up); dark lifts it to #137e86 to read on charcoal. */
 :root[data-accent="aqua"]:not([data-theme="light"]) {
   /* visualizer bars: teal / cyan lows, mint mids, yellow-lime peaks */
   --viz-low: #07505c;
@@ -252,8 +300,7 @@ try {
   --glow: rgba(11,108,114,.05);
 }
 
-/* Muse Violet: the supplied logo's electric violet; the spectrum rises through magenta to warm amber.
-   This shares the app's neutral surfaces and respects light/dark/system mode. */
+/* Muse Violet: the logo's electric violet; the spectrum rises through magenta to warm amber. */
 :root[data-accent="violet"]:not([data-theme="light"]) {
   --accent: #5943ed;
   --accent-hi: #6a55f5;
@@ -304,6 +351,11 @@ try {
   --viz-star: rgba(67,36,150,.4);
   --viz-cool: #1b78c9;
 }
+
+/* =============================================================================
+   CSS-03  BASE
+   Page defaults, form elements, the focus ring, icons, screen-reader text and scrollbars.
+   ============================================================================= */
 
 * {
   box-sizing: border-box;
@@ -393,7 +445,11 @@ svg.i.f {
   scrollbar-color: var(--scroll) transparent;
 }
 
-/* ---------- shell ---------- */
+/* =============================================================================
+   CSS-04  APP LAYOUT
+   The grid of sidebar, main view, now-playing panel and player bar.
+   ============================================================================= */
+
 #app {
   position: relative;
   display: grid;
@@ -458,7 +514,11 @@ svg.i.f {
   overflow: hidden;
 }
 
-/* ---------- sidebar ---------- */
+/* =============================================================================
+   CSS-05  SIDEBAR
+   Logo (goes home), main navigation, the Local files tab and the playlist list.
+   ============================================================================= */
+
 .brand {
   display: flex;
   align-items: center;
@@ -481,6 +541,16 @@ svg.i.f {
   letter-spacing: -.04em;
   display: flex;
   color: var(--text);
+}
+
+/* Clicking the logo or name goes home. */
+button.brand {
+  text-align: left;
+  border-radius: 10px;
+}
+
+button.brand:hover .brand-name {
+  color: var(--accent-text);
 }
 
 .nav {
@@ -611,7 +681,11 @@ svg.i.f {
   font-size: 13px;
 }
 
-/* ---------- type ---------- */
+/* =============================================================================
+   CSS-06  TEXT
+   Headings, notes, links and inline code.
+   ============================================================================= */
+
 h1 {
   font-weight: 820;
   font-size: clamp(34px,3.65vw,58px);
@@ -675,7 +749,10 @@ code {
   border-radius: 6px;
 }
 
-/* ---------- buttons & inputs ---------- */
+/* =============================================================================
+   CSS-07  BUTTONS AND FORM FIELDS
+   ============================================================================= */
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -751,78 +828,6 @@ code {
   color: var(--accent);
 }
 
-/* downloads */
-.dl-note {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
-.dl-note .i {
-  width: 15px;
-  height: 15px;
-  color: var(--accent-text);
-}
-
-.dl-note .link {
-  background: none;
-  border: 0;
-  padding: 0;
-  font: inherit;
-  font-weight: 650;
-  color: var(--accent-text);
-  cursor: pointer;
-}
-
-.dl-progress {
-  margin-top: 16px;
-  font-size: 13px;
-}
-
-.dl-bar {
-  height: 4px;
-  margin-top: 8px;
-  border-radius: 2px;
-  background: var(--track);
-  overflow: hidden;
-}
-
-.dl-bar span {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  transition: width .3s;
-}
-
-/* the songs downloading right now, under the bar */
-.dl-now {
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-  color: var(--text-2);
-}
-
-.dl-now li {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  margin: 4px 0;
-}
-
-.dl-now li>span:first-child {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dl-now li>span:last-child {
-  flex: none;
-  font-variant-numeric: tabular-nums;
-}
-
 .dl-hold {
   margin: 10px 0 0;
   font-size: 13px;
@@ -840,47 +845,6 @@ label.check input {
   width: 16px;
   height: 16px;
   accent-color: var(--accent);
-}
-
-/* search box above the local files list */
-.local-search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  max-width: 560px;
-  margin: 4px 0 12px;
-}
-
-.local-search > .i {
-  position: absolute;
-  left: 13px;
-  width: 17px;
-  height: 17px;
-  color: var(--text-2);
-  pointer-events: none;
-}
-
-.local-search .input {
-  flex: 1;
-  padding-left: 40px;
-}
-
-.local-search .small {
-  flex: none;
-}
-
-/* Local files page header */
-.local-head {
-  margin-bottom: 22px;
-}
-
-.local-head h1 {
-  margin-bottom: 6px;
-}
-
-.local-head p {
-  margin-bottom: 18px;
 }
 
 .field {
@@ -933,7 +897,12 @@ textarea.input {
   flex-wrap: wrap;
 }
 
-/* ---------- page heads ---------- */
+/* =============================================================================
+   CSS-08  PAGE HEADERS AND ARTWORK
+   The header of artist, album, playlist and list pages (cover, title, buttons), and the
+   artwork, initials and photo placeholders used everywhere.
+   ============================================================================= */
+
 .vtop {
   display: flex;
   align-items: center;
@@ -1007,6 +976,16 @@ textarea.input {
   font-weight: 600;
 }
 
+.hero-desc {
+  margin: 0;
+  color: var(--text-2);
+  max-width: 62ch;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 /* Liked Songs' cover: a heart on the accent color. */
 .hero-art.liked-art {
   display: grid;
@@ -1027,8 +1006,6 @@ textarea.input {
   flex-wrap: wrap;
   margin: 0 0 26px;
 }
-
-/* ---------- art ---------- */
 .art {
   position: relative;
   overflow: hidden;
@@ -1104,7 +1081,12 @@ textarea.input {
   border-radius: 0;
 }
 
-/* ---------- search ---------- */
+/* =============================================================================
+   CSS-09  SEARCH RESULTS
+   Search box, type chips, result sections, the top result, loading, empty and error states,
+   and the artist page's discography sections.
+   ============================================================================= */
+
 .search-box {
   display: flex;
   align-items: center;
@@ -1375,7 +1357,16 @@ textarea.input {
   min-height: 50px;
 }
 
-/* ---------- grids ---------- */
+.disco-sec {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
+}
+
+/* =============================================================================
+   CSS-10  TILES AND GRIDS
+   Artist and album tiles in grids and sideways strips.
+   ============================================================================= */
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill,minmax(166px,1fr));
@@ -1445,7 +1436,11 @@ textarea.input {
   margin: 0;
 }
 
-/* ---------- home (the search page with nothing typed) ---------- */
+/* =============================================================================
+   CSS-11  HOME
+   The search page with nothing typed: greeting, quick tiles, shelves of cards, mix covers.
+   ============================================================================= */
+
 .home-hi {
   font-size: 30px;
   font-weight: 820;
@@ -1787,32 +1782,12 @@ textarea.input {
   font-size: 12px;
 }
 
-.hero-desc {
-  margin: 0;
-  color: var(--text-2);
-  max-width: 62ch;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
+/* =============================================================================
+   CSS-12  TRACK LISTS
+   Song rows: number/play, queue, title, album, like, download, time and menu columns, and
+   the sortable headings of playlists, Liked Songs and Local files.
+   ============================================================================= */
 
-/* Clicking the logo or name goes home. */
-button.brand {
-  text-align: left;
-  border-radius: 10px;
-}
-
-button.brand:hover .brand-name {
-  color: var(--accent-text);
-}
-
-.disco-sec {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 480px;
-}
-
-/* ---------- track list ---------- */
 .tl {
   display: flex;
   flex-direction: column;
@@ -2210,6 +2185,11 @@ button.brand:hover .brand-name {
   font-size: 11px;
 }
 
+/* =============================================================================
+   CSS-13  NOW-PLAYING PANEL
+   The right panel: Up next, the video or visualizer area, the song's details and video matches.
+   ============================================================================= */
+
 .upnext .tr {
   min-height: 50px;
   grid-template-columns: 60px 40px minmax(0,1fr) 42px 32px;
@@ -2254,8 +2234,6 @@ button.brand:hover .brand-name {
   scrollbar-width: thin;
   scrollbar-color: var(--scroll) transparent;
 }
-
-/* ---------- right panel ---------- */
 .panel-stage {
   flex: none;
   width: 100%;
@@ -2339,7 +2317,11 @@ details.more-matches summary:hover {
   color: var(--text);
 }
 
-/* ---------- theater ---------- */
+/* =============================================================================
+   CSS-14  THEATER VIEW
+   The big Now playing page, with the list of other video matches.
+   ============================================================================= */
+
 .now {
   display: grid;
   grid-template-columns: minmax(0,1fr) 344px;
@@ -2445,7 +2427,12 @@ details.more-matches summary:hover {
   font-weight: 650;
 }
 
-/* ---------- video stage ---------- */
+/* =============================================================================
+   CSS-15  VIDEO STAGE AND VISUALIZER
+   One YouTube player and one visualizer canvas exist for the whole session; placePlayer() (JS-20)
+   moves them over the panel or the theater view.
+   ============================================================================= */
+
 #stage {
   position: fixed;
   z-index: 40;
@@ -2488,7 +2475,7 @@ details.more-matches summary:hover {
   transform: none;
 }
 
-/* ---------- visualizer (local files, and the empty stage) ---------- */
+/* Visualizer (local files, and the empty stage) */
 #vizStage {
   position: fixed;
   z-index: 40;
@@ -2560,7 +2547,11 @@ details.more-matches summary:hover {
   color: var(--accent-ink);
 }
 
-/* ---------- player bar ---------- */
+/* =============================================================================
+   CSS-16  PLAYER BAR
+   The bottom bar: song, controls, seek bar, volume and the range sliders.
+   ============================================================================= */
+
 #transport {
   grid-area: 2/1/3/-1;
   display: grid;
@@ -2736,7 +2727,7 @@ details.more-matches summary:hover {
   margin: 0 6px;
 }
 
-/* range */
+/* Range sliders (seek and volume) */
 input[type=range] {
   -webkit-appearance: none;
   appearance: none;
@@ -2792,7 +2783,12 @@ input[type=range]:focus-visible::-moz-range-thumb {
   transform: scale(1);
 }
 
-/* ---------- import / settings ---------- */
+/* =============================================================================
+   CSS-17  IMPORT, LOCAL FILES AND SETTINGS
+   Settings sections, keyboard keys, the drop box for local files, the Local files page
+   header and search, and the downloads status in Settings → Downloads.
+   ============================================================================= */
+
 .sec {
   padding: 27px 0;
   border-top: 1px solid var(--line);
@@ -2907,7 +2903,123 @@ details.skipped li {
   margin: 2px 0;
 }
 
-/* ---------- menu / toast / dialog ---------- */
+/* search box above the local files list */
+.local-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 560px;
+  margin: 4px 0 12px;
+}
+
+.local-search > .i {
+  position: absolute;
+  left: 13px;
+  width: 17px;
+  height: 17px;
+  color: var(--text-2);
+  pointer-events: none;
+}
+
+.local-search .input {
+  flex: 1;
+  padding-left: 40px;
+}
+
+.local-search .small {
+  flex: none;
+}
+
+/* Local files page header */
+.local-head {
+  margin-bottom: 22px;
+}
+
+.local-head h1 {
+  margin-bottom: 6px;
+}
+
+.local-head p {
+  margin-bottom: 18px;
+}
+
+/* Downloads status (Settings → Downloads) */
+.dl-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.dl-note .i {
+  width: 15px;
+  height: 15px;
+  color: var(--accent-text);
+}
+
+.dl-note .link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 650;
+  color: var(--accent-text);
+  cursor: pointer;
+}
+
+.dl-progress {
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+.dl-bar {
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.dl-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width .3s;
+}
+
+/* the songs downloading right now, under the bar */
+.dl-now {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-2);
+}
+
+.dl-now li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 4px 0;
+}
+
+.dl-now li>span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dl-now li>span:last-child {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* =============================================================================
+   CSS-18  MENUS, TOASTS AND DIALOGS
+   ============================================================================= */
+
 #menu {
   position: fixed;
   z-index: 60;
@@ -3014,6 +3126,11 @@ dialog .row {
 dialog p {
   color: var(--muted);
 }
+
+/* =============================================================================
+   CSS-19  REDUCED MOTION AND SMALLER WINDOWS
+   Narrower than 1180 px: no now-playing panel; narrower than 860 px: the sidebar becomes a row.
+   ============================================================================= */
 
 @media (prefers-reduced-motion:reduce) {
   * {
@@ -3138,7 +3255,9 @@ dialog p {
 </head>
 <body>
 
-<!-- Icon set: each icon is drawn with <svg><use href="#i-name"/></svg> -->
+<!-- ===========================================================================
+     HTML-01  ICONS: one <symbol> per icon, drawn with <svg><use href="#i-name"/></svg>
+     =========================================================================== -->
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
@@ -3170,6 +3289,9 @@ dialog p {
   <symbol id="i-theater" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9.5 4.5 2.5-4.5 2.5z"/></symbol>
 </svg>
 
+<!-- ===========================================================================
+     HTML-02  APP LAYOUT: sidebar, main view, now-playing panel and player bar
+     =========================================================================== -->
 <div id="app">
   <aside id="side" class="pane"></aside>
   <main id="main" class="pane"><div id="view" tabindex="-1"></div></main>
@@ -3208,6 +3330,9 @@ dialog p {
   </footer>
 </div>
 
+<!-- ===========================================================================
+     HTML-03  VIDEO, VISUALIZER, MENU, TOAST, DIALOG and the backup file picker
+     =========================================================================== -->
 <div id="stage" class="off"><div id="ytPlayer"></div></div>
 <div id="vizStage" class="off"><canvas id="vizCanvas" aria-hidden="true"></canvas><button class="viz-toggle" id="vizToggle" data-action="stage-mode" hidden></button></div>
 
@@ -3227,30 +3352,16 @@ dialog p {
 <input type="file" id="fileIn" accept="application/json,.json" hidden>
 
 <script>
-/* Muse app code. Sections, in order (search for a description to jump to that section):
-      1. Utilities, app state, tracks, dialogs and menus, playlists, liked songs and the queue.
-      2. MusicBrainz client (rate limited to one request per second).
-      3. Deezer catalog: search, ranking, discographies, legacy links, hover prefetch.
-      4. YouTube Data API search, the video-match cache, and music-video ranking.
-      5. Local audio files: format checks, tag readers, storage, import, playback engine, clearing.
-      6. Visualizer: the spectrum bars (canvas) and the other styles (WebGL).
-      7. Downloads: songs saved in the Music folder (through server.py).
-      8. Player: YouTube embed, transport bar, video placement, theme and accent color, now-playing panel.
-      9. Small HTML helpers, navigation, sidebar, track lists and the view dispatcher.
-     10. Views: search, artist, album (plus the MusicBrainz fallback pages).
-     11. Views: home, playlist, liked songs, queue, now playing, import, settings.
-     12. Spotify link import (through server.py) and text/CSV tracklist import.
-     13. Click actions, drag and drop, keyboard shortcuts.
-     14. Other Muse windows and app start-up.
-   Styles are in the <style> block above; every color is a token in its :root blocks (Cherry dark and
-   light, then Aqua and Muse Violet in dark and light). The small script in <head> sets the theme before the first paint. */
+/* Muse's script. Its sections (JS-01 to JS-38) are listed in the file map at the top of
+   this file: search for a code to jump to that section. */
 'use strict';
 
-/* ###################################################################
-   Utilities, app state, tracks, dialogs and menus, playlists, liked songs and the queue.
-   ################################################################### */
+/* =============================================================================
+   JS-01  BASICS
+   Small helpers used everywhere: $ and $$, esc (HTML-escape), fmt (m:ss), norm (text for
+   comparing names), store (localStorage, with what happens when it's full) and svg (icons).
+   ============================================================================= */
 
-/* ================= utilities ================= */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -3276,13 +3387,10 @@ const fmt = ms => {
   return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`;
 };
 
-/* Text for comparing names: lowercase, accents dropped, punctuation turned into spaces.
-   Latin letters fold to plain a\u2013z ("Beyonc\u00e9" \u2192 "beyonce"). Letters and numbers from other
-   scripts (Korean, Japanese, Chinese, Cyrillic, Greek, Arabic...) are kept as they are:
-   dropping them gave every song with a non-Latin title the same empty name, so Muse treated
-   them all as one song (same video, same download, one like for all). Latin text comes out
-   exactly as it did before, so saved likes, video matches and play counts still line up.
-   server.py has the same rule for matching YouTube titles. */
+/* Text for comparing names: lowercase, accents dropped, punctuation turned into spaces
+   ("Beyoncé" → "beyonce"). Letters and numbers from other scripts (Korean, Japanese, Cyrillic,
+   Greek...) are kept, so songs with non-Latin titles stay different songs. server.py has the
+   same rule for matching YouTube titles. */
 const NORM_LATIN = [[0x1AB0, 0x1AFF], [0x1D00, 0x1EFF], [0x20D0, 0x20FF], [0x2C60, 0x2C7F], [0xA720, 0xA7FF], [0xAB30, 0xAB6F], [0xFE20, 0xFE2F]];
 const NORM_WORD = /[\p{L}\p{N}\p{M}]/u;
 
@@ -3393,9 +3501,15 @@ function storageFull(k) {
 
 const svg = (id, f = '') => `<svg class="i ${f}"><use href="#i-${id}"/></svg>`;
 
-/* Saved YouTube matches: older versions stored a plain list per song; newer
-   ones store {c: candidates, t: last used, v: matcher version, pin, bad}.
-   Thumbnails at YouTube's usual address aren't saved (see saveYt); they're put back here. */
+/* =============================================================================
+   JS-02  APP STATE AND SAVING
+   S holds everything Muse knows right now (queue, playlists, settings, the page on screen...).
+   Most of it is loaded from localStorage here and written back by save(), a moment after a change.
+   ============================================================================= */
+
+/* Saved YouTube matches are {c: candidates, t: last used, v: matcher version, pin, bad}; the
+   oldest saves were a plain list per song. Thumbnails at YouTube's usual address aren't saved
+   (see saveYt); they're put back here. */
 const ytThumb = id => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
 
 function migrateYt(raw) {
@@ -3416,7 +3530,6 @@ function migrateYt(raw) {
   return out;
 }
 
-/* ================= state ================= */
 const S = {
   view: 'search',
   arg: null,
@@ -3504,8 +3617,8 @@ S.unshuffled = restoreUnshuffled(S.unshuffled);
 const cur = () => S.queue[S.index] || null;
 let saveT = 0;
 
-/* What each saved key holds. Only the keys that changed are written: a volume change or
-   the next song no longer rewrites every playlist. */
+/* What each saved key holds. Only the keys that changed are written, so a volume change or
+   the next song doesn't rewrite every playlist. */
 const SAVE_KEYS = {
   queue: () => S.queue,
   index: () => S.index,
@@ -3554,7 +3667,12 @@ function queueChanged() {
   save('queue', 'unshuffled', 'shuffle', 'index');
 }
 
-/* ================= tracks ================= */
+/* =============================================================================
+   JS-03  TRACKS AND ARTWORK
+   Song objects (mkTrack, clean), "is this the same song?" tests, artwork and initials HTML,
+   broken-image fallbacks, and artist photos (MusicBrainz → Wikidata → Wikimedia Commons).
+   ============================================================================= */
+
 function mkTrack(o) {
   return {
     id: uid(),
@@ -3618,6 +3736,7 @@ function sameTrack(a, b) {
 const caa = (rgid, size = 250) => rgid ? `https://coverartarchive.org/release-group/${rgid}/front-${size}` : '';
 const credit = ac => (ac || []).map(x => (x.name || x.artist?.name || '') + (x.joinphrase || '')).join('');
 
+/* ---------- Artist photos ---------- */
 /* Artist photos: resolve only on the artist detail page so search stays fast.
    MusicBrainz supplies the Wikidata relationship in the artist lookup; Wikidata
    supplies the Commons filename. Results (including misses) are cached locally. */
@@ -3723,6 +3842,7 @@ function hydrateArtistImage(a, tok) {
   });
 }
 
+/* ---------- Artwork ---------- */
 /* Broken images, without inline handlers (the security policy forbids inline script):
    artwork with data-fail="hide" falls back to its placeholder, and artist photos with
    data-fail="remove" fall back to their initials. */
@@ -3752,7 +3872,11 @@ function monoHTML(name, extra = '') {
   return `<div class="mono" style="${extra}">${esc(ini)}</div>`;
 }
 
-/* ================= toast / dialog / menu ================= */
+/* =============================================================================
+   JS-04  TOASTS, DIALOGS AND MENUS
+   toast() messages, ask() and confirmBox() dialogs, and the pop-up menu (openMenu).
+   ============================================================================= */
+
 let toastT;
 
 function toast(msg, ms = 3200) {
@@ -3847,6 +3971,11 @@ document.addEventListener('mousedown', e => {
 
 window.addEventListener('resize', closeMenu);
 
+/* =============================================================================
+   JS-05  PLAYLISTS AND LIKED SONGS
+   Creating playlists and adding songs to them; liking songs (the hearts) and Liked Songs.
+   ============================================================================= */
+
 function playlistMenuItems(getTracks) {
   const items = [{ header: 'Add to playlist' }];
   for (const p of S.playlists) {
@@ -3856,7 +3985,6 @@ function playlistMenuItems(getTracks) {
   return items;
 }
 
-/* ================= playlists ================= */
 function newPlaylist(name, tracks = []) {
   const p = {
     id: uid(),
@@ -3880,8 +4008,7 @@ async function createPlaylistPrompt(tracks = []) {
   return p;
 }
 
-/* Songs already in the playlist aren't added again (dropping a song on its own playlist in
-   the sidebar used to make a second copy). */
+/* Songs already in the playlist aren't added again. */
 function addToPlaylist(pid, tracks) {
   const p = S.playlists.find(x => x.id === pid);
   if (!p || !tracks?.length) {
@@ -3913,7 +4040,7 @@ function addToPlaylist(pid, tracks) {
 
 const getPl = id => S.playlists.find(p => p.id === id);
 
-/* ================= liked songs ================= */
+/* ---------- Liked Songs ---------- */
 /* The songs you've liked (S.liked, newest first, each with the time it was liked). The
    heart beside a song in search results and playlists, and the one in the player bar,
    add or remove one. Liked Songs (the first quick tile on the home page) lists them and
@@ -3987,7 +4114,12 @@ function refreshLikes() {
   updateLikeCurrent();
 }
 
-/* ================= queue ================= */
+/* =============================================================================
+   JS-06  QUEUE
+   Playing a whole list or one song, adding and removing songs, shuffle, and the quick
+   "is this song queued?" lookups behind the + / − buttons.
+   ============================================================================= */
+
 function shuffleArr(a) {
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -4266,11 +4398,12 @@ function moveItem(a, from, to) {
 }
 
 
-/* ###################################################################
-   MusicBrainz client (rate limited to one request per second).
-   ################################################################### */
+/* =============================================================================
+   JS-07  MUSICBRAINZ
+   One request a second at most (MusicBrainz's rule), answers kept in memory. Used for release
+   types, artist photos and the fallback artist and album pages.
+   ============================================================================= */
 
-/* ================= MusicBrainz ================= */
 let mbNext = 0;
 const mbMem = new Map();
 const mbPending = new Map();
@@ -4316,11 +4449,12 @@ async function mb(path, tries = 3) {
 const luc = s => s.toLowerCase().replace(/([+\-!(){}\[\]^"~*?:\\\/]|&&|\|\|)/g, '\\$1');
 
 
-/* ###################################################################
-   Deezer catalog: search, ranking, discographies, legacy links, hover prefetch.
-   ################################################################### */
+/* =============================================================================
+   JS-08  DEEZER CATALOG
+   The main music catalog: search, ranking results, discographies and release types, opening
+   songs saved with old MusicBrainz ids, and loading a page early when you point at its link.
+   ============================================================================= */
 
-/* ================= Deezer catalog ================= */
 /* Deezer's public API needs no key, ranks results by popularity and serves
    artwork and artist photos from a fast CDN. It sends no CORS headers, so
    requests go through JSONP (a <script> tag that calls back into the page).
@@ -4366,8 +4500,7 @@ function dzOnce(path) {
 }
 
 /* Answers are kept in memory: charts, radios and playlists for 15 minutes (home refreshes
-   them every half hour or hour, and used to get the same answer all session), the rest of
-   the catalog for two hours. */
+   them every half hour or hour), the rest of the catalog for two hours. */
 const dzAge = path => /^(chart|editorial|playlist\/|artist\/\d+\/radio)/.test(path) ? 15 * 60e3 : 120 * 60e3;
 
 async function dz(path, tries = 2) {
@@ -4478,7 +4611,7 @@ function dzTrack(t, alb) {
   });
 }
 
-/* ---------- release classification ---------- */
+/* ---------- Release classification ---------- */
 /* Whole-word matchers for release titles (all titles are normalized to lowercase
    words first). Each entry may use regex syntax, e.g. "essentials?". */
 const wordsRx = (words, extra = '') => new RegExp(`\\b(${words.join('|')})\\b${extra}`);
@@ -4666,7 +4799,7 @@ function classify(albums, mbMap) {
   });
 }
 
-/* ---------- ranking ---------- */
+/* ---------- Ranking ---------- */
 const kindWord = {
   studio: 'Album',
   ep: 'EP',
@@ -4843,7 +4976,7 @@ function discography(albums, order = 'asc') {
   return out;
 }
 
-/* ---------- catalog search ---------- */
+/* ---------- Catalog search ---------- */
 const catalogCache = new Map();
 
 async function searchCatalog(q, type) {
@@ -4971,7 +5104,7 @@ function pickTop(r) {
   return null;
 }
 
-/* ---------- legacy (MusicBrainz) links ---------- */
+/* ---------- Legacy (MusicBrainz) links ---------- */
 /* Tracks saved before the switch carry MusicBrainz ids. Map them to Deezer by name
    using what the library already knows, so old links open the fast pages too. */
 const legacyIds = store.get('legacyIds', {});
@@ -5037,7 +5170,7 @@ async function artistByName(name) {
   }
 }
 
-/* ---------- hover prefetch ---------- */
+/* ---------- Hover prefetch ---------- */
 /* Hovering a tile for a moment loads that page's data (and big artwork) in the
    background, so the click opens instantly. */
 let pfT = null;
@@ -5082,11 +5215,13 @@ const pfArtist = id => esc(`artist/${id} artist/${id}/top?limit=10 artist/${id}/
 const pfAlbum = id => esc(`album/${id} album/${id}/tracks?limit=500`);
 
 
-/* ###################################################################
-   YouTube Data API search, the video-match cache, and music-video ranking.
-   ################################################################### */
+/* =============================================================================
+   JS-09  YOUTUBE: SEARCH AND VIDEO MATCHING
+   Finding the music video for a song with the YouTube Data API (your key, Settings → YouTube),
+   ranking the candidates, and the saved matches (S.yt) so a song is searched only once.
+   ============================================================================= */
 
-/* ================= YouTube Data API ================= */
+/* ---------- YouTube Data API ---------- */
 /* The listener's country, for YouTube's charts and region blocks ("en-US" → "US"). */
 const ytRegion = () => (String(navigator.language || '').split('-')[1] || 'US').toUpperCase();
 
@@ -5274,13 +5409,12 @@ function smartRankYoutube(list, q) {
   return list.map((c, i) => ({ c, s: youtubeSearchScore(c, q), i })).sort((a, b) => b.s - a.s || a.i - b.i).map(x => x.c);
 }
 
-/* ================= YouTube match cache ================= */
+/* ---------- Saved video matches ---------- */
 /* One entry per song: {c: ranked candidates, t: last used, v: matcher version,
    pin: a video the listener picked (or the one that finally played)}.
-   Capped and trimmed oldest-first so it can't crowd out the library: Chrome gives Muse about
-   5.2 million characters in all, and 2,500 entries of 10 candidates could fill all of it,
-   after which playlists stopped saving. Six candidates per song (plenty of fallbacks if a
-   video won't play), no stored thumbnail addresses, and at most 1.4 million characters. */
+   Capped and trimmed oldest-first so it can't crowd out the library (Chrome gives Muse about
+   5.2 million characters in all): six candidates per song (plenty of fallbacks if a video
+   won't play), no stored thumbnail addresses, and at most 1.4 million characters. */
 const YTV = 2;
 const YT_MAX = 1500;
 const YT_KEEP = 6;
@@ -5381,7 +5515,7 @@ function markBadVideo(t, id) {
   saveYtSoon();
 }
 
-/* ================= music video matching ================= */
+/* ---------- Music video matching ---------- */
 /* The theater is for watching real music videos, so matching searches for the
    official video first and ranks: official video / VEVO > a video on the artist's
    own channel > lyric video > visualizer > live > audio-only uploads. The song
@@ -5612,11 +5746,12 @@ async function ytTrackFromId(id) {
 }
 
 
-/* ###################################################################
-   Local audio files: format checks, tag readers, storage, import, playback engine, clearing.
-   ################################################################### */
+/* =============================================================================
+   JS-10  LOCAL FILES: READING FILES
+   Audio files dropped on the Import page: format checks, tag readers (ID3, FLAC, Ogg, MP4, WAV)
+   and cover thumbnails.
+   ============================================================================= */
 
-/* ================= local audio files ================= */
 /* Drag audio files (or whole folders) onto the Import tab, like VLC.
    Security and safety, in order of what a file goes through:
    1. Only files the listener drops or picks are read. Nothing is uploaded: the
@@ -5687,7 +5822,7 @@ const localExt = n => {
 const UNSAFE_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g;
 const safeText = (s, max = 300) => String(s ?? '').replace(UNSAFE_CHARS, '').replace(/\s+/g, ' ').trim().slice(0, max);
 
-/* ---------- byte helpers ---------- */
+/* ---------- Byte helpers ---------- */
 /* Does byte array b contain the ASCII text s at offset o? */
 function startsWith(b, o, s) {
   for (let i = 0; i < s.length; i++) {
@@ -5704,7 +5839,7 @@ const be32 = (b, o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o 
 /* ID3 "syncsafe" number: 4 bytes of 7 bits each. */
 const syncsafe = (b, o) => (b[o] & 127) << 21 | (b[o + 1] & 127) << 14 | (b[o + 2] & 127) << 7 | (b[o + 3] & 127);
 
-/* ---------- what the bytes actually are ---------- */
+/* ---------- What the bytes actually are ---------- */
 function sniffAudio(b) {
   const at = (o, s) => startsWith(b, o, s);
   let o = 0;
@@ -5756,7 +5891,7 @@ function sniffAudio(b) {
   return null;
 }
 
-/* ---------- tags ---------- */
+/* ---------- Tags ---------- */
 const td8 = new TextDecoder('utf-8');
 const td16le = new TextDecoder('utf-16le');
 const td16be = new TextDecoder('utf-16be');
@@ -6270,7 +6405,12 @@ function namePieces(file) {
   return m ? { artist: m[1], title: m[2] } : { artist: '', title: n };
 }
 
-/* ---------- storage (IndexedDB) ---------- */
+/* =============================================================================
+   JS-11  LOCAL FILES: LIBRARY AND IMPORT
+   LocalLib keeps the files in this browser (IndexedDB); A–Z sorting like a record shop; importing.
+   ============================================================================= */
+
+/* ---------- Storage (IndexedDB) ---------- */
 const LocalLib = {
   db: null,
   ready: false, // the saved list has been read (start-up doesn't wait for it)
@@ -6519,11 +6659,11 @@ function hydrateLocalArt() {
   }
 }
 
-/* ---------- importing ---------- */
+/* ---------- Importing ---------- */
 let localImporting = false;
 
-/* Only audio files count toward the 2,000-file limit (folders of cover art, booklets and
-   playlists used to fill it), and when a drop has more than that, the import says so. */
+/* Only audio files count toward the 2,000-file limit (not cover art, booklets or playlist
+   files), and when a drop has more than that, the import says so. */
 const LOCAL_AUDIO_NAMES = /\.(opus|webm|weba|aiff?|aifc|wma)$/i;
 const isAudioName = n => !!LOCAL_EXT[localExt(n)] || LOCAL_AUDIO_NAMES.test(n);
 
@@ -6743,7 +6883,13 @@ window.addEventListener('drop', e => {
   }
 });
 
-/* ---------- the Local files page: list, search ---------- */
+/* =============================================================================
+   JS-12  LOCAL FILES: PAGE, PLAYBACK AND CLEARING
+   The Local files page, playing local files through the <audio> element, and Settings →
+   Local files → Clear local files.
+   ============================================================================= */
+
+/* ---------- The Local files page: list, search ---------- */
 /* Refresh the songs list (in the order picked with its column headings) and what the search
    box looks through (title, artist, album and file name). Called when the page is drawn and
    after files are added or removed. */
@@ -6924,7 +7070,7 @@ function viewLocal(v) {
   wireLocalSearch();
 }
 
-/* ---------- playback engine for local files ---------- */
+/* ---------- Playback engine for local files ---------- */
 const audioEl = new Audio();
 audioEl.preload = 'auto';
 let engine = 'yt';
@@ -7037,7 +7183,7 @@ function seekTo(sec) {
   }
 }
 
-/* ---------- clearing every local file (Settings → Local files) ---------- */
+/* ---------- Clearing every local file (Settings → Local files) ---------- */
 /* Every imported song leaves Muse, and so does every place it was used: playlists, Liked
    Songs, Recently played, home's Local files tile and the queue. The originals on the
    computer and the songs saved in the Music folder aren't touched. */
@@ -7095,19 +7241,16 @@ function localFilesGone() {
 }
 
 
-/* ###################################################################
-   Visualizer: the spectrum bars (canvas) and the other styles (WebGL).
-   ################################################################### */
+/* =============================================================================
+   JS-13  VISUALIZER: AUDIO AND SPECTRUM BARS
+   A spectrum like VLC's for local files (YouTube keeps its audio private, so its songs show
+   their video): one bar per slice of the audio range, with a cap that sticks at the peak
+   for a moment and then falls. Settings → Appearance → Visualizer swaps the bars for one of
+   eight other styles (JS-14 to JS-16).
+   ============================================================================= */
 
-/* ---------- visualizer ----------
-   A spectrum like VLC's: one bar per slice of the audio range, each with a small cap
-   that sticks at the bar's peak for a moment and then falls. It reads the real sound
-   of local files through Web Audio. YouTube's player keeps its audio private, so
-   YouTube tracks show their video instead.
-   The audio graph is only built once Chrome has let the AudioContext run: if it were
-   connected while suspended, the file would play silently.
-   Settings → Appearance → Visualizer can swap the bars for one of eight other styles
-   (see "visualizer styles" below), in every accent's colors. */
+/* The audio graph is only built once Chrome has let the AudioContext run: if it were
+   connected while suspended, the file would play silently. */
 const VIZ_STYLES = [
   { id: 'spectrum', name: 'Spectrum (bars)' },
   { id: 'horizon', name: 'Horizon (layered waves)' },
@@ -7555,10 +7698,14 @@ function vizPlace(slot, showViz, showToggle) {
   });
 }
 
-/* ---------- visualizer styles ----------
-   Settings → Appearance → Visualizer picks how the sound is drawn. "Spectrum" is the
-   VLC-style bars above. The others recreate looks Levi collected, in the colors of
-   whichever accent is on (the --viz-* tokens, plus --viz-haze/-grid/-star):
+/* =============================================================================
+   JS-14  VISUALIZER: STYLE HELPERS AND BACKGROUNDS
+   What the styles share: the 96 bands and their history, small math and color helpers, and the
+   backgrounds (haze, stars, floors), painted once with canvas 2D.
+   ============================================================================= */
+
+/* Settings → Appearance → Visualizer picks how the sound is drawn: "Spectrum" (the bars
+   above) or one of these, in the colors of whichever accent is on (the --viz-* tokens):
      Horizon  glowing spectrum lines stacked into the distance over a reflective floor
      Terrain  a 3D landscape of the last two seconds, curving away over a grid
      Halo     bars standing out from a ring on a field of stars
@@ -7571,8 +7718,7 @@ function vizPlace(slot, showViz, showToggle) {
    there they take the accent's main color instead.
    All of them read the same 96 bands, turned up to fill the stage (Viz.lift); the styles
    with depth or motion also read the last two seconds of them (Viz.hist).
-   They're drawn with WebGL on the graphics card (the "visualizer GPU" section below): the
-   canvas 2D version took 15–45 ms a frame on Levi's PC, which showed as choppy motion.
+   They're drawn with WebGL on the graphics card (JS-15), which keeps big frames smooth.
    Each frame a style describes its shapes once (a "scene"); the GPU draws it small and
    blurred for the glow and reflections, then sharp on the stage. The background (haze,
    stars, Terrain's floor) is painted once with canvas 2D and reused as a picture. */
@@ -7638,7 +7784,7 @@ function vizStepBands(dt, raw) {
   return moving;
 }
 
-/* ---------- small helpers ---------- */
+/* ---------- Small helpers ---------- */
 /* "#rgb", "#rrggbb" or "rgba(r,g,b,a)" → [r, g, b, a], so colors can be mixed and faded. */
 function vzRGB(css) {
   const s = String(css || '').trim();
@@ -7892,7 +8038,7 @@ function vzSweepStops() {
   return [[0, R.top], [0.14, R.top], [0.42, R.high], [0.74, R.mid], [1, vzMix(R.mid, R.peak, 0.4)]];
 }
 
-/* ---------- backgrounds (canvas 2D, painted once per size/style/theme) ---------- */
+/* ---------- Backgrounds (canvas 2D, painted once per size/style/theme) ---------- */
 /* The camera for Terrain, shared by its floor (painted into the background) and its
    hills. It stands low, left of the rows and turned to the right, so the newest hills
    loom on the left and the rows sweep away to the right. The ground curves down with
@@ -8232,8 +8378,12 @@ function vzBackground(style) {
   return [c, true];
 }
 
-/* ---------- visualizer GPU (WebGL) ----------
-   A scene is a list of batches of triangle strips. Every vertex carries its position in
+/* =============================================================================
+   JS-15  VISUALIZER: WEBGL ENGINE
+   Draws a style's scene on the graphics card: glow, reflections and the sharp shapes.
+   ============================================================================= */
+
+/* A scene is a list of batches of triangle strips. Every vertex carries its position in
    stage pixels, and for lines the direction to widen it in (the shader widens lines and
    softens their edges itself, so they stay smooth at any size). Colors come from a small
    "ramp" texture: each row is one gradient, and a vertex says which row and how far
@@ -8500,7 +8650,7 @@ function vgReady() {
   return VG.ok;
 }
 
-/* ---------- scenes: what a style draws this frame ---------- */
+/* ---------- Scenes: what a style draws this frame ---------- */
 function vgScene() {
   vgReady();
   return {
@@ -8899,6 +9049,11 @@ function vizPace(ms) {
   }
 }
 
+/* =============================================================================
+   JS-16  VISUALIZER: THE STYLES
+   Horizon, Terrain, Halo, Pulse, Orb, Field, Crown and Nova, then VIZ_DRAW (style id → function).
+   ============================================================================= */
+
 /* ---------- Horizon: spectra stacked into the distance over a glossy floor ---------- */
 function vzHorizon() {
   const { w, h, dpr } = Viz;
@@ -9083,8 +9238,8 @@ function vzTerrain() {
    The ring breathes with the bass and the bars follow the sound, both through smoothers
    that keep their state from frame to frame (vzHaloState): the ring swells quickly on a
    kick and settles back gently, and each bar shoots up with the music and falls back at
-   a steady speed instead of snapping to every flicker of the analyser. The number of bars depends only on the stage size: when it changed with the
-   bass, every bar jumped to a new place on each kick. */
+   a steady speed instead of snapping to every flicker of the analyser. The number of bars
+   depends only on the stage size, so the bars never jump to new places on a kick. */
 const vzHaloState = {
   t: -1,                         // Viz.t at the last frame drawn
   bass: 0,                       // the smoothed bass (0..1)
@@ -9958,12 +10113,13 @@ const VIZ_DRAW = {
 }
 
 
-/* ###################################################################
-   Downloads: songs saved in the Music folder (through server.py).
-   ################################################################### */
+/* =============================================================================
+   JS-17  DOWNLOADS
+   Songs saved in the Music folder through server.py (Settings → Downloads), their download
+   buttons, auto-save after the third play, and playing a saved copy.
+   ============================================================================= */
 
-/* ---------- downloads: songs saved in the Music folder ----------
-   server.py saves a song's audio (M4A, straight from YouTube) into the
+/* server.py saves a song's audio (M4A, straight from YouTube) into the
    Music folder with yt-dlp and lists it in Music/muse-downloads.json. A saved
    song plays from that file like a local file: it starts instantly and gets the
    visualizer. The "Watch the video" button switches back to YouTube for that play.
@@ -9997,6 +10153,7 @@ const DL = {
 S.plays = store.get('playCounts', {});
 const playsNew = new Map(); // track key -> plays in this window not saved yet (see savePlaysNow)
 
+/* ---------- Asking server.py ---------- */
 async function dlApi(path, body) {
   const r = await fetch(path, body
     ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
@@ -10101,6 +10258,7 @@ async function dlRefresh() {
   }
 }
 
+/* ---------- Which songs are saved ---------- */
 /* The saved copy of a track, if there is one. */
 function dlFor(t) {
   if (!t || isLocal(t) || DL.helper < DL_MIN) {
@@ -10125,6 +10283,7 @@ const listPlaylist = L => L?.ctx === 'playlist' ? getPl(L.pid) : L?.ctx === 'lik
 /* How many songs download at once (Settings → Downloads). */
 const dlParallel = () => Math.min(4, Math.max(1, Math.round(+S.settings.dlParallel || 3)));
 
+/* ---------- Downloading and removing ---------- */
 function dlPayload(t, auto) {
   const e = S.yt[ytKey(t)];
   const vid = t.ytId || e?.pin || t._cands?.[t._ci || 0]?.id || e?.c?.[0]?.id || '';
@@ -10233,15 +10392,16 @@ async function dlOrganize() {
     dlRefresh();
   } catch {
   } finally {
-    DL.organizing = false; // so it can run again (it used to work once per session)
+    DL.organizing = false; // so it can run again
   }
 }
 
+/* ---------- Play counts and auto-save ---------- */
 /* Songs you keep coming back to save themselves after the third play. */
 /* Play counts are written a few seconds after a song starts (and when Muse closes) instead
    of on every song start: the list can hold 5,000 songs. A window adds its own new plays to
-   what's saved, rather than writing its whole copy: with two Muse windows open, each one's
-   copy used to overwrite the plays the other had counted. */
+   what's saved rather than writing its whole copy, so two Muse windows never overwrite the
+   plays the other one counted. */
 let playsT = 0;
 
 function savePlaysSoon() {
@@ -10299,6 +10459,7 @@ function countPlay(t) {
   }
 }
 
+/* ---------- Playing a saved copy ---------- */
 function loadDownloaded(t, dl, at = 0) {
   engine = 'local';
   pendingLoad = null; // a video still waiting for YouTube's player mustn't take over when it turns up
@@ -10362,6 +10523,7 @@ function watchVideoInstead() {
   playIndex(S.index, { count: false });
 }
 
+/* ---------- Download buttons and Settings → Downloads ---------- */
 function dlButtonHTML(action, tracks, playlist = null) {
   const songs = tracks.filter(t => !isLocal(t));
   const n = songs.length;
@@ -10499,20 +10661,21 @@ function dlPaintStatus() {
 }
 
 
-/* ###################################################################
-   Player: YouTube embed, transport bar, video placement, theme and accent color, now-playing panel.
-   ################################################################### */
+/* =============================================================================
+   JS-18  PLAYBACK: YOUTUBE PLAYER AND CONTROLS
+   Loading YouTube's player, playIndex() (starts any song: YouTube, local file or saved copy),
+   next / previous, play / pause, volume, repeat, fullscreen, and what happens when a video fails.
+   ============================================================================= */
 
-/* ================= YouTube player ================= */
 let player = null;
 let playToken = 0;
 let failStreak = 0;
 let pendingLoad = null;
 
+/* ---------- Loading YouTube's player ---------- */
 /* The YouTube player's code comes from youtube.com when Muse starts. If it can't be fetched
    (no internet for a moment, say), Muse tries again every 15 seconds, as soon as the
-   connection is back, and whenever a YouTube song is asked for, and says why the song waits.
-   It used to be fetched once: one failed try left every YouTube song silent until a reload. */
+   connection is back, and whenever a YouTube song is asked for, and says why the song waits. */
 let ytApi = 'idle'; // 'loading', 'failed' or 'ready'
 let ytApiT = 0;
 
@@ -10607,6 +10770,7 @@ window.onYouTubeIframeAPIReady = () => {
   });
 };
 
+/* ---------- The video: loading, stopping, and what the player reports ---------- */
 function loadVideo(id) {
   stopLocal();
   const t = cur();
@@ -10788,6 +10952,7 @@ function onEnded() {
   next(true);
 }
 
+/* ---------- Starting a song (playIndex) ---------- */
 /* The song whose YouTube video is being looked up right now (null when none). */
 let lookingUp = null;
 
@@ -10896,6 +11061,7 @@ async function playIndex(i, { count = true } = {}) {
   }
 }
 
+/* ---------- Controls: next, previous, play / pause, seek, volume, repeat, fullscreen ---------- */
 function next(auto = false) {
   if (!S.queue.length) {
     return;
@@ -11016,7 +11182,11 @@ function setLoading(on) {
   $('#tDisc').classList.toggle('loading', on);
 }
 
-/* ================= transport UI ================= */
+/* =============================================================================
+   JS-19  PLAYER BAR
+   The bottom bar: song, buttons, seek bar and volume; the media keys (Media Session).
+   ============================================================================= */
+
 function updateTransport() {
   const t = cur();
   $('#tTitle').textContent = t ? t.title : 'Nothing playing';
@@ -11131,7 +11301,7 @@ function updateMediaSession() {
 
 if ('mediaSession' in navigator) {
   // Play and Pause from the keyboard's media keys (or Windows' media overlay) do just that:
-  // a "pause" while already paused no longer starts the music.
+  // a "pause" while already paused doesn't start the music.
   const h = {
     play: () => {
       if (!S.playing) {
@@ -11153,7 +11323,12 @@ if ('mediaSession' in navigator) {
   }
 }
 
-/* ================= video stage placement ================= */
+/* =============================================================================
+   JS-20  VIDEO PLACEMENT
+   One YouTube player and one visualizer exist for the whole session; placePlayer() moves them
+   over the panel or the theater view (laid out at HD size so YouTube streams 720p or 1080p).
+   ============================================================================= */
+
 /* After a change to the page, the player is placed once, just before the next frame is
    drawn. Measuring right after a change makes the browser lay the whole page out there and
    then, and a song change did that five times (scrolling and resizing still place it at once). */
@@ -11223,7 +11398,11 @@ function placePlayer() {
   st.style.setProperty('--yt-s', 1 / k);
 }
 
-/* ================= theme ================= */
+/* =============================================================================
+   JS-21  THEME AND ACCENT
+   Dark, light or match system, and the accent color (Settings → Appearance).
+   ============================================================================= */
+
 const mqDark = matchMedia('(prefers-color-scheme: dark)');
 
 /* Accent colors (Settings → Appearance): Muse Violet, Cherry red or Aqua green. Each has its own
@@ -11260,7 +11439,11 @@ mqDark.addEventListener?.('change', () => {
   }
 });
 
-/* ================= right panel ================= */
+/* =============================================================================
+   JS-22  NOW-PLAYING PANEL
+   The right panel: the song, its video matches (or saved copy / local file details) and Up next.
+   ============================================================================= */
+
 let panelSig = '';     // what the song part shows (see renderPanel)
 let panelNextSig = ''; // and what Up next shows
 
@@ -11321,6 +11504,7 @@ function candsList(t, compact) {
     </section>`;
 }
 
+/* ---------- Up next ---------- */
 /* "Up next": every song left in the queue, in its own scrolling list. */
 function upNextHTML(emptyNote) {
   const upcoming = S.queue.slice(S.index + 1);
@@ -11449,11 +11633,11 @@ document.addEventListener('fullscreenchange', () => {
 });
 
 
-/* ###################################################################
-   Small HTML helpers, navigation, sidebar, track lists and the view dispatcher.
-   ################################################################### */
+/* =============================================================================
+   JS-23  HTML HELPERS
+   Small pieces of page HTML used by many views.
+   ============================================================================= */
 
-/* ================= HTML helpers ================= */
 /* `when(cond, html)` — the html (or the result of calling it) when cond is truthy, else ''. */
 const when = (cond, html) => cond ? (typeof html === 'function' ? html() : html) : '';
 
@@ -11508,7 +11692,19 @@ function creditLine(t) {
   return `${artistLink(t)} <span class="dim">on</span> ${album}`;
 }
 
-/* ================= navigation ================= */
+const searchButton = () =>
+  `<button class="btn solid" data-action="nav" data-view="search">${svg('search')}Search</button>`;
+
+/* An empty-state block: heading, explanation, optional button. */
+const emptyState = (title, text, button = '') =>
+  `<div class="empty"><h2>${title}</h2><p class="muted">${text}</p>${button}</div>`;
+
+/* =============================================================================
+   JS-24  NAVIGATION AND PAGES
+   nav() and back(), each page's address in the browser history (#/playlist/…), scroll positions,
+   and renderView(), which draws the page S.view names (VIEWS maps it to its view function).
+   ============================================================================= */
+
 /* Every page has an address of its own (#/playlist/…, #/artist/…, #/search/all/radiohead)
    in the browser's history. So the browser's Back and Forward, the mouse's back button and
    Alt+← / Alt+→ move between Muse's pages, a reload stays on the page you were on, and
@@ -11660,7 +11856,54 @@ const backBtn = () => when(canGoBack(), () => `
     <button class="icon-btn" data-action="back" title="Back (Alt+←)" aria-label="Back">${svg('back')}</button>
   </div>`);
 
-/* ================= sidebar ================= */
+/* ---------- Drawing the page ---------- */
+let viewToken = 0;
+
+/* Each page's drawing function (defined further down). */
+const VIEWS = {
+  search: viewSearch,
+  list: viewList,
+  now: viewNow,
+  queue: viewQueue,
+  playlist: viewPlaylist,
+  liked: viewLiked,
+  artist: viewArtist,
+  album: viewAlbum,
+  import: viewImport,
+  local: viewLocal,
+  settings: viewSettings
+};
+
+function renderView(keepScroll = false) {
+  const v = $('#view');
+  const top = v.scrollTop;
+  keepRows = keepScroll ? Math.max(0, ...$$('.tl[data-list]', v).map(tl => LISTS.get(tl.dataset.list)?.shown || 0)) : 0;
+  dropLists('view');
+  const tok = ++viewToken;
+  v.classList.toggle('fixed', S.view === 'now' && innerWidth > 860);
+  $('#app').classList.toggle('theater', S.view === 'now');
+  $('#app').classList.toggle('nopanel', !S.panel);
+  (VIEWS[S.view] || viewSearch)(v, tok);
+  keepRows = 0;
+  if (keepScroll) {
+    v.scrollTop = top;
+  }
+  renderPanel(); // only redrawn if something it shows changed
+  updateTransport(); // (this also places the player, once the page has its new layout)
+  requestAnimationFrame(() => {
+    let n = 0;
+    while (fillViewRows() && n++ < 10) { }
+  });
+}
+
+/* A view's async work checks this before drawing, so a stale page never overwrites the current one. */
+const live = tok => tok === viewToken;
+
+/* =============================================================================
+   JS-25  SIDEBAR
+   renderSide(): logo, main navigation, Local files tab and the playlists.
+   ============================================================================= */
+
 const NAV_ITEMS = [
   ['search', 'search', 'Search'],
   ['now', 'disc', 'Now playing'],
@@ -11704,8 +11947,7 @@ function renderSide() {
     </div>
     <div class="pl-list">${playlists}</div>`;
   // The sidebar is redrawn after most changes. When nothing in it changed, it's left alone;
-  // when something did, the playlist list keeps its scroll and the focused button its focus
-  // (both used to reset on every song, queue add or download update).
+  // when something did, the playlist list keeps its scroll and the focused button its focus.
   const side = $('#side');
   if (html === side._html) {
     return;
@@ -11721,7 +11963,12 @@ function renderSide() {
   }
 }
 
-/* ================= track lists ================= */
+/* =============================================================================
+   JS-26  TRACK LISTS
+   trackList() draws every list of songs; LISTS remembers each one so a click on a row finds its
+   song (rowCtx). Also long lists drawn in parts, sorting by column, and the song menu (rowMenu).
+   ============================================================================= */
+
 /* Every rendered list is remembered by id so clicks on a row can find its track. */
 const LISTS = new Map();
 let listSeq = 0;
@@ -11812,7 +12059,7 @@ function trackRow(t, i, { lid, ctx, art, start, isCur, playlist, like }) {
     </div>`;
 }
 
-/* ---------- sorting a list by a column ---------- */
+/* ---------- Sorting a list by a column ---------- */
 /* On a playlist, Liked Songs and Local files, the #, Title and Album headings are buttons.
    Each of those lists keeps its own choice in S.listSort ('pl:<playlist id>', 'liked' or
    'local'); nothing saved means #, the list's own order. */
@@ -12053,68 +12300,12 @@ function rowMenu(anchor, x) {
   openMenu(anchor, items);
 }
 
-/* ================= views ================= */
-let viewToken = 0;
+/* =============================================================================
+   JS-27  SEARCH VIEW
+   The search page: box, type tabs, results (Deezer, plus YouTube in its own tab), tiles and
+   cards. With nothing typed it shows home (JS-29); a pasted Spotify link imports it (JS-33).
+   ============================================================================= */
 
-/* Each page's drawing function (defined further down). */
-const VIEWS = {
-  search: viewSearch,
-  list: viewList,
-  now: viewNow,
-  queue: viewQueue,
-  playlist: viewPlaylist,
-  liked: viewLiked,
-  artist: viewArtist,
-  album: viewAlbum,
-  import: viewImport,
-  local: viewLocal,
-  settings: viewSettings
-};
-
-function renderView(keepScroll = false) {
-  const v = $('#view');
-  const top = v.scrollTop;
-  keepRows = keepScroll ? Math.max(0, ...$$('.tl[data-list]', v).map(tl => LISTS.get(tl.dataset.list)?.shown || 0)) : 0;
-  dropLists('view');
-  const tok = ++viewToken;
-  v.classList.toggle('fixed', S.view === 'now' && innerWidth > 860);
-  $('#app').classList.toggle('theater', S.view === 'now');
-  $('#app').classList.toggle('nopanel', !S.panel);
-  (VIEWS[S.view] || viewSearch)(v, tok);
-  keepRows = 0;
-  if (keepScroll) {
-    v.scrollTop = top;
-  }
-  renderPanel(); // only redrawn if something it shows changed
-  updateTransport(); // (this also places the player, once the page has its new layout)
-  requestAnimationFrame(() => {
-    let n = 0;
-    while (fillViewRows() && n++ < 10) { }
-  });
-}
-
-/* A view's async work checks this before drawing, so a stale page never overwrites the current one. */
-const live = tok => tok === viewToken;
-
-/* Album tile for MusicBrainz release groups (fallback pages). */
-function albumTile(g) {
-  const yr = (g['first-release-date'] || '').slice(0, 4);
-  const kind = [...(g['secondary-types'] || []), g['primary-type']].filter(Boolean)[0] || 'Release';
-  const artist = credit(g['artist-credit']);
-  return `
-    <button class="tile" data-action="nav" data-view="album" data-arg="${esc(g.id)}">
-      ${artHTML(caa(g.id))}
-      <div class="t1">${esc(g.title)}</div>
-      <div class="t2">${esc([yr, artist || kind].filter(Boolean).join(', '))}</div>
-    </button>`;
-}
-
-
-/* ###################################################################
-   Views: search, artist, album (plus the MusicBrainz fallback pages).
-   ################################################################### */
-
-/* ================= search ================= */
 let searchToken = 0;
 let liveT = null;
 let TOP_TRACK = null;
@@ -12363,7 +12554,7 @@ async function runSearch() {
   }
 }
 
-/* ---------- tiles and cards ---------- */
+/* ---------- Tiles and cards ---------- */
 function faceHTML(name, src, size = 46, eager = false) {
   const img = src
     ? `<img ${eager ? '' : 'loading="lazy"'} decoding="async" alt="" src="${esc(src)}" data-fail="remove">`
@@ -12463,7 +12654,7 @@ function topCardHTML(top) {
   });
 }
 
-/* ---------- search results ---------- */
+/* ---------- Search results ---------- */
 function renderCatalog(r, type) {
   const none = what => `<p class="muted">No ${what} matched.</p>`;
   const mbTile = r.mbArtist ? mbArtistTile(r.mbArtist) : '';
@@ -12564,7 +12755,12 @@ function renderAllResults(r, mbTile, none) {
     ${when(restSongs.length, () => section('More songs', trackList(restSongs, 'search', { art: true, like: true }), 'song'))}`;
 }
 
-/* ================= artist ================= */
+/* =============================================================================
+   JS-28  ARTIST AND ALBUM VIEWS
+   Artist and album pages from Deezer, and MusicBrainz versions for songs saved with old ids.
+   ============================================================================= */
+
+/* ---------- Artist page ---------- */
 async function viewArtist(v, tok) {
   if (isMbid(S.arg)) {
     // A link saved before the Deezer catalog: map it by name, or use MusicBrainz.
@@ -12710,7 +12906,7 @@ async function viewArtistDz(v, tok) {
   }).catch(() => { });
 }
 
-/* ================= album ================= */
+/* ---------- Album page ---------- */
 async function viewAlbum(v, tok) {
   // Play, Shuffle and the tile they make are this album's, never the last one's while it loads.
   v._albumTracks = null;
@@ -12806,7 +13002,20 @@ async function viewAlbumDz(v, tok) {
   }
 }
 
-/* ================= MusicBrainz fallbacks ================= */
+/* ---------- MusicBrainz fallback pages ---------- */
+
+/* Album tile for MusicBrainz release groups (fallback pages). */
+function albumTile(g) {
+  const yr = (g['first-release-date'] || '').slice(0, 4);
+  const kind = [...(g['secondary-types'] || []), g['primary-type']].filter(Boolean)[0] || 'Release';
+  const artist = credit(g['artist-credit']);
+  return `
+    <button class="tile" data-action="nav" data-view="album" data-arg="${esc(g.id)}">
+      ${artHTML(caa(g.id))}
+      <div class="t1">${esc(g.title)}</div>
+      <div class="t2">${esc([yr, artist || kind].filter(Boolean).join(', '))}</div>
+    </button>`;
+}
 /* Used for links saved before the Deezer catalog, and for artists Deezer lacks. */
 async function viewArtistMB(v, tok) {
   v._artistTop = null;
@@ -12978,19 +13187,11 @@ async function viewAlbumMB(v, tok) {
   }
 }
 
+/* =============================================================================
+   JS-29  HOME
+   The search page with nothing typed: greeting, quick tiles and rows of cards.
+   ============================================================================= */
 
-/* ###################################################################
-   Views: home, playlist, liked songs, queue, now playing, import, settings.
-   ################################################################### */
-
-const searchButton = () =>
-  `<button class="btn solid" data-action="nav" data-view="search">${svg('search')}Search</button>`;
-
-/* An empty-state block: heading, explanation, optional button. */
-const emptyState = (title, text, button = '') =>
-  `<div class="empty"><h2>${title}</h2><p class="muted">${text}</p>${button}</div>`;
-
-/* ================= home ================= */
 /* The search page with nothing typed is Muse's home, laid out like a streaming service's
    front page: a greeting, quick tiles for what you played lately, then rows of cards that
    scroll sideways:
@@ -13034,7 +13235,7 @@ function greeting() {
 /* Sharper artwork on high-density screens (Deezer serves several sizes). */
 const cardArt = u => devicePixelRatio > 1.25 ? bigArt(u, 500) : u;
 
-/* ---------- what you've been playing ---------- */
+/* ---------- What you've been playing ---------- */
 const RECENT_MAX = 40;
 const RECENT_CTX_MAX = 12;
 
@@ -13124,7 +13325,7 @@ async function artistIdFor(name) {
   return id;
 }
 
-/* ---------- loading ---------- */
+/* ---------- Loading ---------- */
 const slimAlbum = a => ({
   id: String(a.id),
   title: a.title,
@@ -13305,7 +13506,7 @@ function homeLoad() {
   }
 }
 
-/* ---------- drawing ---------- */
+/* ---------- Drawing ---------- */
 /* Song cards: clicking one plays that song on its own (like a search result); ⋯ has the
    usual song menu. They're registered as a list, so the row actions work on them. */
 function songCards(tracks, key) {
@@ -13612,7 +13813,12 @@ addEventListener('resize', () => {
   shelfT = setTimeout(() => shelfEdges(), 150);
 });
 
-/* ---------- playlist, mix and chart pages ---------- */
+/* =============================================================================
+   JS-30  LIST PAGES
+   Recently played, artist mixes, Deezer playlists and charts, YouTube playlists and trending,
+   opened from home; homePlay() plays one straight from its card.
+   ============================================================================= */
+
 /* What a list page shows, by its argument:
      recent       Recently played
      mix:<id>     an artist's mix (Deezer's radio for them)
@@ -13854,7 +14060,11 @@ async function homePlay(kind, id) {
   }
 }
 
-/* ================= playlist ================= */
+/* =============================================================================
+   JS-31  PLAYLIST, LIKED SONGS, QUEUE AND THEATER VIEWS
+   ============================================================================= */
+
+/* ---------- Playlist page ---------- */
 function viewPlaylist(v) {
   const p = getPl(S.arg);
   if (!p) {
@@ -13895,7 +14105,7 @@ function viewPlaylist(v) {
     ${body}`;
 }
 
-/* ================= liked songs ================= */
+/* ---------- Liked Songs page ---------- */
 function viewLiked(v) {
   const n = S.liked.length;
   const total = S.liked.reduce((s, t) => s + (t.dur || 0), 0);
@@ -13921,7 +14131,7 @@ function viewLiked(v) {
     ${body}`;
 }
 
-/* ================= queue ================= */
+/* ---------- Queue page ---------- */
 function queueList(tracks, start, head, limit = Infinity) {
   return trackList(tracks, 'queue', { head, start, limit });
 }
@@ -13953,7 +14163,7 @@ function viewQueue(v) {
     ${when(played.length, () => `<section class="rsec"><h2 class="muted">Played</h2>${queueList(played, 0, false)}</section>`)}`;
 }
 
-/* ================= now playing (theater) ================= */
+/* ---------- Now playing (theater) page ---------- */
 function viewNow(v) {
   const t = cur();
   if (!t) {
@@ -13986,7 +14196,11 @@ function viewNow(v) {
   });
 }
 
-/* ================= import ================= */
+/* =============================================================================
+   JS-32  IMPORT AND SETTINGS VIEWS
+   ============================================================================= */
+
+/* ---------- Import page ---------- */
 function spotifyImportHTML() {
   return `
     <div class="row">
@@ -14019,7 +14233,7 @@ function viewImport(v, tok) {
   wireDropZone();
 }
 
-/* ================= settings ================= */
+/* ---------- Settings page ---------- */
 const SHORTCUTS = [
   ['<kbd>Space</kbd>', 'Play or pause'],
   ['<kbd>←</kbd> <kbd>→</kbd>', 'Seek 5 seconds'],
@@ -14186,11 +14400,13 @@ function viewSettings(v) {
 }
 
 
-/* ###################################################################
-   Spotify link import (through server.py) and text/CSV tracklist import.
-   ################################################################### */
+/* =============================================================================
+   JS-33  SPOTIFY AND TEXT IMPORT
+   A Spotify playlist or album link becomes a Muse playlist (server.py reads it, no account),
+   and pasted tracklists or CSV files become playlists too.
+   ============================================================================= */
 
-/* ================= Spotify links (no account needed) ================= */
+/* ---------- Spotify links ---------- */
 /* server.py reads Spotify's public embed page for the link and hands back the
    name and tracklist (browsers can't read open.spotify.com from this page themselves). */
 const spLinkRx = /open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?(playlist|album)\/([A-Za-z0-9]{22})|spotify:(playlist|album):([A-Za-z0-9]{22})/;
@@ -14339,7 +14555,7 @@ async function fillFromDeezer(playlistId) {
   paint(true);
 }
 
-/* ================= text / CSV import ================= */
+/* ---------- Pasted tracklists and CSV ---------- */
 function csvRow(line) {
   const out = [];
   let cur = '';
@@ -14432,11 +14648,13 @@ function parseTracklist(text) {
 }
 
 
-/* ###################################################################
-   Click actions, drag and drop, keyboard shortcuts.
-   ################################################################### */
+/* =============================================================================
+   JS-34  CLICK ACTIONS
+   Every button has data-action="name"; one click listener runs A[name] (grouped below by area).
+   listOp() runs the Play / Shuffle / Add to queue / Download / Add to playlist buttons of any
+   list. Also restoring a backup file, double-click and right-click on rows.
+   ============================================================================= */
 
-/* ================= actions ================= */
 /* The Play / Shuffle / Add to queue / Download / Add to playlist buttons above a list of songs.
    A playlist's own Download saves into its folder. `ctx` is what the list is (see noteContext). */
 function listOp(op, tracks, el, playlist = null, ctx = null) {
@@ -14458,6 +14676,7 @@ function listOp(op, tracks, el, playlist = null, ctx = null) {
 }
 
 const A = {
+  /* ---------- Navigation ---------- */
   nav: el => {
     nav(el.dataset.view, el.dataset.arg || null);
     // Search in the sidebar puts you in the search box. (Home itself doesn't take the
@@ -14478,78 +14697,18 @@ const A = {
     S.search.q = '';
     pushPage('search', null);
   },
-  'home-play': el => homePlay(el.dataset.kind, el.dataset.id),
-  shelf: el => {
-    const row = el.parentElement.querySelector('.shelf');
-    row?.scrollBy({ left: +el.dataset.dir * row.clientWidth * 0.85, behavior: 'smooth' });
-  },
-  // The buttons on a playlist, mix or chart page from home.
-  coll: el => {
-    const c = $('#view')._coll;
-    if (!c?.tracks.length) {
-      return;
+  // A search tab is a step in the history, so Back returns to the tab you were on.
+  stype: el => {
+    if (S.view === 'search') {
+      S.search.q = $('#q')?.value ?? S.search.q;
+      syncRoute();
     }
-    if (el.dataset.op === 'save') {
-      // Saved once: a second click (or a double-click) opens the copy that's already there.
-      const source = 'coll:' + S.arg;
-      const have = S.playlists.find(x => x.source === source);
-      if (have) {
-        toast(`“${have.name}” is already in your playlists`);
-        return;
-      }
-      const p = newPlaylist(c.title, c.tracks);
-      p.source = source;
-      if (c.coverUrl) {
-        p.cover = c.coverUrl;
-      }
-      save('playlists');
-      toast(`Saved “${c.title}” to your playlists`);
-      return;
-    }
-    listOp(el.dataset.op, c.tracks, el, null, c.ctx);
+    S.search.type = el.dataset.type;
+    pushPage('search', null);
   },
-  'dl-video': () => watchVideoInstead(),
-  'row-dl': el => {
-    const x = rowCtx(el);
-    if (!x) {
-      return;
-    }
-    const playlist = listPlaylist(x.L);
-    if (dlSavedIn(x.t, playlist)) {
-      toast('Saved in your Music folder. To delete it, use ⋯ → Remove download.', 3500);
-      return;
-    }
-    dlTracks([x.t], { playlist });
-  },
-  'dl-audio': () => playSavedCopy(),
-  'dl-install': async () => {
-    try {
-      await dlApi('/api/dl/install', {});
-    } catch (e) {
-      toast(e.message, 6000);
-    }
-    dlRefresh();
-  },
-  'dl-cancel': async () => {
-    await dlApi('/api/dl/cancel', {}).catch(() => { });
-    dlRefresh();
-  },
-  'dl-clear': async () => {
-    await dlApi('/api/dl/clear', {}).catch(() => { });
-    dlRefresh();
-  },
-  'dl-open': () => dlApi('/api/dl/open', {}).catch(e => toast(e.message, 5000)),
-  'stage-mode': () => {
-    S.stageMode = S.stageMode === 'art' ? 'viz' : 'art';
-    store.set('stageMode', S.stageMode);
-    if (document.fullscreenElement === Viz.el) {
-      document.exitFullscreen();
-    }
-    if (S.view === 'now') {
-      renderView(true);
-    }
-    placePlayerSoon();
-  },
+  'artist-name': el => artistByName(el.dataset.name),
+
+  /* ---------- Player bar ---------- */
   play: () => togglePlay(),
   next: () => next(),
   prev: () => prev(),
@@ -14557,29 +14716,25 @@ const A = {
   repeat: () => cycleRepeat(),
   mute: () => toggleMute(),
   fullscreen: () => toggleFullscreen(),
-  video: () => {
-    if (S.view !== 'now') {
-      nav('now');
-    } else if (canGoBack()) {
-      back();
-    } else {
-      nav('search');
-    }
-  },
-  'video-full': () => {
-    if (playsLocal(cur())) {
-      if (S.stageMode === 'art') {
-        toast('Local files have no video. Switch to the visualizer to go fullscreen');
-      } else if (Viz.shown) {
-        toggleFullscreen(Viz.el);
-      }
+  'like-current': () => {
+    const t = cur();
+    if (!t) {
+      toast('Nothing is playing');
       return;
     }
-    if (S.loadedFor) {
-      toggleFullscreen($('#stage'));
-    } else {
-      toast('Start playing to watch fullscreen');
+    const on = !isLiked(t);
+    setLiked(t, on);
+    if (on) {
+      $('#bLike').classList.add('pop');
     }
+  },
+  'add-current': el => {
+    const t = cur();
+    if (!t) {
+      toast('Nothing is playing');
+      return;
+    }
+    openMenu(el, playlistMenuItems(() => [t]));
   },
   'toggle-panel': () => {
     S.panel = !S.panel;
@@ -14595,20 +14750,96 @@ const A = {
       toast('The panel needs a wider window', 2200);
     }
   },
-  'add-current': el => {
-    const t = cur();
-    if (!t) {
-      toast('Nothing is playing');
+  video: () => {
+    if (S.view !== 'now') {
+      nav('now');
+    } else if (canGoBack()) {
+      back();
+    } else {
+      nav('search');
+    }
+  },
+
+  /* ---------- Video, visualizer and video matches (now-playing panel and theater) ---------- */
+  'video-full': () => {
+    if (playsLocal(cur())) {
+      if (S.stageMode === 'art') {
+        toast('Local files have no video. Switch to the visualizer to go fullscreen');
+      } else if (Viz.shown) {
+        toggleFullscreen(Viz.el);
+      }
       return;
     }
-    openMenu(el, playlistMenuItems(() => [t]));
-  },
-  'new-playlist': async () => {
-    const p = await createPlaylistPrompt([]);
-    if (p) {
-      nav('playlist', p.id);
+    if (S.loadedFor) {
+      toggleFullscreen($('#stage'));
+    } else {
+      toast('Start playing to watch fullscreen');
     }
   },
+  'stage-mode': () => {
+    S.stageMode = S.stageMode === 'art' ? 'viz' : 'art';
+    store.set('stageMode', S.stageMode);
+    if (document.fullscreenElement === Viz.el) {
+      document.exitFullscreen();
+    }
+    if (S.view === 'now') {
+      renderView(true);
+    }
+    placePlayerSoon();
+  },
+  cand: el => {
+    const t = cur();
+    const k = +el.dataset.k;
+    const list = t?._cands || (t && ytCands(t));
+    if (!t || !list?.[k]) {
+      return;
+    }
+    t._cands = list;
+    t._ci = k;
+    // Remember the pick for next time
+    if (!t.ytId) {
+      const e = S.yt[ytKey(t)];
+      if (e) {
+        e.pin = list[k].id;
+        saveYtSoon();
+      }
+    }
+    ++playToken;
+    loadVideo(list[k].id);
+    renderView(true);
+  },
+  'find-video': async () => {
+    const t = cur();
+    if (!t) {
+      return;
+    }
+    const q = await ask('Search YouTube', { value: `${t.artist} ${t.title}`.trim(), ok: 'Search' });
+    if (!q) {
+      return;
+    }
+    try {
+      const raw = await ytSearch(q, 15);
+      if (!raw.length) {
+        toast('No videos matched that search');
+        return;
+      }
+      const res = rankCands(raw, t).slice(0, 10);
+      if (!t.ytId) {
+        ytPut(ytKey(t), res, { pin: res[0].id });
+      }
+      t._cands = res;
+      t._ci = 0;
+      ++playToken;
+      loadVideo(res[0].id);
+      renderView(true);
+    } catch (e) {
+      toast(e.message, 5000);
+    }
+  },
+  'dl-audio': () => playSavedCopy(),
+  'dl-video': () => watchVideoInstead(),
+
+  /* ---------- A song in a list (its row or card) ---------- */
   'row-play': el => {
     const x = rowCtx(el);
     if (x) {
@@ -14627,29 +14858,23 @@ const A = {
       $('.like-btn', x.row)?.classList.add('pop');
     }
   },
-  'like-current': () => {
-    const t = cur();
-    if (!t) {
-      toast('Nothing is playing');
-      return;
-    }
-    const on = !isLiked(t);
-    setLiked(t, on);
-    if (on) {
-      $('#bLike').classList.add('pop');
-    }
-  },
-  // The buttons on the Liked Songs page.
-  liked: el => {
-    if (S.liked.length) {
-      listOp(el.dataset.op, sortTracks(S.liked.slice(), listSortOf('liked')), el, LIKED_PL, LIKED_CTX);
-    }
-  },
   'queue-toggle': el => {
     const x = rowCtx(el);
     if (x) {
       toggleTrackQueue(x);
     }
+  },
+  'row-dl': el => {
+    const x = rowCtx(el);
+    if (!x) {
+      return;
+    }
+    const playlist = listPlaylist(x.L);
+    if (dlSavedIn(x.t, playlist)) {
+      toast('Saved in your Music folder. To delete it, use ⋯ → Remove download.', 3500);
+      return;
+    }
+    dlTracks([x.t], { playlist });
   },
   'row-menu': el => {
     const x = rowCtx(el);
@@ -14657,83 +14882,13 @@ const A = {
       rowMenu(el, x);
     }
   },
-  'artist-name': el => artistByName(el.dataset.name),
   'list-sort': el => {
     if (Object.hasOwn(SORT_NAMES, el.dataset.by)) {
       setListSort(el.dataset.key, el.dataset.by);
     }
   },
-  'local-op': el => {
-    const tr = localFiltered(); // while searching, the buttons act on the matches
-    if (tr.length) {
-      listOp(el.dataset.op, tr, el, null, { kind: 'local', id: 'local', name: 'Local files' });
-    }
-  },
-  'top-track': () => {
-    if (TOP_TRACK) {
-      playOne(TOP_TRACK);
-    }
-  },
-  'artist-play': async (el) => {
-    try {
-      const d = await dz(`artist/${el.dataset.id}/top?limit=10`);
-      const tr = (d.data || []).map(t => dzTrack(t));
-      if (tr.length) {
-        playList(tr, 0, { shuffle: false });
-      } else {
-        toast('No songs listed for this artist');
-      }
-    } catch (e) {
-      toast(e.message);
-    }
-  },
-  'album-play': async (el) => {
-    try {
-      const id = el.dataset.id;
-      const [al, tr] = await Promise.all([dz(`album/${id}`), dz(`album/${id}/tracks?limit=500`)]);
-      const list = (tr.data || []).map(t => dzTrack(t, al));
-      if (list.length) {
-        noteContext({ kind: 'album', id: String(id), name: al.title, art: dzImg(al.cover_medium) });
-        playList(list, 0, { shuffle: false });
-      }
-    } catch (e) {
-      toast(e.message);
-    }
-  },
-  'artist-op': el => {
-    const tr = $('#view')._artistTop;
-    if (!tr?.length) {
-      toast(tr ? 'No top songs to play' : 'Top songs are still loading');
-      return;
-    }
-    listOp(el.dataset.op, tr, el);
-  },
-  'disco-order': el => {
-    S.discoOrder = el.dataset.order;
-    save('discoOrder');
-    $('#view')._redrawDisco?.();
-  },
-  // A search tab is a step in the history, so Back returns to the tab you were on.
-  stype: el => {
-    if (S.view === 'search') {
-      S.search.q = $('#q')?.value ?? S.search.q;
-      syncRoute();
-    }
-    S.search.type = el.dataset.type;
-    pushPage('search', null);
-  },
-  'yt-link': el => {
-    const t = $('#results')?._yt;
-    if (t) {
-      listOp(el.dataset.op, [t], el);
-    }
-  },
-  alb: el => {
-    const tr = $('#view')._albumTracks || [];
-    if (tr.length) {
-      listOp(el.dataset.op, tr, el, null, $('#view')._albumCtx);
-    }
-  },
+
+  /* ---------- The buttons above a list (Play, Shuffle, Add to queue, Download, Add to playlist) ---------- */
   pl: el => {
     const p = getPl(S.arg);
     if (!p) {
@@ -14803,6 +14958,116 @@ const A = {
       ]);
     }
   },
+  // The buttons on the Liked Songs page.
+  liked: el => {
+    if (S.liked.length) {
+      listOp(el.dataset.op, sortTracks(S.liked.slice(), listSortOf('liked')), el, LIKED_PL, LIKED_CTX);
+    }
+  },
+  alb: el => {
+    const tr = $('#view')._albumTracks || [];
+    if (tr.length) {
+      listOp(el.dataset.op, tr, el, null, $('#view')._albumCtx);
+    }
+  },
+  'artist-op': el => {
+    const tr = $('#view')._artistTop;
+    if (!tr?.length) {
+      toast(tr ? 'No top songs to play' : 'Top songs are still loading');
+      return;
+    }
+    listOp(el.dataset.op, tr, el);
+  },
+  'local-op': el => {
+    const tr = localFiltered(); // while searching, the buttons act on the matches
+    if (tr.length) {
+      listOp(el.dataset.op, tr, el, null, { kind: 'local', id: 'local', name: 'Local files' });
+    }
+  },
+  // The buttons on a playlist, mix or chart page from home.
+  coll: el => {
+    const c = $('#view')._coll;
+    if (!c?.tracks.length) {
+      return;
+    }
+    if (el.dataset.op === 'save') {
+      // Saved once: a second click (or a double-click) opens the copy that's already there.
+      const source = 'coll:' + S.arg;
+      const have = S.playlists.find(x => x.source === source);
+      if (have) {
+        toast(`“${have.name}” is already in your playlists`);
+        return;
+      }
+      const p = newPlaylist(c.title, c.tracks);
+      p.source = source;
+      if (c.coverUrl) {
+        p.cover = c.coverUrl;
+      }
+      save('playlists');
+      toast(`Saved “${c.title}” to your playlists`);
+      return;
+    }
+    listOp(el.dataset.op, c.tracks, el, null, c.ctx);
+  },
+  'yt-link': el => {
+    const t = $('#results')?._yt;
+    if (t) {
+      listOp(el.dataset.op, [t], el);
+    }
+  },
+  'top-track': () => {
+    if (TOP_TRACK) {
+      playOne(TOP_TRACK);
+    }
+  },
+
+  /* ---------- Play buttons on cards and tiles ---------- */
+  'home-play': el => homePlay(el.dataset.kind, el.dataset.id),
+  'artist-play': async (el) => {
+    try {
+      const d = await dz(`artist/${el.dataset.id}/top?limit=10`);
+      const tr = (d.data || []).map(t => dzTrack(t));
+      if (tr.length) {
+        playList(tr, 0, { shuffle: false });
+      } else {
+        toast('No songs listed for this artist');
+      }
+    } catch (e) {
+      toast(e.message);
+    }
+  },
+  'album-play': async (el) => {
+    try {
+      const id = el.dataset.id;
+      const [al, tr] = await Promise.all([dz(`album/${id}`), dz(`album/${id}/tracks?limit=500`)]);
+      const list = (tr.data || []).map(t => dzTrack(t, al));
+      if (list.length) {
+        noteContext({ kind: 'album', id: String(id), name: al.title, art: dzImg(al.cover_medium) });
+        playList(list, 0, { shuffle: false });
+      }
+    } catch (e) {
+      toast(e.message);
+    }
+  },
+
+  /* ---------- Home and artist pages ---------- */
+  shelf: el => {
+    const row = el.parentElement.querySelector('.shelf');
+    row?.scrollBy({ left: +el.dataset.dir * row.clientWidth * 0.85, behavior: 'smooth' });
+  },
+  'disco-order': el => {
+    S.discoOrder = el.dataset.order;
+    save('discoOrder');
+    $('#view')._redrawDisco?.();
+  },
+
+  /* ---------- Playlists and the queue ---------- */
+  'new-playlist': async () => {
+    const p = await createPlaylistPrompt([]);
+    if (p) {
+      nav('playlist', p.id);
+    }
+  },
   'queue-clear': () => clearQueue(),
   'queue-save': async () => {
     const p = await createPlaylistPrompt(S.queue);
@@ -14810,55 +15075,8 @@ const A = {
       nav('playlist', p.id);
     }
   },
-  cand: el => {
-    const t = cur();
-    const k = +el.dataset.k;
-    const list = t?._cands || (t && ytCands(t));
-    if (!t || !list?.[k]) {
-      return;
-    }
-    t._cands = list;
-    t._ci = k;
-    // Remember the pick for next time
-    if (!t.ytId) {
-      const e = S.yt[ytKey(t)];
-      if (e) {
-        e.pin = list[k].id;
-        saveYtSoon();
-      }
-    }
-    ++playToken;
-    loadVideo(list[k].id);
-    renderView(true);
-  },
-  'find-video': async () => {
-    const t = cur();
-    if (!t) {
-      return;
-    }
-    const q = await ask('Search YouTube', { value: `${t.artist} ${t.title}`.trim(), ok: 'Search' });
-    if (!q) {
-      return;
-    }
-    try {
-      const raw = await ytSearch(q, 15);
-      if (!raw.length) {
-        toast('No videos matched that search');
-        return;
-      }
-      const res = rankCands(raw, t).slice(0, 10);
-      if (!t.ytId) {
-        ytPut(ytKey(t), res, { pin: res[0].id });
-      }
-      t._cands = res;
-      t._ci = 0;
-      ++playToken;
-      loadVideo(res[0].id);
-      renderView(true);
-    } catch (e) {
-      toast(e.message, 5000);
-    }
-  },
+
+  /* ---------- Import ---------- */
   'sp-link': () => spImportLink($('#spLink').value.trim()),
   'import-text': () => {
     const tracks = parseTracklist($('#txtBody').value);
@@ -14870,6 +15088,8 @@ const A = {
     toast(`Created ${p.name} with ${tracks.length} tracks`);
     nav('playlist', p.id);
   },
+
+  /* ---------- Settings ---------- */
   'save-yt': () => {
     S.settings.ytKey = $('#ytKey').value.trim();
     save('settings');
@@ -14927,7 +15147,23 @@ const A = {
       }
     }
   },
-
+  'dl-install': async () => {
+    try {
+      await dlApi('/api/dl/install', {});
+    } catch (e) {
+      toast(e.message, 6000);
+    }
+    dlRefresh();
+  },
+  'dl-cancel': async () => {
+    await dlApi('/api/dl/cancel', {}).catch(() => { });
+    dlRefresh();
+  },
+  'dl-clear': async () => {
+    await dlApi('/api/dl/clear', {}).catch(() => { });
+    dlRefresh();
+  },
+  'dl-open': () => dlApi('/api/dl/open', {}).catch(e => toast(e.message, 5000)),
   'export-lib': () => {
     const backup = {
       app: 'muse',
@@ -14947,6 +15183,7 @@ const A = {
   'import-lib': () => $('#fileIn').click()
 };
 
+/* ---------- Copying text, and restoring a backup (Settings → Restore from backup) ---------- */
 async function copyText(s, msg) {
   try {
     await navigator.clipboard.writeText(s);
@@ -15020,6 +15257,7 @@ $('#fileIn').addEventListener('change', async (e) => {
   }
 });
 
+/* ---------- The listeners: a click runs A[data-action]; double-click and right-click on a song row ---------- */
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-action]');
   if (!el || el.closest('#menu')) {
@@ -15057,7 +15295,11 @@ document.addEventListener('animationend', e => {
   }
 });
 
-/* ================= drag & drop ================= */
+/* =============================================================================
+   JS-35  DRAG AND DROP
+   Dragging songs to reorder a playlist or the queue, or onto a playlist in the sidebar.
+   ============================================================================= */
+
 let drag = null;
 
 document.addEventListener('dragstart', e => {
@@ -15156,7 +15398,11 @@ document.addEventListener('drop', e => {
   }
 });
 
-/* ================= keyboard ================= */
+/* =============================================================================
+   JS-36  KEYBOARD SHORTCUTS
+   The keys listed in Settings → Keyboard shortcuts (SHORTCUTS).
+   ============================================================================= */
+
 document.addEventListener('keydown', e => {
   if ($('#dlg').open) {
     return;
@@ -15236,31 +15482,16 @@ document.addEventListener('keydown', e => {
   }
 });
 
+/* =============================================================================
+   JS-37  OTHER MUSE WINDOWS
+   Keeps two open Muse windows in step (storage events and a BroadcastChannel).
+   ============================================================================= */
 
-/* ###################################################################
-   Other Muse windows and app start-up.
-   ################################################################### */
-
-/* ================= one address: localhost ================= */
-/* YouTube refuses to play most music videos inside a page served from 127.0.0.1 (player
-   error 150), but plays them from localhost. So Muse lives at http://localhost:8765, and the
-   page sends itself there when it's opened at 127.0.0.1. False while it's on its way. */
-function atHomeAddress() {
-  if (location.protocol === 'http:' && location.hostname === '127.0.0.1') {
-    location.replace(`http://localhost${location.port ? ':' + location.port : ''}${location.pathname}${location.search}${location.hash}`);
-    return false;
-  }
-  return true;
-}
-
-/* ================= other Muse windows ================= */
 /* Two Muse windows share one library (running start.bat while Muse is open makes a second
    one). Each window writes only what it changed (see save), and takes in what the other one
    saved: playlists, liked songs, settings, theme and accent, home's quick tiles, Recently
-   played, play counts and video matches. Before, every save wrote the whole library, so a
-   volume change in one window could wipe out a playlist just made in the other. The queue
-   and what's playing stay each window's own, and only one window plays at a time: starting
-   a song pauses the other. */
+   played, play counts and video matches. The queue and what's playing stay each window's
+   own, and only one window plays at a time: starting a song pauses the other. */
 const SYNC_KEYS = {
   playlists: v => {
     S.playlists = v;
@@ -15359,7 +15590,23 @@ museChannel?.addEventListener('message', e => {
 /* Anything the security policy blocks is logged, so a new service is easy to spot. */
 document.addEventListener('securitypolicyviolation', e => console.warn('Blocked by Muse security policy:', e.violatedDirective, e.blockedURI));
 
-/* ================= boot ================= */
+/* =============================================================================
+   JS-38  START-UP
+   Muse always runs at localhost (see atHomeAddress), then draws the page from the address,
+   reads the local files, checks downloads and loads YouTube's player.
+   ============================================================================= */
+
+/* YouTube refuses to play most music videos inside a page served from 127.0.0.1 (player
+   error 150), but plays them from localhost. So Muse lives at http://localhost:8765, and the
+   page sends itself there when it's opened at 127.0.0.1. False while it's on its way. */
+function atHomeAddress() {
+  if (location.protocol === 'http:' && location.hostname === '127.0.0.1') {
+    location.replace(`http://localhost${location.port ? ':' + location.port : ''}${location.pathname}${location.search}${location.hash}`);
+    return false;
+  }
+  return true;
+}
+
 (() => {
   if (!atHomeAddress()) {
     return;
