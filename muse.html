@@ -51,8 +51,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<!-- Security policy: only the services Muse talks to are allowed. Local audio plays from blob: URLs. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com https://api.deezer.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://www.googleapis.com https://www.youtube.com https://musicbrainz.org https://www.wikidata.org; frame-src https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<!-- Security policy: only the services Muse talks to are allowed. Local audio plays from blob: URLs,
+     and so does the sound processor behind the volume above 100% (JS-18), which is why script-src has blob:. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://www.youtube.com https://api.deezer.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://www.googleapis.com https://www.youtube.com https://musicbrainz.org https://www.wikidata.org; frame-src https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Muse</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2722,9 +2723,26 @@ details.more-matches summary:hover {
   gap: 2px;
 }
 
+/* The volume slider grows with the window; 64px is the narrowest it gets, which leaves room
+   for the percentage beside it without squeezing the buttons. */
 .vol {
-  width: 104px;
+  width: 64px;
   margin: 0 6px;
+}
+
+/* The volume as a number, like the times beside the seek bar. Past 100% it turns to the
+   accent, like the part of the slider past 100%. */
+.vol-pct {
+  flex: none;
+  min-width: 5ch;
+  margin-right: 4px;
+  font-size: 11px;
+  color: var(--label);
+  font-variant-numeric: tabular-nums;
+}
+
+.vol-pct.boost {
+  color: var(--accent-text);
 }
 
 /* Range sliders (seek and volume) */
@@ -2748,6 +2766,16 @@ input[type=range]::-moz-range-track {
   height: 4px;
   border-radius: 999px;
   background: linear-gradient(to right,var(--accent) var(--p),var(--track) var(--p));
+}
+
+/* The volume slider goes to 125%. A small gap in its track marks 100% (80% of the way along),
+   and the part past it is filled with the accent's brighter shade. */
+input[type=range].vol::-webkit-slider-runnable-track {
+  background: linear-gradient(to right,var(--accent) min(var(--p),calc(80% - 1px)),var(--track) min(var(--p),calc(80% - 1px)) calc(80% - 1px),transparent calc(80% - 1px) calc(80% + 1px),var(--accent-hi) calc(80% + 1px) max(var(--p),calc(80% + 1px)),var(--track) max(var(--p),calc(80% + 1px)));
+}
+
+input[type=range].vol::-moz-range-track {
+  background: linear-gradient(to right,var(--accent) min(var(--p),calc(80% - 1px)),var(--track) min(var(--p),calc(80% - 1px)) calc(80% - 1px),transparent calc(80% - 1px) calc(80% + 1px),var(--accent-hi) calc(80% + 1px) max(var(--p),calc(80% + 1px)),var(--track) max(var(--p),calc(80% + 1px)));
 }
 
 input[type=range]::-webkit-slider-thumb {
@@ -3324,7 +3352,8 @@ dialog p {
       <button class="icon-btn" id="bVideo" data-action="video" title="Theater (V)" aria-label="Theater view"><svg class="i"><use href="#i-theater"/></svg></button>
       <button class="icon-btn" id="bQueue" data-action="nav" data-view="queue" title="Queue (Q)" aria-label="Queue"><svg class="i"><use href="#i-queue"/></svg></button>
       <button class="icon-btn" id="bMute" data-action="mute" title="Mute (M)" aria-label="Mute"><svg class="i"><use href="#i-vol3"/></svg></button>
-      <input type="range" class="vol" id="vol" min="0" max="100" step="1" aria-label="Volume">
+      <input type="range" class="vol" id="vol" min="0" max="125" step="1" aria-label="Volume">
+      <span class="vol-pct" id="volPct" aria-hidden="true"></span>
       <button class="icon-btn" data-action="fullscreen" title="Fullscreen (F)" aria-label="Fullscreen"><svg class="i"><use href="#i-full"/></svg></button>
     </div>
   </footer>
@@ -7102,7 +7131,7 @@ async function loadLocal(t) {
   localUrl = URL.createObjectURL(blob);
   S.loadedFor = t.id;
   audioEl.src = localUrl;
-  audioEl.volume = S.volume / 100;
+  audioEl.volume = baseVolume() / 100;
   audioEl.muted = S.muted;
   audioEl.play().catch(e => {
     if (e.name !== 'AbortError') {
@@ -7331,6 +7360,7 @@ async function vizConnectAudio() {
     if (Viz.actx.state !== 'running') {
       await Viz.actx.resume();
     }
+    const canBoost = await boostLoad(Viz.actx); // the volume above 100% (JS-18)
     if (Viz.actx.state !== 'running' || Viz.analyser) {
       return; // try again on the next play
     }
@@ -7342,7 +7372,8 @@ async function vizConnectAudio() {
     // The other styles read a quicker analyser: 2048 samples is about 45 ms of sound, so
     // a kick drum shows the moment you hear it. (8192 samples is about 185 ms: fine detail
     // for the bars, but it smears beats and runs ~80 ms behind the music.) Analysers pass
-    // the sound through unchanged, so they're chained: file → quick → bars → speakers.
+    // the sound through unchanged, so they're chained: file → quick → bars → boost → speakers.
+    // The boost comes after the analysers, so the visualizer looks the same at any volume.
     const q = Viz.actx.createAnalyser();
     q.fftSize = 2048;
     q.smoothingTimeConstant = 0.45;
@@ -7350,7 +7381,9 @@ async function vizConnectAudio() {
     q.maxDecibels = -10;
     Viz.actx.createMediaElementSource(audioEl).connect(q);
     q.connect(a);
-    a.connect(Viz.actx.destination);
+    const boost = canBoost ? boostNode(Viz.actx) : null;
+    a.connect(boost || Viz.actx.destination);
+    boost?.connect(Viz.actx.destination);
     Viz.analyser = a;
     Viz.quick = q;
     Viz.freq = new Float32Array(a.frequencyBinCount);
@@ -10472,7 +10505,7 @@ function loadDownloaded(t, dl, at = 0) {
   }
   S.loadedFor = t.id;
   audioEl.src = '/Music/' + dl.file.split('/').map(encodeURIComponent).join('/');
-  audioEl.volume = S.volume / 100;
+  audioEl.volume = baseVolume() / 100;
   audioEl.muted = S.muted;
   if (at > 0) {
     // Only for this file: if another song starts before this one loads, the jump
@@ -10664,7 +10697,8 @@ function dlPaintStatus() {
 /* =============================================================================
    JS-18  PLAYBACK: YOUTUBE PLAYER AND CONTROLS
    Loading YouTube's player, playIndex() (starts any song: YouTube, local file or saved copy),
-   next / previous, play / pause, volume, repeat, fullscreen, and what happens when a video fails.
+   next / previous, play / pause, volume, repeat, fullscreen, what happens when a video fails,
+   and the volume above 100% (up to 125%, with its limiter).
    ============================================================================= */
 
 let player = null;
@@ -10754,7 +10788,7 @@ window.onYouTubeIframeAPIReady = () => {
     events: {
       onReady() {
         S.ready = true;
-        player.setVolume(S.volume);
+        player.setVolume(baseVolume());
         if (S.muted) {
           player.mute();
         }
@@ -11139,11 +11173,12 @@ function seekBy(s) {
 }
 
 function setVolume(v) {
-  S.volume = Math.max(0, Math.min(100, Math.round(v)));
+  S.volume = Math.max(0, Math.min(VOL_MAX, Math.round(v)));
   if (S.ready) {
-    player.setVolume(S.volume);
+    player.setVolume(baseVolume());
   }
-  audioEl.volume = S.volume / 100;
+  audioEl.volume = baseVolume() / 100;
+  applyBoost();
   if (S.muted && S.volume > 0) {
     toggleMute(false);
   }
@@ -11182,6 +11217,222 @@ function setLoading(on) {
   $('#tDisc').classList.toggle('loading', on);
 }
 
+/* ---------- Volume above 100% ---------- */
+/* Like VLC, the volume goes up to 125%. Up to 100% nothing changes: the audio element and
+   YouTube's player turn the sound down, and the boost lets it through untouched. Above 100%
+   they stay at full and the boost turns local files and saved copies up the way VLC does, by
+   the setting cubed: 125% is 1.25³ ≈ 1.95 times as loud (+5.8 dB). YouTube's songs stop at
+   100%: its player goes no higher, and its sound stays inside YouTube's frame.
+   VLC just multiplies the sound and leaves whatever goes past full scale to Windows' own
+   limiter. Chrome clips the sound at full scale before Windows gets it, so the boost has a
+   limiter of its own (museBoostProcessor below). */
+const VOL_MAX = 125; // the top of the volume slider (#vol)
+const Boost = {
+  loading: null, // a promise: true once the sound processor is loaded, false if it can't be
+  node: null
+};
+
+/* The volume the players themselves get, 0 to 100. */
+const baseVolume = () => Math.min(100, S.volume);
+
+/* How many times louder than 100% the boost makes it. */
+const boostGain = () => S.volume > 100 ? (S.volume / 100) ** 3 : 1;
+
+function applyBoost() {
+  if (Boost.node) {
+    Boost.node.parameters.get('gain').value = boostGain();
+  }
+}
+
+/* Loads the sound processor into the audio graph's context (JS-13), once. It runs on the
+   audio thread, which only takes a script file, so it's made from museBoostProcessor's text. */
+function boostLoad(ctx) {
+  if (!Boost.loading) {
+    Boost.loading = (async () => {
+      const url = URL.createObjectURL(new Blob([`(${museBoostProcessor})();`], { type: 'text/javascript' }));
+      try {
+        await ctx.audioWorklet.addModule(url);
+        return true;
+      } catch (e) {
+        console.warn('Volume boost unavailable', e);
+        return false;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    })();
+  }
+  return Boost.loading;
+}
+
+/* The boost's node for the audio graph, once boostLoad has loaded it (null if it fails). It
+   works in stereo, as the speakers do: a mono file is spread to both sides before it. */
+function boostNode(ctx) {
+  try {
+    Boost.node = new AudioWorkletNode(ctx, 'muse-boost', {
+      outputChannelCount: [2],
+      channelCount: 2,
+      channelCountMode: 'explicit',
+      channelInterpretation: 'speakers'
+    });
+  } catch (e) {
+    console.warn('Volume boost unavailable', e);
+    return null;
+  }
+  applyBoost();
+  return Boost.node;
+}
+
+/* The boost's sound processor. It sets one gain for the sound: the boost asked for, but never
+   more than keeps every sample at or under CEILING. That's a look-ahead limiter: the sound is
+   held back LOOK seconds, so the limiter sees a peak coming and turns down along a smooth
+   curve that reaches the needed gain exactly at the peak. It stays down for HOLD seconds,
+   then comes back up over about RELEASE seconds. Turning the gain this slowly is what keeps
+   it clean: clipping instead cuts the tops off the waves, which is the harsh, crackly
+   distortion. Both sides get the same gain, so nothing shifts left or right. Because it's one
+   gain for both jobs, turning the volume down during a loud part goes straight to the new
+   level instead of dipping below it while the limiter lets go. At 100% or less the sound comes
+   out exactly as it went in, LOOK seconds later.
+   This function never runs in the page: boostLoad hands its text to the audio thread. */
+/* global AudioWorkletProcessor, registerProcessor, sampleRate */
+function museBoostProcessor() {
+  const CEILING = 10 ** (-0.5 / 20); // the loudest a sample may be: 0.5 dB under full scale
+  const LOOK = 0.005;  // seconds it looks ahead, which is also how long it takes to turn down
+  const HOLD = 0.02;   // seconds it stays down, so a deep bass note (25 Hz and up) can't make it wobble
+  const RELEASE = 0.1; // seconds it takes to come back up (Spotify's limiter uses 5 ms and 100 ms too)
+  const GLIDE = 0.02;  // seconds it takes to reach a new volume, so moving the slider never clicks
+
+  class MuseBoost extends AudioWorkletProcessor {
+    static get parameterDescriptors() {
+      return [{ name: 'gain', defaultValue: 1, minValue: 1, maxValue: 4, automationRate: 'k-rate' }];
+    }
+
+    constructor() {
+      super();
+      this.look = Math.max(2, Math.round(LOOK * sampleRate));
+      this.span = this.look + Math.round(HOLD * sampleRate);
+      this.releaseStep = 1 - Math.exp(-1 / (RELEASE * sampleRate));
+      this.glideStep = 1 - Math.exp(-1 / (GLIDE * sampleRate));
+      this.boost = 1; // the boost asked for, gliding
+      // The sound waits here for `look` samples.
+      this.waitL = new Float32Array(this.look);
+      this.waitR = new Float32Array(this.look);
+      this.at = 0;
+      // The gain each of the last `span` samples may have, kept as a queue of only the ones
+      // that can still be the lowest: the lowest is always first.
+      this.allows = new Float64Array(this.span + 1);
+      this.allowAt = new Float64Array(this.span + 1);
+      this.first = 0;
+      this.count = 0;
+      this.n = 0;
+      this.level = 1; // the lowest of those, coming back up at the release speed
+      // Two running averages, half of `look` each, round the level's steps into S-curves.
+      this.avgA = new Float64Array(Math.ceil((this.look + 1) / 2)).fill(1);
+      this.avgB = new Float64Array(Math.floor((this.look + 1) / 2)).fill(1);
+      this.sumA = this.avgA.length;
+      this.sumB = this.avgB.length;
+      this.atA = 0;
+      this.atB = 0;
+      this.still = this.look + 1; // samples the level has stayed the same (this many: nothing left to smooth)
+    }
+
+    process(inputs, outputs, parameters) {
+      const inL = inputs[0][0];        // no input (nothing connected yet) counts as silence
+      const inR = inputs[0][1] || inL;
+      const outL = outputs[0][0];
+      const outR = outputs[0][1];
+      const target = parameters.gain[0];
+      const { look, span, allows, allowAt, avgA, avgB, waitL, waitR, releaseStep, glideStep } = this;
+      const cap = span + 1;
+      const lenA = avgA.length;
+      const lenB = avgB.length;
+      let { boost, at, first, count, n, level, sumA, sumB, atA, atB, still } = this;
+      for (let i = 0; i < outL.length; i++) {
+        if (boost !== target) {
+          boost += (target - boost) * glideStep;
+          if (Math.abs(target - boost) < 1e-6) {
+            boost = target;
+          }
+        }
+        const l = inL ? inL[i] : 0;
+        const r = inR ? inR[i] : 0;
+        waitL[at] = l;
+        waitR[at] = r;
+        // The most this sample may be turned up: the boost, or less if that would go over the
+        // ceiling. Below 100% (no boost) nothing is limited.
+        const peak = Math.max(Math.abs(l), Math.abs(r));
+        let allow = boost;
+        if (boost === 1 && target === 1) {
+          allow = 1;
+        } else if (peak * boost > CEILING) {
+          allow = CEILING / peak;
+        }
+        while (count > 0 && allows[(first + count - 1) % cap] >= allow) {
+          count--;
+        }
+        const k = (first + count) % cap;
+        allows[k] = allow;
+        allowAt[k] = n;
+        count++;
+        while (allowAt[first] <= n - span) {
+          first = (first + 1) % cap;
+          count--;
+        }
+        // Down to the lowest at once, back up gently.
+        const lowest = allows[first];
+        const was = level;
+        if (lowest < level) {
+          level = lowest;
+        } else if (level < lowest) {
+          level += (lowest - level) * releaseStep;
+          if (lowest - level < lowest * 1e-6) {
+            level = lowest;
+          }
+        }
+        still = level === was ? still + 1 : 0;
+        let gain = level;
+        if (still <= lenA + lenB) {
+          sumA += level - avgA[atA];
+          avgA[atA] = level;
+          atA = atA + 1 === lenA ? 0 : atA + 1;
+          const half = sumA / lenA;
+          sumB += half - avgB[atB];
+          avgB[atB] = half;
+          atB = atB + 1 === lenB ? 0 : atB + 1;
+          gain = sumB / lenB;
+          if (still === lenA + lenB) {
+            // The level has held long enough that the averages hold only it: make them exact.
+            avgA.fill(level);
+            avgB.fill(level);
+            sumA = level * lenA;
+            sumB = level * lenB;
+            gain = level;
+          }
+        }
+        // Out goes the sound from `look` samples ago, at that gain.
+        at = at + 1 === look ? 0 : at + 1;
+        outL[i] = waitL[at] * gain;
+        outR[i] = waitR[at] * gain;
+        n++;
+      }
+      // Written back one by one: the audio thread should make no new objects while it plays.
+      this.boost = boost;
+      this.at = at;
+      this.first = first;
+      this.count = count;
+      this.n = n;
+      this.level = level;
+      this.sumA = sumA;
+      this.sumB = sumB;
+      this.atA = atA;
+      this.atB = atB;
+      this.still = still;
+      return true;
+    }
+  }
+
+  registerProcessor('muse-boost', MuseBoost);
+}
+
 /* =============================================================================
    JS-19  PLAYER BAR
    The bottom bar: song, buttons, seek bar and volume; the media keys (Media Session).
@@ -11213,8 +11464,13 @@ function updateTransport() {
 
 function updateVolumeUI() {
   const v = $('#vol');
-  v.value = S.muted ? 0 : S.volume;
-  v.style.setProperty('--p', (S.muted ? 0 : S.volume) + '%');
+  const level = S.muted ? 0 : S.volume;
+  v.value = level;
+  v.style.setProperty('--p', level / VOL_MAX * 100 + '%');
+  v.setAttribute('aria-valuetext', S.muted ? 'Muted' : S.volume + '%');
+  const pct = $('#volPct');
+  pct.textContent = level + '%';
+  pct.classList.toggle('boost', level > 100);
   // 1-33% one curve, 34-66% two, 67-100% three.
   const icon = S.muted || S.volume === 0 ? 'mute' : S.volume <= 33 ? 'vol1' : S.volume <= 66 ? 'vol2' : 'vol3';
   const b = $('#bMute');

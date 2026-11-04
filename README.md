@@ -14,6 +14,7 @@ Muse is a local music player that combines catalog search, YouTube playback, loc
 - Use the now-playing panel, theater view, fullscreen, and keyboard shortcuts.
 - Choose dark, light, or system mode with Cherry, Aqua, or Muse Violet accents in **Settings → Appearance**. The full color reference is in `assets/palette.html`.
 - Show an audio-reactive visualizer for local and downloaded files, in nine styles. YouTube tracks show their video instead.
+- Turn the volume past 100%, up to 125% like VLC, for local and downloaded files. A limiter keeps the extra loudness from distorting. The volume shows as a percentage beside the slider; past 100% the number turns to your accent color, and the slider's fill carries on past a small gap that marks 100%. YouTube tracks stop at 100%.
 - Back up and restore playlists and saved video matches.
 
 ## Setup
