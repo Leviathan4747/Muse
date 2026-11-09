@@ -120,42 +120,35 @@ def _int(x):
         return 0
 
 
-def find_entity(node, depth=0):
+def _find(node, pick, keep, max_depth, depth=0):
+    """Depth first through the page's data: what `pick` finds in an object, or the first
+    result from inside it that `keep` accepts."""
+    if depth > max_depth:
+        return None
+    if isinstance(node, dict):
+        hit = pick(node)
+        if hit is not None:
+            return hit
+        children = node.values()
+    elif isinstance(node, list):
+        children = node
+    else:
+        return None
+    for child in children:
+        found = _find(child, pick, keep, max_depth, depth + 1)
+        if keep(found):
+            return found
+    return None
+
+
+def find_entity(data):
     """The object holding `trackList` (its path has moved between Spotify page versions)."""
-    if depth > 12:
-        return None
-    if isinstance(node, dict):
-        if isinstance(node.get("trackList"), list):
-            return node
-        children = node.values()
-    elif isinstance(node, list):
-        children = node
-    else:
-        return None
-    for child in children:
-        found = find_entity(child, depth + 1)
-        if found is not None:
-            return found
-    return None
+    return _find(data, lambda d: d if isinstance(d.get("trackList"), list) else None, lambda x: x is not None, 12)
 
 
-def find_key(node, key, depth=0):
+def find_key(data, key):
     """The first text value stored under `key` anywhere in the page's data."""
-    if depth > 10:
-        return None
-    if isinstance(node, dict):
-        if key in node and isinstance(node[key], str):
-            return node[key]
-        children = node.values()
-    elif isinstance(node, list):
-        children = node
-    else:
-        return None
-    for child in children:
-        found = find_key(child, key, depth + 1)
-        if found:
-            return found
-    return None
+    return _find(data, lambda d: d[key] if isinstance(d.get(key), str) else None, bool, 10)
 
 
 def pick_cover(entity, size=640):
@@ -291,16 +284,12 @@ def fetch_spotify(link):
     result = parse_embed(page.decode("utf-8", "replace"), kind)
     token = result.pop("token")
     result["total"] = len(result["tracks"])
-    result["partial"] = False
     # The embed list stops at 100 songs; fetch the whole playlist (with album and artwork).
-    if kind == "playlist" and token:
-        full = fetch_all_playlist_tracks(sid, token)
-        if full and full[0]:
-            result["tracks"], result["total"] = full
-        elif len(result["tracks"]) >= 100:
-            result["partial"] = True
-    elif kind == "playlist" and len(result["tracks"]) >= 100:
-        result["partial"] = True
+    full = fetch_all_playlist_tracks(sid, token) if kind == "playlist" and token else None
+    got_all = bool(full and full[0])
+    if got_all:
+        result["tracks"], result["total"] = full
+    result["partial"] = kind == "playlist" and not got_all and len(result["tracks"]) >= 100
     return result
 
 
@@ -438,7 +427,6 @@ class Downloads:
         self.changed = threading.Condition(self.lock)  # wakes workers that are waiting
         self.items = {}      # track key -> saved song; its "copies" map playlist id ("" = none) -> file
         self.folders = {}    # playlist id -> its folder's name inside Music
-        self.organized = True  # False: saved before playlist folders, not yet sorted into them
         self.queue = []      # jobs, oldest first
         self.next_id = 1
         self.install = {"running": False, "message": "", "ok": None}
@@ -465,14 +453,11 @@ class Downloads:
             data = json.loads(INDEX.read_text("utf-8"))
             self.folders = {str(k): str(v) for k, v in (data.get("folders") or {}).items()}
             for it in data.get("items", []):
-                # Before playlist folders an entry had one "file", straight in Music.
-                copies = it.get("copies") or ({"": it["file"]} if it.get("file") else {})
-                copies = {str(pl): rel for pl, rel in copies.items() if (f := _in_music(rel)) and f.is_file()}
+                copies = {str(pl): rel for pl, rel in (it.get("copies") or {}).items() if (f := _in_music(rel)) and f.is_file()}
                 if it.get("key") and copies:
                     it["copies"] = copies
                     it["file"] = it.get("file") if it.get("file") in copies.values() else next(iter(copies.values()))
                     self.items[it["key"]] = it
-            self.organized = bool(data.get("organized")) or not self.items
             # The download queue is saved with the list, so closing the server (start.bat
             # restarts it after an update) doesn't lose songs that were still waiting.
             for j in data.get("pending") or []:
@@ -509,7 +494,8 @@ class Downloads:
             self.save_at = 0.0
             pending = [{k: j[k] for k in ("key", "title", "artist", "album", "art", "dur", "ytId", "auto", "pl", "copy")}
                        for j in self.queue if j["state"] in ACTIVE]
-            data = {"version": 2, "organized": self.organized, "folders": dict(self.folders),
+            # "organized" stays for older copies of server.py (true: nothing to sort into folders).
+            data = {"version": 2, "organized": True, "folders": dict(self.folders),
                     "items": [dict(it, copies=dict(it["copies"])) for it in self.items.values()], "pending": pending}
         try:
             MUSIC.mkdir(exist_ok=True)
@@ -557,62 +543,6 @@ class Downloads:
                 it["file"] = new + it["file"][len(old):] if it["file"].startswith(old + "/") else it["file"]
             self._save()
             return True
-
-    def organize(self, playlists):
-        """Sorts songs saved before playlist folders existed into them, once: a song in one or
-        more playlists moves into the first one's folder and is copied into the others'. Songs
-        in no playlist stay in Music. `playlists` is [{"id", "name", "keys": [track keys]}]."""
-        with self.lock:
-            if self.organized:
-                return 0
-            names, lists_of = {}, {}
-            for p in playlists:
-                pid = str(p.get("id") or "")
-                if not PLAYLIST_ID.match(pid):
-                    continue
-                names[pid] = str(p.get("name") or "")
-                for key in p.get("keys") or []:
-                    lists_of.setdefault(str(key), [])
-                    if pid not in lists_of[str(key)]:
-                        lists_of[str(key)].append(pid)
-            loose = {}  # file straight in Music -> the saved songs using it
-            for it in self.items.values():
-                if it["copies"].get(""):
-                    loose.setdefault(it["copies"][""], []).append(it)
-            sorted_n = 0
-            for rel, its in loose.items():
-                wanted = [(it, pid) for it in its for pid in lists_of.get(it["key"], [])]
-                if not wanted:
-                    continue
-                keep_loose = any(not lists_of.get(it["key"]) for it in its)  # still used outside playlists
-                src, placed, first = MUSIC / rel, {}, None
-                for it, pid in wanted:
-                    if pid not in placed:
-                        folder = MUSIC / self._folder(pid, names[pid])
-                        dest = _free_path(folder, Path(rel).stem, Path(rel).suffix)
-                        try:
-                            folder.mkdir(exist_ok=True)
-                            if first is None and not keep_loose:
-                                src.rename(dest)  # the first playlist's folder gets the file itself…
-                            else:
-                                _copy_whole(first or src, dest)  # …the others get copies
-                            placed[pid] = dest
-                            first = first or dest
-                        except OSError:
-                            placed[pid] = None  # open in another program: left out this time
-                    if placed[pid]:
-                        it["copies"][pid] = _rel(placed[pid])
-                if first and not keep_loose:  # the loose file moved into a playlist folder
-                    for it in its:
-                        it["copies"].pop("", None)
-                        it["copies"] = it["copies"] or {next(p for p, d in placed.items() if d == first): _rel(first)}
-                for it in its:
-                    if it["file"] not in it["copies"].values():
-                        it["file"] = next(iter(it["copies"].values()))
-                sorted_n += len(its)
-            self.organized = True
-            self._save()
-            return sorted_n
 
     # ---------- the tools (yt-dlp and Deno) ----------
     def ready(self):
@@ -735,9 +665,9 @@ class Downloads:
             self._ensure_workers()
             self.changed.notify_all()  # extra workers stop after their current song
 
-    def cancel(self, ids=None):
+    def cancel(self):
         with self.lock:
-            self.queue = [j for j in self.queue if not (j["state"] == "queued" and (ids is None or j["id"] in ids))]
+            self.queue = [j for j in self.queue if j["state"] != "queued"]
             self.changed.notify_all()  # waiting workers with nothing left to do stop
             self._save()
 
@@ -797,10 +727,8 @@ class Downloads:
                 "itemsVer": items_ver,
                 **({} if have == items_ver else {"items": list(self.items.values())}),
                 "folders": dict(self.folders),
-                "organized": self.organized,
                 "queue": sorted(active + finished, key=lambda j: j["id"]),
                 "size": sum(int(i.get("size") or 0) * len(set(i["copies"].values())) for i in self.items.values()),
-                "parallel": self.parallel,
                 # A pause before the next song starts: until when (Unix time) and why.
                 "hold": {"until": self.hold_until, "why": self.hold_why}
                         if self.hold_until > time.time() else None,
@@ -898,13 +826,18 @@ class Downloads:
         res = json.loads(r.stdout or "{}")
         return [e for e in (res.get("entries") or []) if isinstance(e, dict) and YT_ID.match(str(e.get("id") or ""))]
 
-    def _score(self, e, job, official):
-        """How likely this upload is the song's studio recording (higher is better),
-        or None when it's clearly a different song."""
+    @staticmethod
+    def _wanted(job):
+        """What every search result is checked against: the title, its core (no subtitle in
+        brackets), the artist, and the words the listener actually asked for."""
         want_t = _norm(_clean_title(job["title"]))
         core = _norm(re.sub(r"\s*[\(\[][^\)\]]*[\)\]]", "", _clean_title(job["title"]))) or want_t
-        want_a = _norm(_first_artist(job["artist"]))
-        asked = _norm(job["title"] + " " + job["album"])  # words the listener actually asked for
+        return want_t, core, _norm(_first_artist(job["artist"])), _norm(job["title"] + " " + job["album"])
+
+    def _score(self, e, job, official, wanted):
+        """How likely this upload is the song's studio recording (higher is better),
+        or None when it's clearly a different song."""
+        want_t, core, want_a, asked = wanted
         name = _norm(e.get("title"))
         chan = str(e.get("channel") or e.get("uploader") or "")
         artists = " ".join(str(a.get("name", a) if isinstance(a, dict) else a) for a in (e.get("artists") or []))
@@ -952,7 +885,8 @@ class Downloads:
 
     def _scored(self, entries, job, official):
         """(score, video id) for each search result that is this song."""
-        pairs = [(self._score(e, job, official), e["id"]) for e in entries]
+        wanted = self._wanted(job)
+        pairs = [(self._score(e, job, official, wanted), e["id"]) for e in entries]
         return [(score, vid) for score, vid in pairs if score is not None]
 
     def _pick_video(self, job):
@@ -1039,11 +973,11 @@ class Downloads:
         # One combined stream: yt-dlp may print progress to either one.
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                 encoding="utf-8", errors="replace", **NO_WINDOW)
-        path, dur, log = None, 0, []
+        path, dur, log = None, 0, deque(maxlen=20)
         for line in proc.stdout:
             line = line.strip()
             if not line.startswith("BB"):
-                log = (log + [line])[-20:]
+                log.append(line)
             if line.startswith("BBPROG "):
                 parts = line.split()[1:]
                 try:
@@ -1242,18 +1176,15 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json(200, {"added": DOWNLOADS.add(listed("items"), playlist)})
         elif url.path == "/api/dl/config":
             DOWNLOADS.set_parallel(body.get("parallel"))
-            self.send_json(200, {"ok": True, "parallel": DOWNLOADS.parallel})
+            self.send_json(200, {"ok": True})
         elif url.path == "/api/dl/remove":
             pl = str(body["pl"]) if body.get("pl") else None  # only that playlist's folder
             self.send_json(200, {"removed": DOWNLOADS.remove(listed("keys"), pl)})
         elif url.path == "/api/dl/folder":
             ok = DOWNLOADS.rename_folder(str(body.get("pl") or ""), str(body.get("name") or ""))
             self.send_json(200, {"ok": ok})
-        elif url.path == "/api/dl/organize":
-            self.send_json(200, {"sorted": DOWNLOADS.organize([p for p in listed("playlists") if isinstance(p, dict)])})
         elif url.path == "/api/dl/cancel":
-            ids = body.get("ids")
-            DOWNLOADS.cancel(set(int(x) for x in ids if isinstance(x, int)) if isinstance(ids, list) else None)
+            DOWNLOADS.cancel()
             self.send_json(200, {"ok": True})
         elif url.path == "/api/dl/clear":
             DOWNLOADS.clear_finished()

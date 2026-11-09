@@ -13,7 +13,7 @@ Muse is a local music player that combines catalog search, YouTube playback, loc
 - Import public Spotify links or text/CSV tracklists.
 - Use the now-playing panel, theater view, fullscreen, and keyboard shortcuts.
 - Choose dark, light, or system mode with Cherry, Aqua, or Muse Violet accents in **Settings → Appearance**. The full color reference is in `assets/palette.html`.
-- Show an audio-reactive visualizer for local and downloaded files, in nine styles. YouTube tracks show their video instead.
+- Show an audio-reactive visualizer for local and downloaded files, in five styles. YouTube tracks show their video instead.
 - Turn the volume past 100%, up to 125% like VLC, for local and downloaded files. A limiter keeps the extra loudness from distorting. The volume shows as a percentage beside the slider; past 100% the number turns to your accent color, and the slider's fill carries on past a small gap that marks 100%. YouTube tracks stop at 100%.
 - Back up and restore playlists and saved video matches.
 
@@ -123,7 +123,7 @@ In **Import**, drop files or folders into the upload box, or click it to choose 
 - **Storage:** Muse checks each file, reads its tags and artwork, and keeps a copy in this browser. Audio files are not uploaded.
 - **Removal:** **⋯ → Remove from local files** deletes Muse’s copy, not the original on your computer. **Settings → Local files → Clear local files** removes all of them at once, and takes them out of your playlists, Liked Songs, the queue and Recently played too.
 
-Local files work with playlists, the queue, and the visualizer. Use the stage toggle to switch between the visualizer and cover art; double-click the visualizer or choose **Fullscreen visualizer** to enlarge it.
+Local files work with playlists, the queue, and the visualizer. Use the stage toggle to switch between the visualizer and cover art; double-click the visualizer or choose **Fullscreen visualizer** to enlarge it. In fullscreen, move the mouse to the bottom of the screen to bring up the player bar; it slides away again after a few seconds.
 
 ### Visualizer styles
 
@@ -135,13 +135,9 @@ Choose a style in **Settings → Appearance → Visualizer**:
 | Horizon (layered waves) | Glowing spectrum lines stacked into the distance over a reflective floor |
 | Terrain (3D landscape) | The last two seconds of sound as mountain rows curving away over a grid, under stars |
 | Halo (ring of bars) | Bars standing out from a ring on a field of stars; the ring swells smoothly on the bass and the bars fall back gently between beats |
-| Pulse (mirrored lines) | Thin lines mirrored above and below a glowing center line |
 | Crown (floating ring) | A ring of glowing spikes floating over a dark mirror floor; the loud parts rise as tall spikes, every kick drum sends ripples across the floor, and specks of light drift up around it |
-| Nova (sparking circle) | A glowing circle that bursts into jagged spikes where the music is loudest, throwing off sparks, with a small star inside that swells with the bass, in front of a faint band of stars |
-| Orb (mesh sphere) | A turning wireframe ball, crumpled by the music, with big rounded spikes pushing out of it wherever part of the music jumps above the rest, and dust drifting off its edge on the beat |
-| Field (dot plain) | A round plane of dots where the loudest parts of the music rise as peaks and each kick sends out a ripple |
 
-The styles adjust to each song’s loudness and follow light or dark mode. All of them follow your accent color (Muse Violet, Cherry or Aqua); in Muse Violet, Orb and Field also use its cyan. Every style except the bars is drawn on the graphics card (WebGL) so it stays smooth at full screen; if a browser has WebGL turned off, the bars show instead.
+The styles adjust to each song’s loudness and follow light or dark mode. All of them follow your accent color (Muse Violet, Cherry or Aqua). Every style except the bars is drawn on the graphics card (WebGL) so it stays smooth at full screen; if a browser has WebGL turned off, the bars show instead.
 
 ## Downloads
 
@@ -155,7 +151,6 @@ Choose **Download** on a song, album, or playlist. Audio is saved as M4A in `Mus
 
 - A song in several playlists gets a copy in each playlist's folder, so every folder holds the whole playlist. Only the first copy is downloaded; the others are copied from it.
 - Renaming a playlist renames its folder. Deleting a playlist leaves its folder and songs in place.
-- Songs saved before playlist folders existed are sorted once, the first time Muse opens: each song in a playlist moves into that playlist's folder (and is copied into any others). Songs in no playlist stay in `Music`.
 
 - If a different recording already has that name, the new file gets ` (2)`. The same recording saved for two songs (say, on an album and a compilation) is kept once and shared.
 - A song downloads under a temporary name (`<video id>.downloading.m4a`) and is renamed when it finishes, so an interrupted download never looks complete.
