@@ -1,0 +1,3213 @@
+/* MUSE: the styles. muse.html links this file; the script is in muse.js.
+   Every color is a token from CSS-01 and CSS-02. Every section below starts with a banner
+   holding its code: search for the code (for example CSS-12) to jump there. A code that
+   starts with JS- points into muse.js, and one that starts with HTML- into muse.html.
+
+     CSS-01  Colors: dark and light palettes       CSS-11  Home
+     CSS-02  Colors: Aqua and Muse Violet          CSS-12  Track lists
+     CSS-03  Base                                  CSS-13  Now-playing panel
+     CSS-04  App layout                            CSS-14  Theater view
+     CSS-05  Sidebar                               CSS-15  Video stage and visualizer
+     CSS-06  Text                                  CSS-16  Player bar
+     CSS-07  Buttons and form fields               CSS-17  Import, Local files and Settings
+     CSS-08  Page headers and artwork              CSS-18  Menus, toasts and dialogs
+     CSS-09  Search results                        CSS-19  Reduced motion and smaller windows
+     CSS-10  Tiles and grids
+*/
+
+/* =============================================================================
+   CSS-01  COLORS: DARK AND LIGHT
+   The full dark and light palettes (charcoal neutrals with the Cherry accent). Every color
+   in Muse is one of these tokens, so all six theme and accent combinations stay readable.
+   Swatches of every token: assets/palette.html
+   ============================================================================= */
+
+:root {
+  /* surfaces */
+  --bg: #090a0c;
+  --surface: #111315;          /* sidebar / cards */
+  --pane-top: #141618;         /* main + panel gradient */
+  --pane-bottom: #0d0f11;
+  --bar-top: #181a1d;          /* player bar gradient */
+  --bar-bottom: #121416;
+  --menu-bg: #1a1c1f;          /* menus + dialogs */
+  --stage-bg: #000000;         /* video area, letterbox, visualizer (light theme: soft gray, never black) */
+  /* visualizer bars on the stage: dark theme runs cherry through coral-orange to gold; light mode uses deeper equivalents */
+  --viz-bg: #000000;           /* behind the visualizer */
+  --viz-low: #850d32;          /* bar colors by height: deep cherry at the floor… */
+  --viz-mid: #ff3653;          /* …cherry… */
+  --viz-high: #ff883e;         /* …orange… */
+  --viz-top: #ffe084;          /* …amber at the loudest */
+  --viz-peak: #fff0ea;
+  --viz-peak-glow: rgba(255,150,125,.55);
+  --viz-rest: rgba(255,54,83,.34);  /* silent stubs */
+  /* extra colors for the Horizon/Terrain/Halo/Crown visualizer styles */
+  --viz-haze: rgba(255,24,53,.15);     /* soft light behind the shapes */
+  --viz-grid: rgba(255,54,83,.28);     /* Terrain's floor grid */
+  --viz-star: rgba(255,240,234,.75);   /* Halo and Terrain stars */
+  /* lines & fills (translucent over surfaces) */
+  --edge: rgba(255,255,255,.075);
+  --line: rgba(255,255,255,.08);
+  --fill: rgba(255,255,255,.045);
+  --fill-2: rgba(255,255,255,.085);
+  --hover: rgba(255,255,255,.055);
+  --track: rgba(255,255,255,.12);  /* slider track */
+  --scroll: rgba(255,255,255,.16);
+  /* text */
+  --text: #f7f7f8;
+  --muted: #a6a8ad;
+  --text-2: #85888e;           /* secondary row text */
+  --label: #777a81;            /* small caps labels */
+  --dim: #676a70;
+  /* accent (cherry) */
+  --accent: #ff1835;
+  --accent-hi: #ff4057;
+  --accent-rgb: 255,24,53;
+  --accent-text: #ff6274;      /* accent used as text on surfaces */
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(255,24,53,.14);
+  --danger: #ff5266;
+  /* queue +/- button */
+  --q-add: #8d9096;                       /* "+" (not in queue) */
+  --q-add-hover: #f7f7f8;
+  --q-add-hover-bg: rgba(255,255,255,.10);
+  --q-in: #ff4057;                        /* "−" (in queue) */
+  --q-in-hover: #ff6274;
+  --q-in-hover-bg: rgba(255,24,53,.16);
+  /* placeholders (missing artwork) */
+  --ph-a: #282a2f;
+  --ph-b: #131416;
+  --ph-ink: #ffffff;
+  /* on top of video and artwork */
+  --scrim: rgba(0,0,0,.62);    /* shade under text on imagery */
+  --on-media: #ffffff;         /* icons, labels and the spinner over artwork */
+  --thumb: #ffffff;            /* slider knob */
+  --thumb-shadow: 0 1px 5px rgba(0,0,0,.45);
+  /* feedback */
+  --toast-bg: #ffffff;
+  --toast-ink: #111214;
+  --backdrop: rgba(0,0,0,.68);
+  --shadow: 0 18px 48px rgba(0,0,0,.38);
+  --shadow-sm: 0 8px 20px rgba(0,0,0,.28);
+  --glow: rgba(255,24,53,.07);   /* faint cherry light, top right of the app */
+  --font: 'Inter Tight',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  /* text spacing: body text slightly open, big titles only lightly tightened */
+  --ls-body: .012em;
+  --ls-ui: .006em;
+  --ls-title: -.012em;
+  --ls-display: -.028em;
+  --ws-body: .06em;
+  --gap: 8px;
+  --bar-h: 88px;
+  --transport-h: calc(var(--bar-h) + var(--gap) * 2);
+  --sidebar-w: 232px;
+  --panel-w: 354px;
+  --r-s: 8px;
+  --r-l: 14px;
+  color-scheme:dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #f2f2f3;
+  --surface: #ffffff;
+  --pane-top: #ffffff;
+  --pane-bottom: #fafafb;
+  --bar-top: #ffffff;
+  --bar-bottom: #f7f7f8;
+  --menu-bg: #ffffff;
+  --stage-bg: #eeeff2;
+  --viz-bg: #fde8ea;           /* soft cherry tint, so the bars read richer than on gray */
+  --viz-low: #981432;
+  --viz-mid: #d82c43;
+  --viz-high: #db631b;
+  --viz-top: #aa7900;
+  --viz-peak: #9b3048;
+  --viz-peak-glow: rgba(155,48,72,.28);
+  --viz-rest: rgba(216,44,67,.32);
+  --viz-haze: rgba(216,44,67,.12);
+  --viz-grid: rgba(152,20,50,.22);
+  --viz-star: rgba(152,20,50,.4);
+  --edge: rgba(20,21,24,.09);
+  --line: rgba(20,21,24,.10);
+  --fill: rgba(20,21,24,.045);
+  --fill-2: rgba(20,21,24,.085);
+  --hover: rgba(20,21,24,.055);
+  --track: rgba(20,21,24,.14);
+  --scroll: rgba(20,21,24,.22);
+  --text: #141518;
+  --muted: #5d6068;
+  --text-2: #6b6e75;
+  --label: #7b7e85;
+  --dim: #9699a0;
+  --accent: #e91632;
+  --accent-hi: #ff2944;
+  --accent-rgb: 233,22,50;
+  --accent-text: #d0112b;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(233,22,50,.095);
+  --danger: #d91833;
+  --q-add: #7b7e85;
+  --q-add-hover: #141518;
+  --q-add-hover-bg: rgba(20,21,24,.08);
+  --q-in: #d0112b;
+  --q-in-hover: #a90d22;
+  --q-in-hover-bg: rgba(233,22,50,.12);
+  --ph-a: #e6e7ea;
+  --ph-b: #cfd1d6;
+  --ph-ink: #3b3d43;
+  --scrim: rgba(0,0,0,.62);
+  --on-media: #ffffff;
+  --thumb: #ffffff;
+  --thumb-shadow: 0 1px 4px rgba(20,21,24,.35),0 0 0 1px rgba(20,21,24,.12);
+  --toast-bg: #16171a;
+  --toast-ink: #ffffff;
+  --backdrop: rgba(20,21,24,.45);
+  --shadow: 0 16px 40px rgba(22,23,27,.10);
+  --shadow-sm: 0 6px 16px rgba(22,23,27,.10);
+  --glow: rgba(233,22,50,.05);
+  color-scheme:light;
+}
+
+/* =============================================================================
+   CSS-02  COLORS: ACCENTS
+   Aqua and Muse Violet (the default accent) replace only the accent, error and visualizer
+   tokens, in a dark and a light block each. Settings → Appearance → Accent color.
+   ============================================================================= */
+
+/* Aqua: the same charcoal neutrals with a deep teal-green accent, so nothing is red. The light
+   theme uses #0b6c72 (from the Petrol & Aqua mock-up); dark lifts it to #137e86 to read on charcoal. */
+:root[data-accent="aqua"]:not([data-theme="light"]) {
+  /* visualizer bars: teal / cyan lows, mint mids, yellow-lime peaks */
+  --viz-low: #07505c;
+  --viz-mid: #00b6ca;
+  --viz-high: #65e6a5;
+  --viz-top: #e5f568;
+  --viz-peak: #eafffa;
+  --viz-peak-glow: rgba(120,230,209,.55);
+  --viz-rest: rgba(0,182,202,.34);  /* silent stubs */
+  --viz-haze: rgba(0,160,180,.16);
+  --viz-grid: rgba(0,182,202,.28);
+  --viz-star: rgba(234,255,250,.75);
+  /* accent: the light theme's deep teal green, lifted just enough to read on charcoal */
+  --accent: #137e86;
+  --accent-hi: #158b93;
+  --accent-rgb: 19,126,134;
+  --accent-text: #339ba3;      /* a little lighter, so text stays readable on charcoal */
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(19,126,134,.16);
+  --danger: #ffb22e;           /* amber: errors stand out without red */
+  --q-in: #339ba3;
+  --q-in-hover: #49a6ab;
+  --q-in-hover-bg: rgba(19,126,134,.2);
+  --glow: rgba(19,126,134,.08);  /* faint green light, top right of the app */
+}
+
+:root[data-theme="light"][data-accent="aqua"] {
+  --viz-bg: #e2f5f4;           /* soft aqua tint (light theme: never black) */
+  --viz-low: #095563;
+  --viz-mid: #008baf;
+  --viz-high: #32995f;
+  --viz-top: #748600;
+  --viz-peak: #086b70;
+  --viz-peak-glow: rgba(8,107,112,.28);
+  --viz-rest: rgba(0,139,175,.32);
+  --viz-haze: rgba(0,139,175,.12);
+  --viz-grid: rgba(9,85,99,.22);
+  --viz-star: rgba(9,85,99,.4);
+  --accent: #0b6c72;
+  --accent-hi: #0e848b;
+  --accent-rgb: 11,108,114;
+  --accent-text: #0b6c72;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(11,108,114,.095);
+  --danger: #a15c00;           /* dark amber */
+  --q-in: #0b6c72;
+  --q-in-hover: #095458;
+  --q-in-hover-bg: rgba(11,108,114,.12);
+  --glow: rgba(11,108,114,.05);
+}
+
+/* Muse Violet: the logo's electric violet; the spectrum rises through magenta to warm amber. */
+:root[data-accent="violet"]:not([data-theme="light"]) {
+  --accent: #5943ed;
+  --accent-hi: #6a55f5;
+  --accent-rgb: 89,67,237;
+  --accent-text: #b5a7ff;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(89,67,237,.19);
+  --q-in: #b5a7ff;
+  --q-in-hover: #d2c9ff;
+  --q-in-hover-bg: rgba(89,67,237,.23);
+  --danger: #ffb86b;
+  --glow: rgba(89,67,237,.12);
+  --viz-bg: #090617;
+  --viz-low: #35208b;
+  --viz-mid: #7450ff;
+  --viz-high: #ec63ce;
+  --viz-top: #ffca85;
+  --viz-peak: #f3edff;
+  --viz-peak-glow: rgba(182,154,255,.55);
+  --viz-rest: rgba(116,80,255,.38);
+  --viz-haze: rgba(89,67,237,.2);      /* soft light behind the shapes */
+  --viz-grid: rgba(116,80,255,.3);     /* Terrain's floor grid */
+  --viz-star: rgba(243,237,255,.75);   /* Halo and Terrain stars */
+}
+:root[data-theme="light"][data-accent="violet"] {
+  --accent: #5037df;
+  --accent-hi: #6249ed;
+  --accent-rgb: 80,55,223;
+  --accent-text: #4930c9;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(80,55,223,.10);
+  --q-in: #4930c9;
+  --q-in-hover: #352097;
+  --q-in-hover-bg: rgba(80,55,223,.13);
+  --danger: #965000;
+  --glow: rgba(80,55,223,.07);
+  --viz-bg: #eee8ff;
+  --viz-low: #432496;
+  --viz-mid: #743bde;
+  --viz-high: #c62d99;
+  --viz-top: #bc5b18;
+  --viz-peak: #61349a;
+  --viz-peak-glow: rgba(97,52,154,.28);
+  --viz-rest: rgba(116,59,222,.32);
+  --viz-haze: rgba(116,59,222,.13);
+  --viz-grid: rgba(67,36,150,.22);
+  --viz-star: rgba(67,36,150,.4);
+}
+
+/* =============================================================================
+   CSS-03  BASE
+   Page defaults, form elements, the focus ring, icons, screen-reader text and scrollbars.
+   ============================================================================= */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: var(--ls-body);
+  word-spacing: var(--ws-body);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-image: radial-gradient(circle at 78% -10%,var(--glow),transparent 30%);
+}
+
+::selection {
+  background: rgba(var(--accent-rgb),.28);
+  color: var(--text);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: .45;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-s);
+}
+
+svg.i {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+svg.i.f {
+  fill: currentColor;
+  stroke: none;
+}
+
+#view,
+#panel .panel-body,
+.pl-list,
+.strip,
+#menu,
+.now-side {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll) transparent;
+}
+
+/* =============================================================================
+   CSS-04  APP LAYOUT
+   The grid of sidebar, main view, now-playing panel and player bar.
+   ============================================================================= */
+
+#app {
+  position: relative;
+  display: grid;
+  height: 100vh;
+  height: 100dvh;
+  padding: var(--gap);
+  gap: var(--gap);
+  grid-template-columns: var(--sidebar-w) minmax(0,1fr) var(--panel-w);
+  grid-template-rows: minmax(0,1fr) var(--bar-h);
+}
+
+#app.nopanel,
+#app.theater {
+  grid-template-columns: var(--sidebar-w) minmax(0,1fr);
+}
+
+#app.nopanel #panel,
+#app.theater #panel {
+  display: none;
+}
+
+.pane {
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-l);
+  min-height: 0;
+}
+
+#side {
+  grid-area: 1/1;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 10px 10px;
+  background: linear-gradient(180deg,var(--surface),var(--pane-bottom));
+}
+
+#main {
+  grid-area: 1/2;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: linear-gradient(180deg,var(--pane-top),var(--pane-bottom));
+}
+
+#panel {
+  grid-area: 1/3;
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  gap: 12px;
+  overflow: hidden;
+  background: linear-gradient(180deg,var(--pane-top),var(--pane-bottom));
+}
+
+#view {
+  flex: 1;
+  overflow: auto;
+  padding: 28px 34px 46px;
+}
+
+#view.fixed {
+  overflow: hidden;
+}
+
+/* =============================================================================
+   CSS-05  SIDEBAR
+   Logo (goes home), main navigation, the Local files tab and the playlist list.
+   ============================================================================= */
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 1px 8px 20px;
+}
+
+.brand .brand-icon {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 9px;
+  object-fit: cover;
+  box-shadow: var(--shadow-sm);
+}
+
+.brand-name {
+  font-weight: 850;
+  font-size: 20px;
+  letter-spacing: -.04em;
+  display: flex;
+  color: var(--text);
+}
+
+/* Clicking the logo or name goes home. */
+button.brand {
+  text-align: left;
+  border-radius: 10px;
+}
+
+button.brand:hover .brand-name {
+  color: var(--accent-text);
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.nav button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 11px;
+  border-radius: 9px;
+  color: var(--text-2);
+  font-weight: 620;
+  text-align: left;
+  transition: background .14s,color .14s;
+}
+
+.nav button:hover,
+.pl-head button:hover,
+.side-pl:hover,
+.icon-btn:hover,
+.dl-btn:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.nav button.on {
+  color: var(--text);
+  background: linear-gradient(90deg,rgba(var(--accent-rgb),.17),rgba(var(--accent-rgb),.07));
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.nav button.on svg {
+  color: var(--accent);
+}
+
+/* Sidebar: Local files sits on its own just above the Playlists heading. */
+.nav-local {
+  margin-top: 14px;
+}
+
+.nav .count {
+  margin-left: auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  background: var(--fill-2);
+  border-radius: 999px;
+  padding: 1px 7px;
+  color: var(--muted);
+}
+
+.pl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 23px 11px 8px;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--label);
+}
+
+.pl-head button {
+  color: var(--muted);
+  padding: 4px;
+  border-radius: var(--r-s);
+}
+
+.pl-list {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+}
+
+.side-pl {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 35px;
+  padding: 7px 11px;
+  border-radius: 8px;
+  text-align: left;
+  color: var(--text-2);
+}
+
+.side-pl.on {
+  background: rgba(var(--accent-rgb),.10);
+  color: var(--text);
+}
+
+.side-pl.drop {
+  background: rgba(var(--accent-rgb),.14);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb),.65);
+}
+
+.side-pl .pl-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.side-pl .pl-count {
+  font-size: 11px;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.pl-empty {
+  padding: 6px 12px;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+/* =============================================================================
+   CSS-06  TEXT
+   Headings, notes, links and inline code.
+   ============================================================================= */
+
+h1 {
+  font-weight: 820;
+  font-size: clamp(34px,3.65vw,58px);
+  line-height: 1.06;
+  letter-spacing: var(--ls-display);
+  margin: 0;
+}
+
+h2 {
+  font-weight: 760;
+  font-size: 20px;
+  margin: 0 0 14px;
+  letter-spacing: var(--ls-title);
+}
+
+h3 {
+  font-weight: 750;
+  font-size: 12px;
+  margin: 0 0 10px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--label);
+}
+
+p {
+  margin: 0 0 12px;
+  max-width: 68ch;
+}
+
+.muted,
+.note {
+  color: var(--muted);
+}
+
+.note {
+  font-size: 14px;
+}
+
+.dim {
+  color: var(--dim);
+}
+
+.small {
+  font-size: 13.5px;
+}
+
+.link {
+  color: inherit;
+  text-align: left;
+}
+
+.link:hover {
+  color: var(--accent);
+}
+
+code {
+  font-size: .9em;
+  background: var(--fill-2);
+  border: 1px solid var(--edge);
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+/* =============================================================================
+   CSS-07  BUTTONS AND FORM FIELDS
+   ============================================================================= */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 15px;
+  border-radius: 9px;
+  font-weight: 680;
+  font-size: 14px;
+  letter-spacing: var(--ls-ui);
+  white-space: nowrap;
+  transition: transform .12s,background .12s,border-color .12s;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+.btn.solid {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 8px 20px rgba(var(--accent-rgb),.18);
+}
+
+.btn.solid:hover {
+  background: var(--accent-hi);
+}
+
+.btn.ghost {
+  background: var(--fill);
+  border: 1px solid var(--edge);
+  color: var(--text);
+}
+
+.btn.ghost:hover {
+  background: var(--fill-2);
+  border-color: var(--line);
+}
+
+.btn.big {
+  height: 48px;
+  padding: 0 21px;
+  font-size: 15px;
+}
+
+.btn.sm {
+  height: 32px;
+  padding: 0 11px;
+  font-size: 12.5px;
+}
+
+.btn svg.i,
+.dl-btn .i {
+  width: 17px;
+  height: 17px;
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: var(--text-2);
+  transition: background .12s,color .12s;
+}
+
+.icon-btn.on {
+  color: var(--accent);
+}
+
+.dl-hold {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  cursor: pointer;
+}
+
+label.check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+.field {
+  display: block;
+  margin: 0 0 14px;
+}
+
+.field>span {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.input,
+textarea.input,
+select.input {
+  width: 100%;
+  max-width: 560px;
+  background: var(--fill);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px 12px;
+  outline: none;
+  transition: border-color .15s,background .15s,box-shadow .15s;
+}
+
+.input:focus {
+  border-color: rgba(var(--accent-rgb),.7);
+  background: var(--fill-2);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb),.08);
+}
+
+select.input option {
+  background: var(--menu-bg);
+  color: var(--text);
+}
+
+textarea.input {
+  resize: vertical;
+  min-height: 160px;
+  line-height: 1.5;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* =============================================================================
+   CSS-08  PAGE HEADERS AND ARTWORK
+   The header of artist, album, playlist and list pages (cover, title, buttons), and the
+   artwork, initials and photo placeholders used everywhere.
+   ============================================================================= */
+
+.vtop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -9px 0 18px;
+  min-height: 36px;
+}
+
+.vtop .icon-btn {
+  background: var(--fill);
+}
+
+.hero {
+  display: flex;
+  gap: 28px;
+  align-items: flex-end;
+  margin-bottom: 30px;
+}
+
+.hero-art {
+  width: 224px;
+  height: 224px;
+  flex: none;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+.hero-art.round,
+.hero-art.round .mono {
+  border-radius: 50%;
+}
+
+.hero-art.round {
+  overflow: hidden;
+  background: var(--ph-b);
+}
+
+.artist-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: 50%;
+}
+
+.hero-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-bottom: 2px;
+}
+
+.hero-meta>.muted {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .10em;
+  font-weight: 760;
+}
+
+.hero-sub {
+  color: var(--text-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
+
+.hero-sub .link,
+.now-meta .sub .link {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.hero-desc {
+  margin: 0;
+  color: var(--text-2);
+  max-width: 62ch;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Liked Songs' cover: a heart on the accent color. */
+.hero-art.liked-art,
+.qt-art.icon {
+  display: grid;
+  place-items: center;
+  color: var(--accent-ink);
+  background: linear-gradient(145deg,var(--accent),rgba(var(--accent-rgb),.55));
+}
+
+.hero-art.liked-art .i {
+  width: 88px;
+  height: 88px;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0 0 26px;
+}
+.art {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-s);
+  aspect-ratio: 1;
+  background: linear-gradient(145deg,var(--ph-a),var(--ph-b));
+}
+
+.art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+.art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.art img.fail {
+  display: none;
+}
+
+.mono {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  font-weight: 750;
+  letter-spacing: -.01em;
+  color: var(--ph-ink);
+  background: linear-gradient(145deg,var(--ph-a),var(--ph-b));
+  border: 1px solid var(--edge);
+}
+
+.face {
+  position: relative;
+  border-radius: 50%;
+  overflow: hidden;
+  aspect-ratio: 1;
+  background: linear-gradient(145deg,var(--ph-a),var(--ph-b));
+}
+
+.face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.face .mono {
+  position: absolute;
+  inset: 0;
+  border: 0;
+}
+
+.mosaic {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  overflow: hidden;
+}
+
+.mosaic .art {
+  border-radius: 0;
+}
+
+/* =============================================================================
+   CSS-09  SEARCH RESULTS
+   Search box, type chips, result sections, the top result, loading, empty and error states,
+   and the artist page's discography sections.
+   ============================================================================= */
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 760px;
+  height: 52px;
+  border-radius: 11px;
+  padding: 0 16px;
+  background: var(--fill);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+
+.search-box:focus-within {
+  border-color: rgba(var(--accent-rgb),.75);
+  background: var(--fill-2);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb),.08);
+}
+
+.search-box input {
+  flex: 1;
+  background: none;
+  border: 0;
+  outline: none;
+  font-size: 15.5px;
+  font-weight: 500;
+  min-width: 0;
+}
+
+.search-box svg {
+  color: var(--label);
+}
+
+.search-box input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+  background: var(--text-2);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+
+.search-box input::-webkit-search-cancel-button:hover {
+  background: var(--text);
+}
+
+.chips {
+  display: flex;
+  gap: 7px;
+  margin: 13px 0 28px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--fill);
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 650;
+  border: 1px solid transparent;
+}
+
+.chip:hover {
+  background: var(--fill-2);
+  color: var(--text);
+}
+
+.chip.on {
+  background: rgba(var(--accent-rgb),.12);
+  color: var(--accent-text);
+  border-color: rgba(var(--accent-rgb),.26);
+}
+
+.rsec {
+  margin-bottom: 38px;
+}
+
+.rsec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 9px;
+  margin-bottom: 14px;
+}
+
+.rsec-head h2 {
+  margin: 0;
+}
+
+.rsec-head .rs-tools {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.rsec-head button {
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rsec-head button:hover {
+  color: var(--accent);
+}
+
+.rsec-head button.on {
+  color: var(--accent-text);
+}
+
+.loading {
+  color: var(--muted);
+  padding: 6px 0;
+}
+
+.loading::after {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-left: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  border-right-color: transparent;
+  animation: spin .8s linear infinite;
+  vertical-align: -1px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.err {
+  color: var(--danger);
+}
+
+.empty {
+  padding: 40px 0;
+  max-width: 560px;
+}
+
+.empty h2 {
+  font-size: 22px;
+}
+
+.callout {
+  background: rgba(var(--accent-rgb),.085);
+  border: 1px solid rgba(var(--accent-rgb),.18);
+  border-left: 3px solid var(--accent);
+  padding: 12px 14px;
+  border-radius: 9px;
+  margin: 0 0 24px;
+  max-width: 720px;
+}
+
+.callout p {
+  margin: 0;
+}
+
+.skel {
+  background: linear-gradient(90deg,var(--fill),var(--fill-2),var(--fill));
+  background-size: 200% 100%;
+  animation: skel 1.2s ease-in-out infinite;
+  border-radius: 10px;
+}
+
+@keyframes skel {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* top result + popular songs */
+.top-row {
+  display: grid;
+  grid-template-columns: minmax(260px,400px) minmax(0,1fr);
+  gap: 26px;
+  margin-bottom: 38px;
+  align-items: start;
+}
+
+.top-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 14px;
+  background: var(--fill);
+  border: 1px solid var(--edge);
+  text-align: left;
+  position: relative;
+  transition: background .14s;
+}
+
+.top-card:hover {
+  background: var(--fill-2);
+}
+
+.top-card .art,
+.top-card .face {
+  width: 112px;
+  box-shadow: var(--shadow-sm);
+}
+
+.top-card .tc-name {
+  font-size: 30px;
+  font-weight: 820;
+  letter-spacing: var(--ls-display);
+  line-height: 1.1;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.top-card .tc-sub {
+  color: var(--text-2);
+  font-size: 13px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--fill-2);
+  color: var(--text);
+}
+
+.top-card .tc-play {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 22px rgba(var(--accent-rgb),.28);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity .15s,transform .15s;
+}
+
+.top-card:hover .tc-play,
+.top-card:focus-within .tc-play,
+.qt:hover .qt-play,
+.qt:focus-within .qt-play,
+.card:hover .card-play,
+.card:focus-within .card-play {
+  opacity: 1;
+  transform: none;
+}
+
+/* The few songs beside Top result are always drawn in full (see .tr in CSS-12). */
+.top-row .tl .tr {
+  min-height: 50px;
+  content-visibility: visible;
+}
+
+.disco-sec {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
+}
+
+/* =============================================================================
+   CSS-10  TILES AND GRIDS
+   Artist and album tiles in grids and sideways strips.
+   ============================================================================= */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(166px,1fr));
+  gap: 22px 16px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  text-align: left;
+  min-width: 0;
+  padding: 9px;
+  margin: -9px;
+  border-radius: 10px;
+  transition: background .14s,transform .14s;
+}
+
+.tile:hover {
+  background: var(--hover);
+  transform: translateY(-2px);
+}
+
+.tile .art,
+.tile .mono,
+.tile .face {
+  width: 100%;
+  border-radius: 10px;
+}
+
+.tile .face,
+.tile .face .mono {
+  border-radius: 50%;
+}
+
+.tile .t1 {
+  font-weight: 670;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tile .t2 {
+  font-size: 12.5px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: -6px;
+}
+
+.tile .mono {
+  font-size: 46px;
+}
+
+.strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 156px;
+  gap: 18px;
+  overflow-x: auto;
+  padding: 10px;
+  margin: -10px;
+}
+
+.strip .tile {
+  margin: 0;
+}
+
+/* =============================================================================
+   CSS-11  HOME
+   The search page with nothing typed: greeting, quick tiles, shelves of cards, mix covers.
+   ============================================================================= */
+
+.home-hi {
+  font-size: 30px;
+  font-weight: 820;
+  letter-spacing: var(--ls-display);
+  margin: 4px 0 18px;
+}
+
+.home-note {
+  color: var(--text-2);
+  margin: -10px 0 26px;
+}
+
+/* Quick tiles: what you played lately, two rows of wide tiles like a streaming home page. */
+.quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(250px,1fr));
+  gap: 10px;
+  margin-bottom: 34px;
+}
+
+.quick[hidden] {
+  display: none;
+}
+
+.qt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  height: 64px;
+  padding-right: 60px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--fill);
+  text-align: left;
+  cursor: pointer;
+  transition: background .14s;
+}
+
+.qt:hover,
+.qt:focus-visible {
+  background: var(--fill-2);
+}
+
+.qt-art {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  box-shadow: var(--shadow-sm);
+}
+
+.qt-art .art,
+.qt-art .mosaic {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
+.qt-art.round .face {
+  width: 100%;
+  height: 100%;
+}
+
+.qt-art.icon .i {
+  width: 26px;
+  height: 26px;
+}
+
+.qt-name {
+  min-width: 0;
+  font-weight: 720;
+  font-size: 14px;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.qt-play {
+  position: absolute;
+  right: 12px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 16px rgba(var(--accent-rgb),.32);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity .15s,transform .15s;
+}
+
+/* Rows of cards that scroll sideways. */
+.home-sec {
+  margin-bottom: 30px;
+}
+
+.home .rsec-head {
+  border-bottom: 0;
+  padding-bottom: 0;
+  margin-bottom: 8px;
+}
+
+.home .rsec-head h2 {
+  font-size: 21px;
+  font-weight: 780;
+}
+
+.home-sec .kicker {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-2);
+}
+
+.shelf-wrap {
+  position: relative;
+}
+
+.shelf {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 176px;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding: 0 8px;
+  scrollbar-width: none;
+  padding: 6px 8px;
+  margin: 0 -8px;
+}
+
+.shelf::-webkit-scrollbar {
+  display: none;
+}
+
+.shelf-btn {
+  position: absolute;
+  top: 74px;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--menu-bg);
+  color: var(--text);
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s;
+}
+
+.shelf-btn.prev {
+  left: -14px;
+}
+
+.shelf-btn.next {
+  right: -14px;
+}
+
+.shelf-btn.next .i {
+  transform: rotate(180deg);
+}
+
+.shelf-wrap.can-prev:hover .shelf-btn.prev,
+.shelf-wrap.can-next:hover .shelf-btn.next {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 10px;
+  text-align: left;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: background .14s;
+}
+
+.card:hover,
+.card:focus-visible {
+  background: var(--hover);
+}
+
+.card-art {
+  position: relative;
+  margin-bottom: 6px;
+}
+
+.card-art .art,
+.card-art .face {
+  width: 100%;
+  border-radius: 8px;
+  box-shadow: var(--shadow-sm);
+}
+
+.card-art.round .face {
+  border-radius: 50%;
+}
+
+.card-t1 {
+  font-weight: 680;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-t2 {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card.cur .card-t1 {
+  color: var(--accent-text);
+}
+
+.card-play {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-sm);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity .16s,transform .16s;
+}
+
+.card-more {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--scrim);
+  color: var(--on-media);
+  opacity: 0;
+  transition: opacity .15s;
+}
+
+.card:hover .card-more,
+.card:focus-within .card-more {
+  opacity: 1;
+}
+
+.skel-card {
+  cursor: default;
+}
+
+.skel-card:hover {
+  background: none;
+}
+
+/* Mix covers: the artist's photo with a band of the accent color along the bottom. */
+.mix-art .mix-tag {
+  position: absolute;
+  top: 9px;
+  left: 10px;
+  font-size: 10.5px;
+  font-weight: 820;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--on-media);
+  text-shadow: 0 1px 6px var(--scrim);
+}
+
+.mix-art .mix-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 25%;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  background: rgba(var(--accent-rgb),.9);
+  color: var(--accent-ink);
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-art.mix-art .mix-band {
+  font-size: 24px;
+  padding: 0 16px;
+}
+
+.hero-art.mix-art .mix-tag {
+  top: 14px;
+  left: 16px;
+  font-size: 12px;
+}
+
+/* =============================================================================
+   CSS-12  TRACK LISTS
+   Song rows: number/play, queue, title, album, like, download, time and menu columns, and
+   the sortable headings of playlists, Liked Songs and Local files.
+   ============================================================================= */
+
+.tl {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tl-head,
+.tr {
+  display: grid;
+  grid-template-columns: 64px 44px minmax(0,1.7fr) minmax(0,1fr) 58px 72px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 10px;
+}
+
+.tl.noart .tl-head,
+.tl.noart .tr {
+  grid-template-columns: 64px minmax(0,1.7fr) minmax(0,1fr) 58px 72px;
+}
+
+.tl.noalb .tl-head,
+.tl.noalb .tr {
+  grid-template-columns: 64px 44px minmax(0,1fr) 58px 72px;
+}
+
+.tl.noalb .c-alb,
+.tl.noalb .h-alb {
+  display: none;
+}
+
+/* Lists with hearts (search results, playlists, Liked Songs) have a column for them,
+   just before the time. */
+.tl.likes .tl-head,
+.tl.likes .tr {
+  grid-template-columns: 64px 44px minmax(0,1.7fr) minmax(0,1fr) 34px 58px 72px;
+}
+
+.tl.likes.noart .tl-head,
+.tl.likes.noart .tr {
+  grid-template-columns: 64px minmax(0,1.7fr) minmax(0,1fr) 34px 58px 72px;
+}
+
+.tl.likes.noalb .tl-head,
+.tl.likes.noalb .tr {
+  grid-template-columns: 64px 44px minmax(0,1fr) 34px 58px 72px;
+}
+
+.tl-head {
+  height: 34px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 550;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--label);
+}
+
+.tl-head .r {
+  text-align: right;
+}
+
+/* The #, Title and Album headings of a playlist, Liked Songs and Local files sort the list.
+   Each fills its column, so the whole heading can be clicked. */
+.tl-head .sort {
+  align-self: stretch;
+  width: 100%;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: left;
+  color: inherit;
+  transition: color .12s;
+}
+
+.tl-head .sort:hover {
+  color: var(--text);
+}
+
+.tl-head .sort.on {
+  color: var(--accent-text);
+}
+
+.tl-head .c {
+  text-align: center;
+}
+
+/* Rows that are off screen are skipped (not laid out or painted) until they scroll near, which
+   makes a long list about three times quicker to draw again. The size stands in for a skipped
+   row: 52px plus the 1px border above and below is the row's 54px. */
+.tr {
+  min-height: 54px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  user-select: none;
+  transition: background .12s,border-color .12s;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 52px;
+}
+
+.tr:hover {
+  background: var(--hover);
+  border-color: var(--edge);
+}
+
+.tr.cur {
+  background: linear-gradient(90deg,rgba(var(--accent-rgb),.12),rgba(var(--accent-rgb),.035));
+  border-color: rgba(var(--accent-rgb),.12);
+}
+
+.tr.dragging {
+  opacity: .4;
+}
+
+.tr.drop-before {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.tr.drop-after {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.c-n {
+  position: relative;
+  height: 36px;
+  display: grid;
+  grid-template-columns: 30px 30px;
+  align-items: center;
+  justify-content: center;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+
+.c-n .n {
+  grid-column: 1;
+  grid-row: 1;
+  text-align: center;
+}
+
+.c-n .rowplay {
+  grid-column: 1;
+  grid-row: 1;
+  display: none;
+  place-items: center;
+  color: var(--text);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.c-n .rowplay:hover {
+  background: var(--fill-2);
+}
+
+.c-n .rowplay svg,
+.c-like .like-btn .i {
+  width: 18px;
+  height: 18px;
+}
+
+.c-n .queue-toggle {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--q-add);
+  transition: color .12s,background .12s;
+}
+
+.c-n .queue-toggle svg {
+  width: 14px;
+  height: 14px;
+}
+
+.c-n .queue-toggle:hover,
+.c-n .queue-toggle:focus-visible {
+  color: var(--q-add-hover);
+  background: var(--q-add-hover-bg);
+}
+
+.c-n .queue-toggle.on {
+  color: var(--q-in);
+  background: transparent;
+}
+
+.c-n .queue-toggle.on:hover,
+.c-n .queue-toggle.on:focus-visible {
+  color: var(--q-in-hover);
+  background: var(--q-in-hover-bg);
+}
+
+.tr:hover .c-n .n,
+.tr:focus-within .c-n .n {
+  visibility: hidden;
+}
+
+.tr:hover .c-n .rowplay,
+.tr:focus-within .c-n .rowplay {
+  display: grid;
+}
+
+.tr.cur .n {
+  visibility: hidden;
+}
+
+.tr.cur .c-n::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 13px;
+  height: 13px;
+  background: linear-gradient(var(--accent),var(--accent)) 0 100%/3px 55% no-repeat, linear-gradient(var(--accent),var(--accent)) 50% 100%/3px 100% no-repeat, linear-gradient(var(--accent),var(--accent)) 100% 100%/3px 35% no-repeat;
+}
+
+.tr.cur:hover .c-n::after,
+.tr.cur:focus-within .c-n::after {
+  display: none;
+}
+
+.c-art .art {
+  width: 40px;
+  border-radius: 6px;
+}
+
+.c-main {
+  min-width: 0;
+}
+
+.tt {
+  font-weight: 610;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tr.cur .tt {
+  color: var(--accent-text);
+}
+
+.ta,
+.c-alb {
+  font-size: 13px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.c-dur {
+  text-align: right;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+
+.c-more {
+  opacity: .18;
+}
+
+.c-act,
+.t-right {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+}
+
+/* per-row download button: shows on hover; saved and downloading songs always show it */
+.dl-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .12s,background .12s,color .12s;
+}
+
+.tr:hover .dl-btn,
+.tr:focus-within .dl-btn,
+.dl-btn:focus-visible,
+.dl-btn.saved,
+.dl-btn.busy {
+  opacity: 1;
+}
+
+.dl-btn.saved {
+  color: var(--accent-text);
+}
+
+.dl-btn.saved:hover {
+  background: var(--accent-soft);
+}
+
+.dl-btn.busy {
+  cursor: default;
+}
+
+.dl-btn.busy::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--track);
+  border-top-color: var(--accent);
+  animation: spin .8s linear infinite;
+}
+
+.upnext .dl-btn {
+  display: none;
+}
+
+/* The heart beside a song (in search results, playlists and Liked Songs) and in the
+   player bar: hollow until the song is liked, then filled in the accent color. In a song
+   list the hollow heart only shows while you point at the row. */
+.like-btn {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--text-2);
+  transition: opacity .12s,background .12s,color .12s;
+}
+
+.like-btn:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.like-btn.on,
+.like-btn.on:hover {
+  color: var(--accent-text);
+}
+
+.c-like {
+  display: flex;
+  justify-content: center;
+}
+
+.c-like .like-btn {
+  width: 34px;
+  height: 34px;
+  opacity: 0;
+}
+
+.tr:hover .c-like .like-btn,
+.tr:focus-within .c-like .like-btn,
+.c-like .like-btn:focus-visible,
+.c-like .like-btn.on {
+  opacity: 1;
+}
+
+/* A small bounce when a song is liked. */
+.like-btn.pop {
+  animation: like-pop .35s ease-out;
+}
+
+@keyframes like-pop {
+  40% {
+    transform: scale(1.25);
+  }
+}
+
+.tr:hover .c-more,
+.tr:focus-within .c-more,
+.c-more:focus-visible {
+  opacity: 1;
+}
+
+.disc-sep {
+  padding: 18px 10px 6px;
+  color: var(--label);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-size: 11px;
+}
+
+/* =============================================================================
+   CSS-13  NOW-PLAYING PANEL
+   The right panel: Up next, the video or visualizer area, the song's details and video matches.
+   ============================================================================= */
+
+/* (48px: what stands in for an Up next row while it's off screen; see .tr in CSS-12.) */
+.upnext .tr {
+  min-height: 50px;
+  grid-template-columns: 60px 40px minmax(0,1fr) 42px 32px;
+  gap: 10px;
+  padding: 0 6px;
+  contain-intrinsic-size: auto 48px;
+}
+
+.upnext .c-alb {
+  display: none;
+}
+
+/* Up next fills the rest of the panel (at least ~4 rows) and scrolls on its own, so the
+   whole queue is there without pushing the song info away. */
+.upnext {
+  flex: 1 1 0;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+}
+
+.upnext h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.upnext-count {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.upnext-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0 -4px;
+  padding: 0 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll) transparent;
+}
+.panel-stage {
+  flex: none;
+  width: 100%;
+  aspect-ratio: 16/9;
+  border-radius: 10px;
+  background: var(--stage-bg) center/cover no-repeat;
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+.panel-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 55%,var(--scrim));
+}
+
+.panel-stage.empty,
+.panel-stage.live {
+  background-image: none!important;
+}
+
+.panel-stage.empty::after,
+.panel-stage.live::after {
+  display: none;
+}
+
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 21px;
+  padding: 2px 4px 8px;
+}
+
+/* The panel's two parts (redrawn separately) lay out as if they weren't there. */
+.pn-song,
+.pn-next {
+  display: contents;
+}
+
+.pn-title {
+  font-weight: 790;
+  font-size: 20px;
+  letter-spacing: var(--ls-title);
+  line-height: 1.2;
+}
+
+.pn-sub {
+  color: var(--text-2);
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.pn-sub .link {
+  color: var(--text);
+  font-weight: 550;
+}
+
+.panel-empty {
+  padding: 12px 4px;
+}
+
+details.more-matches summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 550;
+  margin: 6px 0;
+  list-style: none;
+}
+
+details.more-matches summary::-webkit-details-marker {
+  display: none;
+}
+
+details.more-matches summary:hover {
+  color: var(--text);
+}
+
+/* =============================================================================
+   CSS-14  THEATER VIEW
+   The big Now playing page, with the list of other video matches.
+   ============================================================================= */
+
+.now {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 344px;
+  gap: 24px;
+  height: 100%;
+}
+
+.now-stage {
+  min-height: 0;
+  min-width: 0;
+  border-radius: 12px;
+  background-color: var(--stage-bg);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  box-shadow: inset 0 0 0 1px var(--edge),var(--shadow);
+}
+
+.now-stage.live {
+  background-image: none!important;
+}
+
+.now-side {
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding-right: 4px;
+}
+
+.now-meta h1 {
+  font-size: clamp(28px,2.9vw,44px);
+}
+
+.now-meta .sub {
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+.cands {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cand {
+  display: grid;
+  grid-template-columns: 86px minmax(0,1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 6px;
+  border-radius: 8px;
+  text-align: left;
+  width: 100%;
+}
+
+.cand:hover {
+  background: var(--hover);
+}
+
+.cand.on {
+  background: rgba(var(--accent-rgb),.10);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.cand img {
+  width: 86px;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  border-radius: 6px;
+  display: block;
+  background: var(--fill);
+}
+
+.cand .c1 {
+  font-size: 13px;
+  font-weight: 620;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cand .c2 {
+  font-size: 11.5px;
+  color: var(--label);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cand .kind {
+  color: var(--accent-text);
+  font-weight: 650;
+}
+
+/* =============================================================================
+   CSS-15  VIDEO STAGE AND VISUALIZER
+   One YouTube player and one visualizer canvas exist for the whole session; placePlayer() (JS-20)
+   moves them over the panel or the theater view.
+   ============================================================================= */
+
+#stage {
+  position: fixed;
+  z-index: 40;
+  background: var(--stage-bg);
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+/* The player is laid out at HD size (--yt-w × --yt-h) and scaled down to fit, because
+   YouTube picks the stream quality from the player's own size: a small player gets 360p. */
+#stage iframe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--yt-w,100%);
+  height: var(--yt-h,100%);
+  transform: scale(var(--yt-s,1));
+  transform-origin: 0 0;
+  border: 0;
+}
+
+#stage.off {
+  left: -10000px;
+  top: 0;
+  width: 1280px;
+  height: 720px;
+}
+
+#stage:fullscreen {
+  left: 0!important;
+  top: 0!important;
+  width: 100vw!important;
+  height: 100vh!important;
+  border-radius: 0;
+}
+
+#stage:fullscreen iframe {
+  width: 100%;
+  height: 100%;
+  transform: none;
+}
+
+/* Visualizer (local files, and the empty stage) */
+#vizStage {
+  position: fixed;
+  z-index: 40;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+#vizStage.off {
+  display: none;
+}
+
+#vizStage.viz {
+  background: var(--viz-bg);
+}
+
+#vizStage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#vizStage:not(.viz) canvas,
+#vizStage canvas[hidden] {
+  display: none;
+}
+
+#vizStage:fullscreen {
+  left: 0!important;
+  top: 0!important;
+  width: 100vw!important;
+  height: 100vh!important;
+  border-radius: 0!important;
+  background: var(--viz-bg);
+}
+
+.viz-toggle {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px 6px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--scrim);
+  color: var(--on-media);
+  font: 600 12px/1 var(--font);
+  letter-spacing: var(--ls-ui);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .15s;
+}
+
+.viz-toggle .i {
+  width: 15px;
+  height: 15px;
+}
+
+#vizStage:hover .viz-toggle,
+.viz-toggle:focus-visible {
+  opacity: 1;
+}
+
+.viz-toggle:hover {
+  background: rgba(var(--accent-rgb),.85);
+  color: var(--accent-ink);
+}
+
+/* =============================================================================
+   CSS-16  PLAYER BAR
+   The bottom bar: song, controls, seek bar, volume and the range sliders; the same bar
+   over the fullscreen visualizer.
+   ============================================================================= */
+
+#transport {
+  grid-area: 2/1/3/-1;
+  display: grid;
+  grid-template-columns: minmax(250px,1fr) minmax(0,1.65fr) minmax(250px,1fr);
+  align-items: center;
+  gap: 20px;
+  padding: 0 13px;
+  background: linear-gradient(180deg,var(--bar-top),var(--bar-bottom));
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  z-index: 45;
+}
+
+/* Over the fullscreen visualizer (JS-19) the bar sits where it does in the app, out of sight
+   until the mouse comes near the bottom of the screen; then it slides up.
+   There it's glass, like Apple's Liquid Glass: the visualizer shows through, softened and
+   more vivid, and bends near the bar's edges (the #barGlass filter, HTML-03, with the map from
+   barGlassMap()); a bright rim catches the light (::before) and a thin dark line sets the edge
+   off. A browser that can't use the SVG filter here still shows the see-through tint. */
+#vizStage #transport {
+  position: absolute;
+  left: var(--gap);
+  right: var(--gap);
+  bottom: var(--gap);
+  height: var(--bar-h);
+  background: linear-gradient(180deg,color-mix(in srgb,var(--bar-top) 46%,transparent),color-mix(in srgb,var(--bar-bottom) 58%,transparent));
+  border-color: transparent;
+  box-shadow: 0 0 0 1px color-mix(in srgb,var(--scrim) 30%,transparent),inset 0 1px 6px color-mix(in srgb,var(--on-media) 8%,transparent),var(--shadow);
+  backdrop-filter: url(#barGlass) blur(3px) saturate(1.7);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(calc(100% + var(--gap)));
+  transition: transform .25s,opacity .25s,visibility 0s .25s;
+}
+
+#vizStage #transport.up {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: transform .25s,opacity .25s;
+}
+
+/* The rim catching the light: a glint at the top-left corner, a softer one at the bottom-right
+   and a thin line around the rest (the mask keeps only the 1px border ring). */
+#vizStage #transport::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 1px solid transparent;
+  border-radius: inherit;
+  background:
+    radial-gradient(160px 70px at 0 0,color-mix(in srgb,var(--on-media) 85%,transparent),transparent) border-box,
+    radial-gradient(160px 70px at 100% 100%,color-mix(in srgb,var(--on-media) 45%,transparent),transparent) border-box,
+    linear-gradient(180deg,color-mix(in srgb,var(--on-media) 55%,transparent),color-mix(in srgb,var(--on-media) 6%,transparent) 45%,color-mix(in srgb,var(--on-media) 22%,transparent)) border-box;
+  mask: linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0) border-box;
+  pointer-events: none;
+}
+
+.t-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.np-art {
+  width: 58px;
+  height: 58px;
+  flex: none;
+  border-radius: 8px;
+  background: linear-gradient(145deg,var(--ph-a),var(--ph-b)) center/cover;
+  position: relative;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--edge);
+}
+
+.np-art.empty {
+  background: var(--stage-bg)!important;
+}
+
+.np-art.loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2.5px solid var(--on-media);
+  border-right-color: transparent;
+  animation: spin .9s linear infinite;
+}
+
+.np-art.loading {
+  filter: brightness(.7);
+}
+
+.t-meta {
+  min-width: 0;
+}
+
+/* The heart and + beside the playing song's title. */
+.t-acts {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.t-title {
+  font-weight: 700;
+  font-size: 14.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: var(--ls-ui);
+}
+
+.t-artist {
+  font-size: 12.5px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.t-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.t-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.t-controls .icon-btn {
+  width: 36px;
+  height: 36px;
+}
+
+.playbtn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 22px rgba(var(--accent-rgb),.24);
+  transition: transform .12s,background .12s;
+}
+
+.playbtn:hover {
+  transform: scale(1.045);
+  background: var(--accent-hi);
+}
+
+.playbtn svg {
+  width: 21px;
+  height: 21px;
+}
+
+.rep {
+  position: relative;
+}
+
+.rep[data-mode="one"]::after {
+  content: "1";
+  position: absolute;
+  top: 4px;
+  right: 3px;
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-radius: 50%;
+  width: 13px;
+  height: 13px;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+
+.t-seek {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 720px;
+}
+
+.t-seek span {
+  font-size: 11px;
+  color: var(--label);
+  font-variant-numeric: tabular-nums;
+  min-width: 42px;
+}
+
+.t-seek span:first-child {
+  text-align: right;
+}
+
+/* The volume slider grows with the window; 64px is the narrowest it gets, which leaves room
+   for the percentage beside it without squeezing the buttons. */
+.vol {
+  width: 64px;
+  margin: 0 6px;
+}
+
+/* The volume as a number, like the times beside the seek bar. Past 100% it turns to the
+   accent, like the part of the slider past 100%. */
+.vol-pct {
+  flex: none;
+  min-width: 5ch;
+  margin-right: 4px;
+  font-size: 11px;
+  color: var(--label);
+  font-variant-numeric: tabular-nums;
+}
+
+.vol-pct.boost {
+  color: var(--accent-text);
+}
+
+/* Range sliders (seek and volume) */
+input[type=range] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  height: 20px;
+  flex: 1;
+  cursor: pointer;
+  --p: 0%;
+}
+
+input[type=range]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right,var(--accent) var(--p),var(--track) var(--p));
+}
+
+input[type=range]::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right,var(--accent) var(--p),var(--track) var(--p));
+}
+
+/* The volume slider goes to 125%. A small gap in its track marks 100% (80% of the way along),
+   and the part past it is filled with the accent's brighter shade. */
+input[type=range].vol::-webkit-slider-runnable-track {
+  background: linear-gradient(to right,var(--accent) min(var(--p),calc(80% - 1px)),var(--track) min(var(--p),calc(80% - 1px)) calc(80% - 1px),transparent calc(80% - 1px) calc(80% + 1px),var(--accent-hi) calc(80% + 1px) max(var(--p),calc(80% + 1px)),var(--track) max(var(--p),calc(80% + 1px)));
+}
+
+input[type=range].vol::-moz-range-track {
+  background: linear-gradient(to right,var(--accent) min(var(--p),calc(80% - 1px)),var(--track) min(var(--p),calc(80% - 1px)) calc(80% - 1px),transparent calc(80% - 1px) calc(80% + 1px),var(--accent-hi) calc(80% + 1px) max(var(--p),calc(80% + 1px)),var(--track) max(var(--p),calc(80% + 1px)));
+}
+
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--thumb);
+  margin-top: -4px;
+  box-shadow: var(--thumb-shadow);
+  transform: scale(0);
+  transition: transform .15s;
+}
+
+input[type=range]::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--thumb);
+  box-shadow: var(--thumb-shadow);
+  transform: scale(0);
+}
+
+input[type=range]:hover::-webkit-slider-thumb,
+input[type=range]:focus-visible::-webkit-slider-thumb,
+input[type=range]:active::-webkit-slider-thumb {
+  transform: scale(1);
+}
+
+input[type=range]:hover::-moz-range-thumb,
+input[type=range]:focus-visible::-moz-range-thumb {
+  transform: scale(1);
+}
+
+/* =============================================================================
+   CSS-17  IMPORT, LOCAL FILES AND SETTINGS
+   Settings sections, keyboard keys, the drop box for local files, the Local files page
+   header and search, and the downloads status in Settings → Downloads.
+   ============================================================================= */
+
+.sec {
+  padding: 27px 0;
+  border-top: 1px solid var(--line);
+  max-width: 860px;
+}
+
+.sec:first-of-type {
+  border-top: 0;
+  padding-top: 8px;
+}
+
+.keys {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 20px;
+  font-size: 14px;
+}
+
+.keys kbd {
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--fill-2);
+  border: 1px solid var(--edge);
+  border-bottom-color: var(--scroll);
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+
+/* local files drop box */
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 190px;
+  padding: 28px 20px;
+  border: 2px dashed var(--line);
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--text-2);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .15s,background .15s,color .15s;
+}
+
+.dropzone:hover,
+.dropzone:focus-visible {
+  border-color: var(--scroll);
+  background: var(--fill-2);
+  outline: none;
+}
+
+.dropzone.over {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.dropzone svg.i {
+  width: 30px;
+  height: 30px;
+  color: var(--label);
+  margin-bottom: 4px;
+}
+
+.dropzone.over svg.i {
+  color: var(--accent);
+}
+
+.dz-title {
+  font-weight: 720;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.dz-sub {
+  font-size: 13px;
+}
+
+.dz-status {
+  font-size: 12.5px;
+  color: var(--accent-text);
+  min-height: 1.3em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+details.skipped {
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+details.skipped summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+details.skipped ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  max-height: 220px;
+  overflow: auto;
+  color: var(--text-2);
+}
+
+details.skipped li {
+  margin: 2px 0;
+}
+
+/* search box above the local files list */
+.local-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 560px;
+  margin: 4px 0 12px;
+}
+
+.local-search > .i {
+  position: absolute;
+  left: 13px;
+  width: 17px;
+  height: 17px;
+  color: var(--text-2);
+  pointer-events: none;
+}
+
+.local-search .input {
+  flex: 1;
+  padding-left: 40px;
+}
+
+.local-search .small {
+  flex: none;
+}
+
+/* Local files page header */
+.local-head {
+  margin-bottom: 22px;
+}
+
+.local-head h1 {
+  margin-bottom: 6px;
+}
+
+.local-head p {
+  margin-bottom: 18px;
+}
+
+/* Downloads status (Settings → Downloads) */
+.dl-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.dl-note .i {
+  width: 15px;
+  height: 15px;
+  color: var(--accent-text);
+}
+
+.dl-note .link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 650;
+  color: var(--accent-text);
+  cursor: pointer;
+}
+
+.dl-progress {
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+.dl-bar {
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.dl-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width .3s;
+}
+
+/* the songs downloading right now, under the bar */
+.dl-now {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-2);
+}
+
+.dl-now li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 4px 0;
+}
+
+.dl-now li>span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dl-now li>span:last-child {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* =============================================================================
+   CSS-18  MENUS, TOASTS AND DIALOGS
+   ============================================================================= */
+
+#menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 220px;
+  max-width: 300px;
+  max-height: 60vh;
+  overflow: auto;
+  background: var(--menu-bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 5px;
+  box-shadow: var(--shadow);
+}
+
+#menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 7px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+}
+
+#menu button:hover,
+#menu button:focus-visible {
+  background: var(--fill-2);
+  outline: none;
+}
+
+#menu .mh {
+  padding: 8px 10px 4px;
+  font-size: 12px;
+  color: var(--dim);
+  font-weight: 600;
+}
+
+#menu hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 6px 2px;
+}
+
+#menu .indent {
+  padding-left: 18px;
+}
+
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--transport-h) + 12px);
+  transform: translate(-50%,12px);
+  opacity: 0;
+  pointer-events: none;
+  background: var(--toast-bg);
+  color: var(--toast-ink);
+  font-weight: 650;
+  font-size: 14px;
+  padding: 10px 18px;
+  border-radius: 9px;
+  z-index: 70;
+  transition: opacity .2s,transform .2s;
+  max-width: min(640px,90vw);
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+
+#toast.on {
+  opacity: 1;
+  transform: translate(-50%,0);
+}
+
+dialog {
+  background: var(--menu-bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 22px;
+  width: min(420px,92vw);
+  box-shadow: var(--shadow);
+}
+
+dialog::backdrop {
+  background: var(--backdrop);
+  backdrop-filter: blur(5px);
+}
+
+dialog h3 {
+  color: var(--text);
+  font-size: 17px;
+  margin-bottom: 14px;
+  text-transform: none;
+  letter-spacing: var(--ls-title);
+}
+
+dialog .row {
+  justify-content: flex-start;
+  flex-direction: row-reverse;
+  margin-top: 18px;
+}
+
+dialog p {
+  color: var(--muted);
+}
+
+/* =============================================================================
+   CSS-19  REDUCED MOTION AND SMALLER WINDOWS
+   Narrower than 1700 px with the now-playing panel open: search's Top result and Songs stack;
+   narrower than 1180 px: no now-playing panel; narrower than 860 px: the sidebar becomes a row.
+   ============================================================================= */
+
+@media (prefers-reduced-motion:reduce) {
+  * {
+    transition: none!important;
+    animation: none!important;
+  }
+}
+
+/* Beside Top result, with the panel open, the Songs list has no room for song titles in a
+   window narrower than this (they vanished below about 1470 px). */
+@media (max-width:1700px) {
+  #app:not(.nopanel) .top-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width:1180px) {
+  :root {
+    --sidebar-w: 218px;
+  }
+  #app {
+    grid-template-columns: var(--sidebar-w) minmax(0,1fr);
+  }
+  #panel {
+    display: none;
+  }
+  .top-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width:860px) {
+  :root {
+    --bar-h: 128px;
+    --gap: 6px;
+  }
+  #app {
+    padding: 6px;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0,1fr) var(--bar-h);
+  }
+  #app.nopanel,
+  #app.theater {
+    grid-template-columns: 1fr;
+  }
+  #side {
+    grid-area: 1/1;
+    flex-direction: row;
+    align-items: center;
+    padding: 6px;
+    overflow-x: auto;
+    border-radius: 12px;
+  }
+  .brand,
+  .pl-head,
+  .pl-list {
+    display: none;
+  }
+  .nav {
+    flex-direction: row;
+  }
+  .nav button {
+    width: 42px;
+    justify-content: center;
+    padding: 0;
+  }
+  .nav button span.lbl {
+    display: none;
+  }
+  #main {
+    grid-area: 2/1;
+  }
+  #view {
+    padding: 20px 16px 40px;
+  }
+  #transport {
+    grid-area: 3/1;
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: 12px;
+  }
+  .t-right {
+    display: none;
+  }
+  .now {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    height: auto;
+  }
+  .now-stage {
+    aspect-ratio: 16/9;
+  }
+  .hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .hero-art {
+    width: 160px;
+    height: 160px;
+  }
+  .tl-head,
+  .tr,
+  .tl.noalb .tl-head,
+  .tl.noalb .tr {
+    grid-template-columns: 60px 40px minmax(0,1fr) 72px;
+  }
+  .tl.noart .tl-head,
+  .tl.noart .tr {
+    grid-template-columns: 60px minmax(0,1fr) 72px;
+  }
+  .tl.likes .tl-head,
+  .tl.likes .tr,
+  .tl.likes.noalb .tl-head,
+  .tl.likes.noalb .tr {
+    grid-template-columns: 60px 40px minmax(0,1fr) 34px 72px;
+  }
+  .tl.likes.noart .tl-head,
+  .tl.likes.noart .tr {
+    grid-template-columns: 60px minmax(0,1fr) 34px 72px;
+  }
+  .c-alb,
+  .c-dur,
+  .tl-head .h-alb,
+  .tl-head .h-dur {
+    display: none;
+  }
+}

@@ -32,7 +32,9 @@ Extract the app into a folder such as `Documents\Muse` (on Linux, for example `~
 | `start.bat` | Starts the server and opens Muse on Windows |
 | `start.sh` | Starts the server and opens Muse on Linux |
 | `server.py` | Serves the app, imports Spotify links, and manages downloads |
-| `muse.html` | App interface and player |
+| `muse.html` | The app's page |
+| `muse.css` | The page's styles |
+| `muse.js` | The page's script: the interface and the player |
 | `assets/` | Logos, icons, and detailed color reference |
 | `README.md` | This guide |
 | `Music/` | Created when songs are downloaded |

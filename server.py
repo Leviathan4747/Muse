@@ -1,7 +1,8 @@
 """Muse's local server, started by start.bat (Windows) or start.sh (Linux).
 
-It serves the Muse folder at http://localhost:8765 (this computer only) and adds the helper
-requests muse.html can't do by itself:
+It serves the Muse folder at http://localhost:8765 (this computer only): the page (muse.html
+with its styles in muse.css and its script in muse.js), plus the helper requests the page can't
+do by itself:
 
     /api/ping       is the server running, and which version
     /api/spotify    a public Spotify playlist or album as a track list (no Spotify account)
@@ -33,20 +34,19 @@ import time
 import unicodedata
 import zipfile
 import urllib.error
-import urllib.parse
 import urllib.request
 from collections import deque
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlencode, urlparse
 
 
 # ============================================================================
 # SETTINGS
 # ============================================================================
 
-HELPER_VERSION = 8  # muse.html asks for at least this; bump when the helper changes
+HELPER_VERSION = 8  # muse.js asks for at least this; bump when the helper changes
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
 ROOT = Path(__file__).resolve().parent
 ALLOWED_HOSTS = {f"localhost:{PORT}", f"127.0.0.1:{PORT}"}
@@ -239,7 +239,7 @@ def fetch_all_playlist_tracks(sid, token):
         try:
             while offset < MAX_TRACKS:
                 variables = {"uri": f"spotify:playlist:{sid}", "offset": offset, "limit": PAGE_SIZE}
-                query = urllib.parse.urlencode({
+                query = urlencode({
                     "operationName": op,
                     "variables": json.dumps(variables, separators=(",", ":")),
                     "extensions": json.dumps({"persistedQuery": {"version": 1, "sha256Hash": sha}}, separators=(",", ":")),
@@ -301,7 +301,7 @@ def fetch_spotify(link):
 
 # Latin letters beyond plain a-z (their accents, and blocks like Latin Extended Additional) are
 # dropped; letters from other scripts (Korean, Japanese, Cyrillic, Greek...) are kept.
-# The same rule as norm() in muse.html.
+# The same rule as norm() in muse.js.
 _LATIN_EXTRA = ((0x1AB0, 0x1AFF), (0x1D00, 0x1EFF), (0x20D0, 0x20FF), (0x2C60, 0x2C7F),
                 (0xA720, 0xA7FF), (0xAB30, 0xAB6F), (0xFE20, 0xFE2F))
 WINDOWS_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
@@ -710,14 +710,24 @@ class Downloads:
                 self._save()
         return removed
 
+    @staticmethod
+    def _shown(job):
+        """The part of a job the app reads. Only a song being saved right now, or one that
+        failed, is named there, so the others go without title, artist, progress and error:
+        with thousands waiting, that keeps each answer small."""
+        keys = ("id", "key", "pl", "state", "auto")
+        if job["state"] in ("working", "error"):
+            keys += ("title", "artist", "progress", "error")
+        return {k: job[k] for k in keys if k in job}
+
     def snapshot(self, have=None):
         """What the app shows about downloads. The saved songs (thousands, maybe) are only sent
         when they changed since the version the app says it has; the queue sends every waiting
         song but only the last 200 finished ones."""
         version = self.version()  # yt-dlp --version can take a while the first time: not under the lock
         with self.lock:
-            active = [dict(j) for j in self.queue if j["state"] in ACTIVE]
-            finished = [dict(j) for j in self.queue if j["state"] not in ACTIVE][-200:]
+            active = [self._shown(j) for j in self.queue if j["state"] in ACTIVE]
+            finished = [self._shown(j) for j in self.queue if j["state"] not in ACTIVE][-200:]
             items_ver = f"{self.run_id}-{self.items_ver}"
             return {
                 "ready": self.ready(),
@@ -899,7 +909,7 @@ class Downloads:
         q = f"{artist} {title}".strip()
         scored, problem = [], ""
         try:
-            music = self._search("https://music.youtube.com/search?q=" + urllib.parse.quote(q) + "#songs")
+            music = self._search("https://music.youtube.com/search?q=" + quote(q) + "#songs")
             scored += self._scored(music[:10], job, True)
         except RateLimited:
             raise  # YouTube wants a break: the song waits (see _run_job)
@@ -1046,8 +1056,8 @@ BUILD = hashlib.sha1(Path(__file__).read_bytes()).hexdigest()[:12]  # this file'
 
 class Handler(SimpleHTTPRequestHandler):
     # Muse's own files tell Chrome to check for a newer copy every time they're loaded, so an
-    # updated muse.html is never shown from the cache (an unchanged file costs a quick
-    # "not modified" reply).
+    # updated muse.html, muse.css or muse.js is never shown from the cache, and the three always
+    # come from the same version (an unchanged file costs a quick "not modified" reply).
     APP_FILES = (".html", ".md", ".js", ".css", ".json")
 
     def end_headers(self):
@@ -1191,8 +1201,14 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json(200, {"ok": True})
         elif url.path == "/api/dl/open":
             MUSIC.mkdir(exist_ok=True)
-            if WINDOWS:
-                os.startfile(str(MUSIC))  # opens the Music folder in File Explorer
+            try:
+                if WINDOWS:
+                    os.startfile(str(MUSIC))  # opens the Music folder in File Explorer
+                else:  # Linux: in the desktop's file manager
+                    subprocess.Popen(["xdg-open", str(MUSIC)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except OSError:
+                self.send_json(500, {"error": f"Couldn’t open the Music folder ({MUSIC})."})
+                return
             self.send_json(200, {"ok": True})
         else:
             self.send_json(404, {"error": "Unknown helper request."})
@@ -1242,7 +1258,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 def main():
     handler = partial(Handler, directory=str(ROOT))
-    handler.func.extensions_map.update({".js": "text/javascript", ".mjs": "text/javascript", ".m4a": "audio/mp4"})
+    handler.func.extensions_map.update({".js": "text/javascript", ".m4a": "audio/mp4"})
     mimetypes.add_type("audio/mp4", ".m4a")
     server = ThreadingHTTPServer(("127.0.0.1", PORT), handler)
     print(f"Muse is running at http://localhost:{PORT}/muse.html")
